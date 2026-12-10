@@ -68,6 +68,13 @@ time; do not turn this into a general tutorial.
 * **Guid text is not the wire order.** .NET `Guid.TryWriteBytes` writes the first three groups
   little-endian: `00112233-4455-6677-8899-aabbccddeeff` becomes
   `33 22 11 00 55 44 77 66 88 99 aa bb cc dd ee ff`. Do not hex-decode the text left to right.
+* **xxHash and HMAC cover different header ranges.** xxHash64 is seed 0 over header bytes 0…23
+  plus the stored body; HMAC-SHA256 is over header bytes 0…31 (the checksum included) plus the
+  stored body. The MAC is over the *stored* body, so it verifies before Deflate. Use
+  `fixedTimeEquals`, never `==`, for the MAC.
+* **HMAC key lengths are not fixed.** The container key is 32 bytes, but HMAC hashes keys
+  longer than 64 bytes first and zero-pads shorter ones. Do not hard-code a 32-byte key in the
+  primitive; enforce 32 bytes at the `IntegrityKey` boundary.
 * **Textual `f32` is rounded to 32 bits, not kept as `double`.** `0.1` becomes
   `0x3DCCCCCD`, and the overflow boundary is `FLT_MAX + 2^103`, matching Python
   `struct.pack('<f', x)`. Validating against `FLT_MAX` alone rejects values Python accepts.

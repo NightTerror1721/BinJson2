@@ -27,7 +27,7 @@ it `parity`. A row is about the responsibility, not about copying a C# file.
 | `Runtime/Internal/BJHex.cs` | `src/internal/hex.hpp` | Lowercase encode, optional decode; diagnostics and test support |
 | `Runtime/Internal/BJBuffer.cs` | `src/internal/buffer.hpp` | Growable/rented byte buffer |
 | `Runtime/Internal/BJBufferStream.cs` | `src/internal/buffer_stream.hpp` | Stream adapter; may be unnecessary in C++ |
-| `Runtime/Internal/BJHmac.cs` | `src/internal/hmac.hpp`, `hmac.cpp` | HMAC-SHA256; needs a crypto backend decision |
+| `Runtime/Internal/BJHmac.cs` | `src/internal/sha256.hpp`, `hmac.hpp` | Incremental SHA-256 + HMAC; no backend dependency |
 | `Runtime/Internal/XxHash64.cs` | `src/internal/xxhash64.hpp` | Incremental, seed 0, header checksum; `binjson2.xxhash64` |
 | `Runtime/Internal/BJKeySetStack.cs` | `src/io/key_set_stack.hpp` | Duplicate-key detection during reads |
 | `Runtime/Internal/BJThrow.cs` | `include/binjson2/core/errors.hpp` | ADR 0005: `Result<T>` for data errors, `BINJSON2_ASSERT` for misuse |

@@ -89,6 +89,26 @@ target_include_directories(binjson2_xxhash64_tests PRIVATE
 target_link_libraries(binjson2_xxhash64_tests PRIVATE binjson2::binjson2 binjson2_warnings)
 add_test(NAME binjson2.xxhash64 COMMAND binjson2_xxhash64_tests)
 
+add_executable(binjson2_sha256_tests
+    test_sha256.cpp
+)
+target_include_directories(binjson2_sha256_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_sha256_tests PRIVATE binjson2::binjson2 binjson2_warnings)
+add_test(NAME binjson2.sha256 COMMAND binjson2_sha256_tests)
+
+add_executable(binjson2_hmac_tests
+    test_hmac.cpp
+)
+target_include_directories(binjson2_hmac_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_hmac_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.hmac COMMAND binjson2_hmac_tests)
+
 add_executable(binjson2_typed_tests
     test_typed.cpp
 )

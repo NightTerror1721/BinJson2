@@ -13,14 +13,16 @@ The current tree is a buildable slice of the port:
   * `varint.hpp` — LEB128 varint and zigzag (`spec/FORMAT.md` §2);
   * `utf8.hpp` — strict UTF-8 validation matching the C# `BJUtf8.IsValid` (§10);
   * `hex.hpp` — lower-case hex decode/encode for diagnostics and the self-test;
-  * `xxhash64.hpp` — incremental XXH64 for the container header and body (§9.1).
+  * `xxhash64.hpp` — incremental XXH64 for the container header and body (§9.1);
+  * `sha256.hpp` — incremental SHA-256 (FIPS 180-4), the hash under the container MAC;
+  * `hmac.hpp` — HMAC-SHA256 of header ‖ stored body (§9.2) and the constant-time compare.
 * `tests/support/` — the test-only harness: a dependency-free registry
   (`test_support.hpp`), a strict JSON reader for the vector files (`json.*`), the
   `spec/vectors` locator (`vectors.*`), the typed-notation value model (`typed_value.*`)
   and the typed conformance cases (`conformance_cases.*`).
-* `tests/` — ten CTest targets: `binjson2.version`, `binjson2.types`, `binjson2.errors`,
+* `tests/` — twelve CTest targets: `binjson2.version`, `binjson2.types`, `binjson2.errors`,
   `binjson2.json`, `binjson2.vectors`, `binjson2.varint`, `binjson2.utf8`, `binjson2.hex`,
-  `binjson2.xxhash64` and `binjson2.typed`.
+  `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac` and `binjson2.typed`.
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and
