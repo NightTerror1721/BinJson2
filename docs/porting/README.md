@@ -1,12 +1,17 @@
 # Porting guide
 
-The C# implementation is complete and is the model for the C++23 port. "Model" does not
-mean "copy syntax": read the C# code to understand the algorithm, then implement it with
-C++ idioms and prove it against the shared vectors.
+The C# implementation is complete and is the behavioural model for the C++23 port. It is
+**not** a structural template: read the C# code to understand the required behaviour and
+edge cases, then design the fastest clean C++ structure that preserves every feature and
+proves it against the shared vectors ([ADR 0004](../decisions/0004-cpp-architecture.md)).
+
+The C++ port may merge, split or rename modules, choose different data structures and expose
+a different API. It may not lose a feature, change canonical bytes, weaken validation or
+change error behaviour.
 
 ## Order
 
-Port bottom-up. Each layer needs vector-backed tests before the next layer uses it.
+Implement bottom-up. Each layer needs vector-backed tests before the next layer uses it.
 
 1. **Primitives** — varint, zigzag, UTF-8, hex, xxHash64, HMAC-SHA256.
 2. **Writer and reader core** — the F1 value set: null, bool, integers, floats, strings,
@@ -37,6 +42,13 @@ Port bottom-up. Each layer needs vector-backed tests before the next layer uses 
   type punning.
 * No third-party dependency without an ADR. Deflate is the expected exception.
 * Compile with warnings enabled and run the tests under sanitizers where available.
+* Performance is part of correctness: avoid unnecessary copies and allocations, prefer
+  spans/views and flat containers, and do not add virtual dispatch or type erasure to the
+  per-byte hot path without evidence.
+* Measure before optimizing. A performance change must pass conformance first; never trade
+  bytes, validation or a feature for speed.
+* Do not translate the C# class tree mechanically. If a C# abstraction exists only because
+  of .NET, replace it with the C++ design that preserves the contract.
 
 ## Conformance model
 
@@ -60,7 +72,21 @@ Once both implementations can encode and decode, add a harness that:
 3. compares canonical bytes and decoded values;
 4. mutates bytes and compares accept/reject decisions, error codes and limits.
 
-The harness must be deterministic: fixed seeds in CI, optional longer runs locally.
+The harness must be deterministic: fixed seeds in CI, optional longer runs locally. It
+compares behaviour, not internal structure.
+
+## Performance
+
+The C++ port is expected to be as fast and memory-efficient as practical. Build a benchmark
+suite alongside the conformance runner and measure:
+
+* encode/decode throughput for representative values and containers;
+* allocations and peak memory for DOM and streaming paths;
+* file I/O and fallback reads;
+* registered types, blocks, typed arrays and JSON text.
+
+Use the results to choose data structures, not to relax the format. A faster implementation
+that fails a vector is not an improvement. See `PERF-001` and `PERF-002` in the backlog.
 
 ## Current state
 

@@ -16,8 +16,14 @@ Maintain BinJson2 as one format with two interchangeable implementations:
   behaviour.
 
 "The same" means: same logical values, same encoded bytes for canonical output, same
-accept/reject decisions, same error codes and limits, same JSON mapping. API shape may be
-idiomatic in each language, but semantics may not diverge.
+accept/reject decisions, same error codes and limits, same JSON mapping, and every public
+feature available. API shape may be idiomatic in each language, but semantics may not
+diverge.
+
+C++ is **behaviourally equivalent, not structurally identical** (ADR 0004). The C# folder
+tree, class names and API are not a target layout. The C++ port may merge, split or replace
+modules and choose zero-copy views, arenas, flat maps or streaming I/O to be as fast and
+memory-efficient as practical. It may not drop a feature or weaken a check.
 
 ## 2. Read order
 
@@ -134,6 +140,10 @@ decides whether the question needs an ADR, a new vector, or a user decision.
   (`= default`, `= delete`, or a documented implementation). Default to the Rule of Zero.
 * Apply SOLID and Clean Code as design constraints, not as slogans. Keep responsibilities
   separated and extension points open through the registry/converter seams.
+* Do not translate the C# class tree mechanically. Design the fastest clean C++ structure
+  that preserves the contract; avoid unnecessary copies, allocations and hot-path virtual
+  dispatch. Performance is part of the goal, but a faster build that fails a vector is not
+  an improvement.
 * Do not add third-party dependencies without an ADR. Prefer the standard library.
 * Compile warning-clean with the project settings. Do not silence warnings with pragmas
   unless the reason is documented.

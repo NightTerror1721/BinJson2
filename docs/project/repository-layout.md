@@ -103,10 +103,12 @@ CPP/
     └── test_version.cpp
 ```
 
-The planned module split mirrors the C# concerns; see
-[`../architecture/cpp.md`](../architecture/cpp.md). Public headers go in
-`include/binjson2/`, implementation details in `src/`. Tests must not reach into private
-implementation headers unless the test is explicitly a unit test for that source file.
+The module split is a C++ design choice, not a copy of the C# concerns; see
+[`../architecture/cpp.md`](../architecture/cpp.md) and
+[`../decisions/0004-cpp-architecture.md`](../decisions/0004-cpp-architecture.md). Public
+headers go in `include/binjson2/`, implementation details in `src/`. Tests must not reach
+into private implementation headers unless the test is explicitly a unit test for that
+source file.
 
 ## Where new files belong
 

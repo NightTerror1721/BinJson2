@@ -1,13 +1,17 @@
-# C# to C++ file map
+# C# to C++ responsibility checklist
 
-This is the planned mapping, not a commitment to identical file names. A C++ module may
-split or merge files if the public API stays clear. Every row must end up covered by a
-vector-backed test before the parity matrix marks it `parity`.
+This is a **coverage checklist, not a target architecture**. The C++ column suggests an
+area, not a required file, class or module. C++ may use a completely different
+decomposition, data structures and public API as long as it preserves the behaviour and
+every feature ([ADR 0004](../decisions/0004-cpp-architecture.md)).
+
+Every capability must end up covered by a vector-backed test before the parity matrix marks
+it `parity`. A row is about the responsibility, not about copying a C# file.
 
 ## Core
 
-| C# file | C++ target | Notes |
-|---------|------------|-------|
+| C# file | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `Runtime/Core/BJTag.cs` | `include/binjson2/core/tag.hpp` | Tag bytes and typed-array element tags |
 | `Runtime/Core/BJType.cs` | `include/binjson2/core/type.hpp` | Logical type identifiers |
 | `Runtime/Core/BJFormatKind.cs` | `include/binjson2/core/format_kind.hpp` | Bare value / container / legacy |
@@ -16,8 +20,8 @@ vector-backed test before the parity matrix marks it `parity`.
 
 ## Internal
 
-| C# file | C++ target | Notes |
-|---------|------------|-------|
+| C# file | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `Runtime/Internal/BJVarint.cs` | `src/internal/varint.hpp`, `varint.cpp` | LEB128 + zigzag; test boundary and overflow |
 | `Runtime/Internal/BJUtf8.cs` | `src/internal/utf8.hpp`, `utf8.cpp` | Validate without allocating |
 | `Runtime/Internal/BJHex.cs` | `src/internal/hex.hpp`, `hex.cpp` | Diagnostics/tests |
@@ -31,8 +35,8 @@ vector-backed test before the parity matrix marks it `parity`.
 
 ## Reading
 
-| C# file | C++ target | Notes |
-|---------|------------|-------|
+| C# file | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `Runtime/Reading/BJReader.cs` | `include/binjson2/io/reader.hpp`, `src/io/reader.cpp` | Main streaming reader |
 | `Runtime/Reading/BJReader.Dom.cs` | `src/io/reader_dom.cpp` | DOM building |
 | `Runtime/Reading/BJReader.Types.cs` | `src/io/reader_types.cpp` | Typed arrays, structs, blocks, extensions |
@@ -41,8 +45,8 @@ vector-backed test before the parity matrix marks it `parity`.
 
 ## Writing
 
-| C# file | C++ target | Notes |
-|---------|------------|-------|
+| C# file | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `Runtime/Writing/BJWriter.cs` | `include/binjson2/io/writer.hpp`, `src/io/writer.cpp` | Main streaming writer |
 | `Runtime/Writing/BJWriter.Types.cs` | `src/io/writer_types.cpp` | Typed arrays, structs, blocks, extensions |
 | `Runtime/Writing/BJWriterOptions.cs` | `include/binjson2/io/writer_options.hpp` | Interning and canonical choices |
@@ -50,8 +54,8 @@ vector-backed test before the parity matrix marks it `parity`.
 
 ## DOM
 
-| C# file | C++ target | Notes |
-|---------|------------|-------|
+| C# file | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `Runtime/Dom/BJValue.cs` | `include/binjson2/dom/value.hpp`, `src/dom/value.cpp` | Base value, equality, freeze, clone |
 | `Runtime/Dom/BJObject.cs` | `include/binjson2/dom/object.hpp` | Ordered keys |
 | `Runtime/Dom/BJArray.cs` | `include/binjson2/dom/array.hpp` | Ordered items |
@@ -64,8 +68,8 @@ vector-backed test before the parity matrix marks it `parity`.
 
 ## JSON text
 
-| C# file | C++ target | Notes |
-|---------|------------|-------|
+| C# file | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `Runtime/Json/BJJson.cs` | `include/binjson2/json/json.hpp` | Parse/serialize entry points |
 | `Runtime/Json/BJJsonParser.cs` | `src/json/parser.cpp` | Limits and type-aware forms |
 | `Runtime/Json/BJJsonWriter.cs` | `src/json/writer.cpp` | Deterministic output |
@@ -73,8 +77,8 @@ vector-backed test before the parity matrix marks it `parity`.
 
 ## Types
 
-| C# file | C++ target | Notes |
-|---------|------------|-------|
+| C# file | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `Runtime/Types/BJFieldType.cs` | `include/binjson2/types/field_type.hpp` | Fixed-size field types |
 | `Runtime/Types/BJStructLayout.cs` | `include/binjson2/types/struct_layout.hpp` | Ordered, packed layout |
 | `Runtime/Types/BJRegisteredType.cs` | `include/binjson2/types/registered_type.hpp` | Struct/extension definition |
@@ -83,8 +87,8 @@ vector-backed test before the parity matrix marks it `parity`.
 
 ## Container
 
-| C# file | C++ target | Notes |
-|---------|------------|-------|
+| C# file | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `Runtime/Container/BJHeader.cs` | `include/binjson2/container/header.hpp` | 32-byte header, flags |
 | `Runtime/Container/BJContainer.cs` | `include/binjson2/container/container.hpp`, `src/container/container.cpp` | Encode/open, verification order |
 | `Runtime/Container/BJDocument.cs` | `include/binjson2/container/document.hpp` | Root, sections, raw access |
@@ -96,16 +100,16 @@ vector-backed test before the parity matrix marks it `parity`.
 
 ## Files
 
-| C# file | C++ target | Notes |
-|---------|------------|-------|
+| C# file | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `Runtime/Files/BJFile.cs` | `include/binjson2/files/file.hpp`, `src/files/file.cpp` | Atomic write, backups, fallback |
 | `Runtime/Files/BJFileTypes.cs` | `include/binjson2/files/file_types.hpp` | Kinds and read results |
 | `Runtime/Files/IBJFileSystem.cs` | `include/binjson2/files/file_system.hpp` | Injectable file-system seam |
 
 ## Diagnostics and legacy
 
-| C# file | C++ target | Notes |
-|---------|------------|-------|
+| C# file | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `Runtime/Diagnostics/BJSelfTest.cs` | `include/binjson2/diagnostics/self_test.hpp` | Embedded vectors + optional registry |
 | `Runtime/Diagnostics/BJSelfTestVectors.cs` | generated C++ data | Generated from `spec/vectors` by a future tool |
 | `Runtime/Diagnostics/BJDump.cs` | `include/binjson2/diagnostics/dump.hpp` | Hex dump and stats |
@@ -114,16 +118,16 @@ vector-backed test before the parity matrix marks it `parity`.
 
 ## Cross-cutting
 
-| C# file | C++ target | Notes |
-|---------|------------|-------|
+| C# file | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `Runtime/Errors/BJErrorCode.cs` | `include/binjson2/errors.hpp` | Stable numeric codes |
 | `Runtime/Errors/BJFormatException.cs` | `include/binjson2/errors.hpp` | Error payload; depends on error-model ADR |
 | `Runtime/Limits/BJReadLimits.cs` | `include/binjson2/limits.hpp` | Presets and limit checks |
 
 ## Tests
 
-| C# test | C++ target | Notes |
-|---------|------------|-------|
+| C# test | C++ area (suggested) | Notes |
+|---------|---------------------|-------|
 | `VectorTests.cs` | `CPP/tests/vectors/` | Consume `spec/vectors/*.json` |
 | `ReaderValidationTests.cs` | `CPP/tests/reader_validation.cpp` | Error codes and limits |
 | `RoundTripTests.cs` | `CPP/tests/round_trip.cpp` | Value -> bytes -> value |

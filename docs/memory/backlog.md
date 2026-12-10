@@ -46,10 +46,13 @@ command, a vector or a reviewed file.
 | PORT-013 | Dump, self-test, canonical | cpp-porter | todo | PORT-010 | Embedded vectors and diagnostic output |
 | PORT-014 | Legacy v1 | cpp-porter | todo | PORT-008, PORT-009 | `LegacyV1Tests` equivalents |
 
-## Verification and parity
+## Verification, parity and performance
 
 | ID | Task | Owner | Status | Depends | Acceptance |
 |----|------|-------|--------|---------|------------|
+| PERF-001 | Define benchmark corpus and performance budget | coordinator + qa-parity | todo | - | Written metrics: throughput, allocations, peak memory, file I/O, representative workloads |
+| PERF-002 | Implement C++ benchmark harness and baseline | cpp-porter + qa-parity | todo | PORT-004, PORT-005, PERF-001 | Reproducible benchmark binary/command with baseline numbers |
+| PERF-003 | Tune C++ hot paths after conformance | cpp-porter | todo | PERF-002, PORT-010 | Measured improvement; vectors and feature parity unchanged |
 | QA-003 | Differential harness C# <-> C++ | qa-parity | todo | PORT-004, PORT-005 | Fixed-seed random DOMs produce identical bytes |
 | QA-004 | Fuzz/malformed input C++ | qa-parity | todo | PORT-005, PORT-006 | No crash, no unverified allocation |
 | QA-005 | Review Unity package path | qa-parity | todo | FOUND-005 | asmdefs, no tracked `.meta`, no generated sources |

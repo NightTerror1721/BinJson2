@@ -14,6 +14,7 @@ section with a link to the ADR or the commit/handoff that answered them.
 | Q-005 | What is the C++ file-system seam for atomic writes, backups and fallback reads? | `cpp-porter` | `BJFile` parity and testability | Propose an interface/function table mirroring `IBJFileSystem`; add a memory implementation in tests |
 | Q-006 | How is the C# library distributed to Unity: copy into `Assets` or local UPM package? | coordinator + user | Package root, tests inclusion, docs | Decide before adding a `package.json`; document in `docs/project/unity.md` |
 | Q-007 | Which compilers/CI matrix and sanitizer policy? | `qa-parity` | Portability and verification claims | Propose GCC/Clang/MSVC minimum versions and a sanitizer job; record in ADR |
+| Q-008 | What benchmark corpus and performance budget define "as fast as possible"? | coordinator + `qa-parity` | Whether the C++ performance goal is verifiable | Propose workloads, metrics and regression thresholds for `PERF-001` |
 
 ## Resolved
 

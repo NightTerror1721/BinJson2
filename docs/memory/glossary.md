@@ -21,6 +21,8 @@
 | **Registry** | Sealed map of type id -> registered struct/extension | `BJTypeRegistry.Seal()` |
 | **DOM** | In-memory tree of values (object, array, typed array, struct, block, extension, scalar) | `Runtime/Dom/` |
 | **Canonical writer** | Writer choices that make output deterministic: varint form, float width, key order, interning, container layout | `FORMAT.md` section 3.2 |
+| **Behavioural parity** | Same bytes, accept/reject decisions, errors, limits and features; not the same source/class layout | ADR 0004 |
+| **Structural parity** | A 1:1 correspondence with the C# files/classes; explicitly not required for C++ | ADR 0004 |
 | **Common types header** | C++ header with the shared aliases for bytes, spans, text, sizes and fixed-width fields | `CPP/include/binjson2/core/types.hpp` |
 | **Canonical text** | Text notation used by the self-test to compare values, not a file format | `BJCanonical.cs` |
 | **Varint** | LEB128 unsigned variable-length integer | `FORMAT.md` section 2.1 |

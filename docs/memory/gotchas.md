@@ -67,7 +67,7 @@ time; do not turn this into a general tutorial.
 * **Host endianness is not the format.** Use explicit little-endian loads/stores; do not
   `memcpy` a struct or reinterpret bytes.
 * **`std::expected` vs exceptions is not decided yet.** Do not bake one into the public API
-  before ADR 0004; a later switch would touch every signature.
+  before ADR 0005; a later switch would touch every signature.
 * **No third-party dependency without an ADR.** The only likely exception is Deflate; HMAC
   and hashing may need a small, reviewed implementation.
 * **A test that copies expected bytes into source stops being a conformance test.** Read

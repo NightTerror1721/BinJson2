@@ -1,9 +1,30 @@
 # C++ architecture
 
-`CPP/` is the C++23 port. The current tree is a buildable skeleton: a library target, the
-common types header, a public `version.hpp`, a `version.cpp` and two CTest tests. The
-format implementation is added module by module, using the C# library as a model and
-`spec/FORMAT.md` as the contract.
+`CPP/` is the C++23 implementation of BinJson2. It is **behaviourally equivalent** to the
+C# reference, not structurally identical ([ADR 0004](../decisions/0004-cpp-architecture.md)).
+`spec/FORMAT.md` is the contract; the C# library is the reference for behaviour and edge
+cases. The C++ design chooses its own modules, public API, ownership model and data
+structures so it can be as fast and efficient as practical without losing a single feature.
+
+The current tree is a buildable skeleton: a library target, the common types header, a
+public `version.hpp`, a `version.cpp` and two CTest tests. The format implementation is
+added module by module.
+
+## Architecture principle
+
+Parity is measured at the format boundary, not at the source-file boundary:
+
+* same canonical bytes for the same options and value;
+* same accept/reject decisions, error codes, limit categories and check order;
+* same JSON mapping, integer/float widths and registered-type behaviour;
+* every C# feature has a C++ equivalent, even if the API shape differs.
+
+C++ may merge, split, rename or replace modules; use zero-copy views, arenas, flat maps,
+streaming I/O or a different DOM representation; and choose its own class and function
+names. It may not drop a feature, weaken validation or become more lenient.
+
+The C# file map in [`../porting/csharp-to-cpp-map.md`](../porting/csharp-to-cpp-map.md) is a
+coverage checklist, not a target file layout.
 
 ## Coding standard
 
@@ -31,71 +52,134 @@ the fixed-width `Int*`/`UInt*` aliases, `Float32` and `Float64`.
 * Same accept/reject decision, error code and limit as the C# reader.
 * Same DOM and text JSON mapping, including integer/float width and registered types.
 * Same container/file behaviour: header, checksum, HMAC, Deflate, sections, fallback reads.
-* Idiomatic C++23 API, but no semantic divergence.
+* Every public C# feature is available.
+* As fast and memory-efficient as practical: fewer copies, fewer allocations, zero-copy
+  read paths where the format allows them, and no accidental quadratic behaviour.
+* Idiomatic C++23 API; semantic divergence is forbidden, structural divergence is expected.
 
 ## Non-goals
 
+* A 1:1 copy of the C# folder tree, class names or public API.
 * Linking to or loading the C# library at run time.
 * Unity, engine types or game-specific registries.
-* A new format. If the port needs a format clarification, it goes through
-  `spec-vectors`, an ADR and new vectors.
+* A new format. If the port needs a format clarification, it goes through `spec-vectors`,
+  an ADR and new vectors.
 
 ## Planned module layout
+
+This is a starting point, not a contract. A C++ module may combine several C# concerns or
+split one concern across several files if the result is clearer or faster.
 
 ```text
 CPP/
 ├── include/binjson2/          Public API
 │   ├── version.hpp
-│   ├── core/                  common types, tags, versions, timestamps
-│   ├── io/                    reader, writer, options
-│   ├── dom/                   value tree
+│   ├── core/                  common types, tags, errors, limits, versions, timestamps
+│   ├── io/                    decode/encode cursors, options
+│   ├── dom/                   owning tree and non-owning views
 │   ├── json/                  text JSON
-│   ├── container/             header, document, sections, integrity
+│   ├── container/             header, document view, sections, integrity
 │   ├── files/                 file I/O and fallback
 │   ├── types/                 registry, layouts, converters
 │   ├── diagnostics/           self-test, dump, canonical text
 │   └── legacy/                v1 import/export
-├── src/                       Implementation, mirroring the public groups
-│   ├── internal/              varint, UTF-8, hex, HMAC, xxHash64, buffers
+├── src/                       Implementation grouped by C++ concerns
+│   ├── internal/              varint, UTF-8, hex, hashing, buffers/arenas
 │   └── ...
-└── tests/                     CTest executables
+└── tests/                     CTest executables and support code
 ```
 
-The exact header names are decided as each module is ported. A source file should not be
-added to `src/` without its public header and a test in the same change.
+A source file should not be added without its public header (if public) and a test. The
+same change should update the parity matrix, not a C# file.
 
-## Mapping to C#
+## Responsibility coverage
 
-| C# concern | C++ target |
-|------------|------------|
-| `Core` | `include/binjson2/core/` |
-| `Internal` | `src/internal/`, private headers in `src/internal/` |
-| `Reading` | `include/binjson2/io/reader.hpp` + `src/io/reader*.cpp` |
-| `Writing` | `include/binjson2/io/writer.hpp` + `src/io/writer*.cpp` |
-| `Dom` | `include/binjson2/dom/` + `src/dom/` |
-| `Json` | `include/binjson2/json/` + `src/json/` |
-| `Types` | `include/binjson2/types/` + `src/types/` |
-| `Container` | `include/binjson2/container/` + `src/container/` |
-| `Files` | `include/binjson2/files/` + `src/files/` |
-| `Diagnostics` | `include/binjson2/diagnostics/` + `src/diagnostics/` |
-| `Legacy` | `include/binjson2/legacy/` + `src/legacy/` |
-| `Conversion` | `include/binjson2/types/converter.hpp` |
+This table maps responsibilities, not files. The C++ side may use a different decomposition.
 
-The detailed file mapping is in
+| C# concern | C++ responsibility | Notes |
+|------------|--------------------|-------|
+| `Core` | Tags, types, versions, timestamps, limits, errors | Shared vocabulary |
+| `Internal` | Varints, UTF-8, hex, HMAC, xxHash64, buffers/arenas | Private implementation |
+| `Reading` | Decode cursor, views, read context, key/string tables | Prefer zero-copy views |
+| `Writing` | Encode buffer, writer, key/string tables, options | Reserve and reuse buffers |
+| `Dom` | Owning DOM and optional non-owning views | Do not force a DOM allocation for streaming callers |
+| `Json` | Streaming JSON parser/writer plus optional DOM bridge | Avoid intermediate DOM when possible |
+| `Types` | Registry, layouts, blocks, extensions, converters | Flat lookup; sealed registry |
+| `Container` | Header, container view, MAC, Deflate, sections | Stream checks; avoid full copies |
+| `Files` | Atomic write, backups, fallback, `ReadAny` | Injectable I/O seam |
+| `Diagnostics` | Self-test, dump, stats, canonical text | May be slower than hot paths |
+| `Legacy` | v1 import/export | Keep out of the core hot path |
+| `Conversion` | Converter seam | Type erasure only at the boundary |
+
+The detailed checklist is in
 [`../porting/csharp-to-cpp-map.md`](../porting/csharp-to-cpp-map.md).
+
+## Performance design
+
+Performance is a requirement, not a later polish phase. Measure first, then optimize, and
+never trade correctness or format parity for speed.
+
+### Read path
+
+* Decode from `Bytes`/`std::span<const std::byte>` without copying when a value can be a
+  view. Strings and binary payloads should expose `StringView`/`Bytes` views into the input
+  when ownership is not required.
+* Offer a streaming reader/cursor for callers that do not need a DOM, and an owning DOM for
+  callers that do. Do not force the DOM allocation path on everyone.
+* Validate lengths and counts before allocation; read limits remain part of the contract.
+* Use explicit little-endian loads; `std::bit_cast` for float bits, never type punning.
+
+### Write path
+
+* Write into a caller-provided buffer or a reusable `ByteVector`; reserve exact or estimated
+  sizes and avoid reallocations in hot paths.
+* Use a compact key/string table: sorted vectors or open-addressing flat maps instead of
+  node-based maps in hot paths.
+* Keep unknown-count patching local; avoid rewriting the whole buffer.
+* Canonical choices are fixed by the format; performance must not change the bytes.
+
+### Data structures
+
+* Prefer contiguous storage (`std::vector`, `std::span`, `std::string_view`) and flat lookup.
+* Use arenas/`std::pmr` for DOM or registry lifetimes when it removes many small
+  allocations; document the lifetime and ownership.
+* Avoid `std::function`, `std::shared_ptr`, `std::map` and virtual dispatch in hot paths
+  unless profiling shows they are not the bottleneck.
+* Type erasure is acceptable at application extension points (converters, file system), not
+  in the per-byte codec loop.
+
+### I/O, hashing and compression
+
+* Hash and MAC incrementally over the body instead of copying it.
+* Stream Deflate decompression/compression where possible; the format only requires the
+  decompressed document to match.
+* Consider memory-mapped or buffered file reads for large files, but keep the fallback and
+  atomic-write semantics.
+* Keep diagnostics and dumps out of the hot path; they may allocate freely.
+
+### Measurement
+
+* A benchmark suite will measure encode/decode throughput, allocations, peak memory and file
+  I/O for representative values, containers and registered types.
+* Performance budgets and the benchmark corpus are tracked as `PERF-001` / `PERF-002`.
+* A performance change must pass conformance before its numbers are accepted.
 
 ## Porting order
 
+The order is about correctness dependencies, not file correspondence:
+
 1. Primitives: varint, zigzag, UTF-8, hex, xxHash64, HMAC-SHA256, Deflate boundary.
-2. Writer core and reader core for the F1 value set.
+2. Writer and reader core for the F1 value set.
 3. Read limits and error codes.
 4. DOM and text JSON.
 5. Containers, header, checksum, MAC, sections and files.
 6. Typed arrays and registered types.
 7. Diagnostics, self-test/dump, legacy v1 and converters.
-8. Differential and fuzz harness on top of the vectors.
+8. Differential, fuzz and benchmark harness on top of the vectors.
 
-Do not start a higher layer before its primitives have vector-backed tests.
+Do not start a higher layer before its primitives have vector-backed tests. Design each
+module for C++ performance from the start; do not translate C# class-by-class and optimize
+later.
 
 ## Design decisions still open
 
@@ -107,9 +191,8 @@ These need an ADR before the affected module is written. They are tracked in
 C# throws `BJFormatException` with a code, limit, offset and path; wrong call order throws
 `InvalidOperationException`. C++ options:
 
-* exceptions: closest behavioural parity, simplest direct port;
-* `std::expected<T, error>`: explicit, no exception policy issues, but pervasive signature
-  changes and more verbose call sites;
+* exceptions: direct behavioural mapping, simple call sites;
+* `std::expected<T, error>`: explicit, no exception policy issues, more verbose signatures;
 * a hybrid: expected-based public API with an exception wrapper.
 
 The reader must still stop at the same check and report the same code/limit/offset.
@@ -119,16 +202,22 @@ The reader must still stop at the same check and report the same code/limit/offs
 * compiled library (current CMake target) vs header-only;
 * value types with `std::span`/`std::string_view` inputs vs owning types;
 * whether the streaming reader is a move-only cursor object, a template over a source, or
-  a view with an explicit context.
+  a view with an explicit context;
+* how the optional DOM and the streaming views coexist without duplicating the codec.
 
 ### Memory and ownership
 
 * DOM nodes: owning `std::variant`, tagged union, or a small handle/index arena;
-* binary payloads: `std::vector<std::byte>` vs `std::string` vs a span into the input with
-  an ownership flag;
-* string interning and key tables: `std::unordered_map` vs sorted vectors;
-* pooling/arena behaviour: match C# allocation discipline where it affects limits, not as
-  a performance promise.
+* binary payloads: `ByteVector` vs `String` vs a span into the input with an ownership flag;
+* string interning and key tables: flat map, sorted vector or arena-backed table;
+* pooling/arena behaviour: choose the C++ strategy that minimizes allocation pressure;
+  C# allocation counts are evidence, not a target.
+
+### Performance budget
+
+Define the benchmark corpus and the metrics that count as success (throughput, latency,
+allocations, peak memory, file I/O). Without a budget, "as fast as possible" cannot be
+verified. Tracked as `PERF-001`/`PERF-002`.
 
 ### Byte order and representation
 
@@ -147,7 +236,8 @@ dependency needs an ADR and a comparison test.
 
 C# has `IBJFileSystem` for testability. C++ should keep an injectable file-system seam
 (functions, an interface, or a template policy) so atomic writes, backups and fallback
-reads can be tested without touching the real disk.
+reads can be tested without touching the real disk. The seam is not required to mirror the
+C# interface.
 
 ## Testing
 
@@ -159,6 +249,8 @@ reads can be tested without touching the real disk.
   output to make it pass.
 * The C++ test harness locates `spec/vectors` from the source tree or an environment
   variable, never from an absolute path.
+* Benchmarks are separate from conformance tests; a faster but non-conforming build is a
+  failure.
 
 ## Build
 

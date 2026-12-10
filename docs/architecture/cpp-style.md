@@ -138,9 +138,12 @@ These are design constraints for the port, not slogans.
 
 ### Single Responsibility
 
-Each type has one reason to change. Keep the C# separation: reader, read context, key table,
-string table, writer, writer options, registry, file system and container are separate
-responsibilities. A class that parses, allocates, validates and logs is four classes.
+Each type has one reason to change. Separate the responsibilities that change for different
+reasons: decoding, encoding, read state, key/string tables, registry, file system and
+container. The exact C++ boundaries may differ from C#: a C++ module may combine or split
+C# classes when that produces a faster, clearer design, as long as responsibilities do not
+collapse into a god class. A class that parses, allocates, validates and logs is still four
+classes.
 
 ### Open/Closed
 

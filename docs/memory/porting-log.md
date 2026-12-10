@@ -22,5 +22,6 @@ session actually did.
 | Types | `Types/`, `Conversion/` | `include/binjson2/types/` | not started | |
 | Diagnostics/legacy | `Diagnostics/`, `Legacy/` | `include/binjson2/diagnostics/`, `legacy/` | not started | |
 
-**Next:** ADR 0004 (error model), ADR 0005 (API shape), then `PORT-001`
-(varint/zigzag) and `QA-001` (test JSON reader).
+**Next:** ADR 0004 is the architecture principle (behavioural parity, independent C++
+design). Then ADR 0005 (error model), ADR 0006 (API shape), `PORT-001` (varint/zigzag) and
+`QA-001` (test JSON reader).

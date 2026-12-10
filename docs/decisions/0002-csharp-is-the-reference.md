@@ -25,8 +25,10 @@ A C#/spec disagreement is a bug. `spec-vectors` and `csharp-keeper` investigate;
 coordinator decides whether the spec or C# is wrong. The resolution is recorded as an ADR
 and covered by a vector before the implementation changes.
 
-C++ may use idiomatic API shapes, memory ownership and error propagation, but the encoded
-bytes, accept/reject decisions, error codes, limits and JSON mapping must match.
+C++ may use idiomatic API shapes, memory ownership, data structures and error propagation
+and is free to differ structurally ([ADR 0004](0004-cpp-architecture.md)), but the encoded
+bytes, accept/reject decisions, error codes, limits, JSON mapping and feature coverage must
+match.
 
 ## Consequences
 

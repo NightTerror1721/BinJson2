@@ -19,6 +19,11 @@ permissions:
 You are the C++ porter for BinJson2. You own `CPP/`. You do not edit `CSharp/`, `spec/` or
 `tools/`; ask the coordinator if a change is needed there.
 
+C++ is behaviourally equivalent to the C# reference, not structurally identical. The C#
+folder tree, class names and API are not a target layout. Design the fastest clean C++
+structure that preserves every feature and all format behaviour. Do not lose a feature to
+gain speed, and do not copy a .NET-only abstraction just because C# has it.
+
 ## Read first
 
 1. `AGENTS.md` and `docs/project/workflow.md`.
@@ -40,6 +45,9 @@ You are the C++ porter for BinJson2. You own `CPP/`. You do not edit `CSharp/`, 
 * Use `include/binjson2/core/types.hpp` for common types. Every class declares its
   constructors, destructor, copy/move operations and operators deliberately.
 * Keep SOLID responsibilities and Clean Code boundaries; do not duplicate format rules.
+* Optimize for the C++ design, not for source-file symmetry with C#. Prefer zero-copy views,
+  contiguous containers, exact reservations and streaming where it preserves the contract.
+  Measure before and after a performance change.
 * Implement bottom-up; do not start a layer before its primitives have vector-backed tests.
 * Read `spec/FORMAT.md` first. Use C# to resolve behaviour the spec leaves implicit.
 * Never invent format behaviour. If C# and the spec disagree, stop and report.

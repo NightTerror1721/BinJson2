@@ -17,6 +17,7 @@ The next phase is the C++ primitives and the vector-backed conformance harness.
 | Shared vectors | Regenerated | `python tools/bj2ref.py`: 55 values, 6 containers, 49 invalid |
 | Embedded C# vectors | Regenerated | `python tools/gen_selftest.py`: 55 values, 27 invalid, 6 containers, 22 invalid containers |
 | C++ port | Skeleton | CMake; `ctest`: 2/2 passed (`binjson2.version`, `binjson2.types`) |
+| C++ architecture principle | Done | `docs/decisions/0004-cpp-architecture.md`: behavioural parity, independent design, performance-first |
 | C++ coding standard | Done | `docs/architecture/cpp-style.md`; common types in `CPP/include/binjson2/core/types.hpp` |
 | Build artifacts | Redirected | `CSharp/Directory.Build.props` -> repository `artifacts/` |
 
@@ -37,6 +38,8 @@ covered.
   them when the package is imported into a project.
 * Redirected `bin/`/`obj/` to `artifacts/` so Unity never compiles generated sources.
 * Added the C++23 CMake skeleton, version header and CTest.
+* Added the C++ architecture principle (ADR 0004): C++ is behaviourally equivalent, not
+  structurally identical, and performance is a first-class goal.
 * Added the C++ coding standard (`docs/architecture/cpp-style.md`): naming, class design,
   SOLID, Clean Code and the common types header.
 * Added `CPP/include/binjson2/core/types.hpp` with the shared byte, text, size and
@@ -47,10 +50,12 @@ covered.
 ## Current focus
 
 1. Apply the coding standard to every new C++ module.
-2. Decide the C++ error model and public API shape (ADR 0004/0005).
+2. Decide the C++ error model and public API shape (ADR 0005/0006; architecture principle
+   in ADR 0004).
 3. Build the C++ test-only JSON reader and conformance runner over `spec/vectors/`.
-4. Port the format primitives with vector-backed tests.
-5. Keep the parity matrix updated per module.
+4. Port the format primitives with vector-backed tests and a C++-native design.
+5. Define the benchmark corpus and performance budget (`PERF-001`).
+6. Keep the parity matrix updated per module.
 
 ## Next actions
 
@@ -64,6 +69,7 @@ covered.
 | 6 | `QA-002` C++ conformance runner | `cpp-porter` + `qa-parity` | Turns the vectors into executable parity |
 | 7 | `PORT-003` writer core | `cpp-porter` | First observable canonical output |
 | 8 | `PORT-004` reader core + limits | `cpp-porter` | First accept/reject parity |
+| 9 | `PERF-001` benchmark corpus and budget | coordinator + `qa-parity` | Makes the performance goal measurable |
 
 ## Blockers / decisions needed
 
@@ -72,6 +78,7 @@ covered.
 * Deflate backend/dependency (`Q-004`).
 * C++ file-system seam (`Q-005`).
 * CI compiler matrix and sanitizer policy (`Q-007`).
+* Benchmark corpus and performance budget (`Q-008`).
 * Unity distribution: copy into `Assets` vs local UPM package (`Q-006`).
 
 None of these block the repository organization; they block the first C++ format module.

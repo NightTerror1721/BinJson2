@@ -6,7 +6,10 @@ specification and vectors in [`../spec/`](../spec/).
 
 The current tree is a buildable skeleton: library target, common type aliases in
 `include/binjson2/core/types.hpp`, version header and two CTest tests. The format
-implementation is added module by module, mirroring the C# files. See:
+implementation is added module by module. C++ is behaviourally equivalent to the C#
+reference, not structurally identical: it chooses its own modules, data structures and API
+to be as fast and memory-efficient as practical, without losing a feature or changing the
+format. See:
 
 * [`../spec/FORMAT.md`](../spec/FORMAT.md) — normative format.
 * [`../docs/architecture/cpp.md`](../docs/architecture/cpp.md) — planned module layout.
@@ -32,5 +35,7 @@ cmake --build --preset debug
 ctest --preset debug
 ```
 
-C++23 is required. The port must not depend on the C# code at run time; C# is a model and
-a conformance oracle, not a linked library.
+C++23 is required. The port must not depend on the C# code at run time; C# is a behavioural
+model and conformance oracle, not a linked library and not a required source layout.
+Performance is a first-class goal: conformance first, then measure and optimize the C++ hot
+paths.

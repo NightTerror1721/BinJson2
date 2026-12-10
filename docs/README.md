@@ -41,7 +41,8 @@ directory, because it is shared by both implementations.
 
 * [`porting/README.md`](porting/README.md) — porting strategy and order.
 * [`porting/parity-matrix.md`](porting/parity-matrix.md) — feature-by-feature status.
-* [`porting/csharp-to-cpp-map.md`](porting/csharp-to-cpp-map.md) — source-file mapping.
+* [`porting/csharp-to-cpp-map.md`](porting/csharp-to-cpp-map.md) — responsibility checklist
+  (not a target file layout).
 
 ### Decisions
 

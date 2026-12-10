@@ -25,12 +25,15 @@ Keep the format stable and maintain two interchangeable implementations:
 | Implementation | Role |
 |----------------|------|
 | C# (`CSharp/`) | Original, completed reference; also a Unity assembly |
-| C++23 (`CPP/`) | Port that must match the reference byte for byte and behaviour for behaviour |
+| C++23 (`CPP/`) | Behaviourally equivalent implementation: same format and features, independent architecture, optimized for C++ performance |
 
-The C++ port is not a reinterpretation. It exists to make the format usable outside .NET
-and to prove the specification is complete and language-independent. If a C++ design
-pressure reveals an undefined corner of the format, the answer is a specification fix plus
-a vector, not a local C++ convention.
+The C++ port is not a reinterpretation, and it is not a 1:1 translation of the C# source
+tree. It exists to make the format usable outside .NET and to prove the specification is
+complete and language-independent. Its architecture is free to differ where C++ can be
+faster or cleaner, as long as every feature and observable behaviour is preserved
+([ADR 0004](../decisions/0004-cpp-architecture.md)). If a C++ design pressure reveals an
+undefined corner of the format, the answer is a specification fix plus a vector, not a
+local C++ convention.
 
 ## Source-of-truth order
 
@@ -89,4 +92,10 @@ The C++ implementation is in parity when:
 * every invalid vector fails with the same error code and limit;
 * the C++ test suite covers the same public behaviours as the C# suite, not just the happy
   path;
+* every C# feature has a C++ equivalent, even if the API shape differs;
+* the benchmark suite meets the agreed performance budget for throughput, allocations,
+  peak memory and file I/O;
 * the parity matrix has no unexplained gaps.
+
+Structural correspondence with C# is not a success criterion. The C++ implementation may
+use a different module layout and public API ([ADR 0004](../decisions/0004-cpp-architecture.md)).

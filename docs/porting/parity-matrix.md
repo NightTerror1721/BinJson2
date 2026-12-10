@@ -12,10 +12,15 @@ Status legend:
 
 Last updated: 2026-12-10 (after repository reorganization).
 
+The C# source and C++ target columns are for orientation only. C++ is not required to copy
+the C# layout; parity means the same format behaviour and the same feature coverage
+([ADR 0004](../decisions/0004-cpp-architecture.md)).
+
 | Area | C# source | C++ target | C# | C++ | Evidence / notes |
 |------|-----------|------------|----|-----|------------------|
 | Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest `binjson2.version` passes |
 | Common types | n/a | `include/binjson2/core/types.hpp` | n/a | `skeleton` | CTest `binjson2.types`; naming/class rules in `docs/architecture/cpp-style.md` |
+| Performance benchmark | n/a | `CPP/tests/bench/` (planned) | n/a | `not started` | `PERF-001` corpus/budget; `PERF-002` harness |
 | Varint / zigzag | `Runtime/Internal/BJVarint.cs` | `src/internal/varint.*` | `reference` | `not started` | Spec section 2; `VarintTests` |
 | UTF-8 / hex / buffers | `Runtime/Internal/` | `src/internal/` | `reference` | `not started` | `BJUtf8`, `BJHex`, `BJBuffer` |
 | xxHash64 | `Runtime/Internal/XxHash64.cs` | `src/internal/xxhash64.*` | `reference` | `not started` | Header checksum; Python `xxh64.py` cross-check |
