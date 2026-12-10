@@ -144,6 +144,11 @@ private:
 // an equal model; f32/f64 use the little-endian hex string so every bit pattern survives.
 [[nodiscard]] std::string formatTypedValue(const TypedValue& value);
 
+// Bytes of one registry field type (spec/FORMAT.md, section 7.1): int8/uint8/bool8 are 1,
+// int16/uint16 2, int32/uint32/float32 4, int64/uint64/float64 8. Shared by the writer and
+// reader bridges. Throws std::runtime_error for an unknown type name.
+[[nodiscard]] std::size_t fieldSize(std::string_view type);
+
 // Parses one typed-notation node. `set` supplies the registry and extension ids; `caseName`
 // appears in TypedValueError so a malformed vector names the case and the tag.
 [[nodiscard]] TypedValue parseTypedValue(const JsonValue& node, const VectorSet& set,

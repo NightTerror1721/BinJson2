@@ -24,22 +24,12 @@
 
 #include <binjson2/core/types.hpp>
 #include <binjson2/detail/key_set_stack.hpp>
+#include <binjson2/io/element_type.hpp>
 #include <binjson2/io/writer_options.hpp>
 
 #include <vector>
 
 namespace binjson2 {
-
-// Element types of a typed array (spec/FORMAT.md, section 6). The stored byte mirrors the
-// encoded elementType field.
-enum class ElementType : UInt8 {
-    Bool = 0x01,
-    Int = 0x02,
-    Float32 = 0x03,
-    Float64 = 0x04,
-    String = 0x05,
-    Guid = 0x06,
-};
 
 class Writer final {
 public:

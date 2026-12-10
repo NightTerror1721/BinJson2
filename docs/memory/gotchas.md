@@ -102,6 +102,17 @@ time; do not turn this into a general tutorial.
 * **A failed varint read does not move the position.** `tryReadVarint` leaves `position` and
   `value` unchanged on `Truncated`/`Overflow`, like the C# ref/out parameters. Advancing the
   cursor before the check reports the wrong offset.
+* **The reader's check order is the contract.** Limits are checked before the remaining bytes
+  (`LimitExceeded` beats `Truncated`), depth is checked at the tag before consuming it, and
+  nodes count at the C# position (after the scalar for null/bool/int, at the start for
+  containers/floats/strings). Reordering a check changes the code, limit or offset.
+* **Reader views point into the input.** `readStringView`, `readBinaryView`, typed-array,
+  struct, block and extension views are valid only while the input buffer (and the `Reader`)
+  stay alive; the key and string tables store the same views. Copy before releasing the input.
+* **`validateUtf8=false` is not just a speed switch.** With invalid bytes, C# decodes leniently
+  to U+FFFD and can reject a duplicate key that C++ accepts as raw bytes. The C++ reader trusts
+  the data and preserves the bytes; the boundary is `Q-009` and only applies to trusted data
+  that violates the trusted contract.
 * **`BINJSON2_ASSERT` vanishes with `NDEBUG`.** ADR 0005 maps programmer misuse to a debug
   assert plus a documented precondition. Misuse has no release-time error channel, so a test
   that expects an assert must not be run in Release and must not rely on it for data safety.

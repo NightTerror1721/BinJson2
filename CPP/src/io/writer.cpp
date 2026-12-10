@@ -1,5 +1,6 @@
 #include <binjson2/io/writer.hpp>
 
+#include <internal/text_hash.hpp>
 #include <internal/utf8.hpp>
 #include <internal/varint.hpp>
 
@@ -109,27 +110,11 @@ constexpr Size Npos = static_cast<Size>(-1);
     return position == data.size();
 }
 
-// FNV-1a over the UTF-8 bytes. The hash is a private lookup detail and never affects output
-// order; table vectors keep insertion order (ADR 0006, section 7).
-[[nodiscard]] UInt64 hashText(StringView text) noexcept
-{
-    constexpr UInt64 OffsetBasis = 14695981039346656037ull;
-    constexpr UInt64 Prime = 1099511628211ull;
-
-    UInt64 hash = OffsetBasis;
-    for (const char raw : text)
-    {
-        hash ^= static_cast<UInt64>(static_cast<UInt8>(raw));
-        hash *= Prime;
-    }
-    return hash;
-}
-
 // Slots are a power-of-two open-addressing table; the stored value is the table index + 1.
 void placeSlot(const std::vector<String>& texts, std::vector<UInt32>& slots, Size index) noexcept
 {
     const Size mask = slots.size() - 1;
-    Size slot = static_cast<Size>(hashText(texts[index])) & mask;
+    Size slot = static_cast<Size>(detail::textHash(texts[index])) & mask;
     while (slots[slot] != 0)
     {
         slot = (slot + 1) & mask;
@@ -146,7 +131,7 @@ void placeSlot(const std::vector<String>& texts, std::vector<UInt32>& slots, Siz
     }
 
     const Size mask = slots.size() - 1;
-    Size slot = static_cast<Size>(hashText(text)) & mask;
+    Size slot = static_cast<Size>(detail::textHash(text)) & mask;
     while (true)
     {
         const UInt32 entry = slots[slot];

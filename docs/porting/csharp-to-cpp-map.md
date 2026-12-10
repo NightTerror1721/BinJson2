@@ -39,9 +39,9 @@ it `parity`. A row is about the responsibility, not about copying a C# file.
 |---------|---------------------|-------|
 | `Runtime/Reading/BJReader.cs` | `include/binjson2/io/reader.hpp`, `src/io/reader.cpp` | Main streaming reader |
 | `Runtime/Reading/BJReader.Dom.cs` | `src/io/reader_dom.cpp` | DOM building |
-| `Runtime/Reading/BJReader.Types.cs` | `src/io/reader_types.cpp` | Typed arrays, structs, blocks, extensions |
-| `Runtime/Reading/BJReadContext.cs` | `src/io/read_context.hpp` | Limits, path, tables, registry |
-| `Runtime/Reading/BJKeyMap.cs` | `src/io/key_map.hpp`, `key_map.cpp` | Key table lookup |
+| `Runtime/Reading/BJReader.Types.cs` | merged into `src/io/reader.cpp` | Raw typed arrays, structs, blocks, extensions; typed registry wrappers are `PORT-012` |
+| `Runtime/Reading/BJReadContext.cs` | state in `src/io/reader.cpp`; limits in `io/read_limits.hpp` | Path, tables, counters; registry is `PORT-012` |
+| `Runtime/Reading/BJKeyMap.cs` | key table in `src/io/reader.cpp` / `writer.cpp` | Ordered table plus private slot index |
 
 ## Writing
 
@@ -122,14 +122,14 @@ it `parity`. A row is about the responsibility, not about copying a C# file.
 |---------|---------------------|-------|
 | `Runtime/Errors/BJErrorCode.cs` | `include/binjson2/errors.hpp` | Stable numeric codes |
 | `Runtime/Errors/BJFormatException.cs` | `include/binjson2/errors.hpp` | Error payload; depends on error-model ADR |
-| `Runtime/Limits/BJReadLimits.cs` | `include/binjson2/limits.hpp` | Presets and limit checks |
+| `Runtime/Limits/BJReadLimits.cs` | `include/binjson2/io/read_limits.hpp`, `src/io/read_limits.cpp` | Save/Pack/Trusted presets and limit checks |
 
 ## Tests
 
 | C# test | C++ area (suggested) | Notes |
 |---------|---------------------|-------|
 | `VectorTests.cs` | `CPP/tests/vectors/` | Consume `spec/vectors/*.json` |
-| `ReaderValidationTests.cs` | `CPP/tests/reader_validation.cpp` | Error codes and limits |
+| `ReaderValidationTests.cs` | `CPP/tests/test_reader.cpp` | Error codes, limits and the invalid vectors |
 | `RoundTripTests.cs` | `CPP/tests/round_trip.cpp` | Value -> bytes -> value |
 | `WriterContractTests.cs` | `CPP/tests/test_writer.cpp` | Canonical choices and the 55 `values.json` cases |
 | `ContainerTests.cs` | `CPP/tests/container.cpp` | Header, MAC, sections, damage |

@@ -1,0 +1,233 @@
+#pragma once
+
+// Streaming reader for one bare BinJson 2 value (spec/FORMAT.md, sections 3 to 8, 10, 11).
+//
+// The reader walks the byte stream token by token and never builds a tree, so a caller that
+// needs one field allocates nothing. String and binary payloads are returned as views into the
+// input buffer; the caller keeps that buffer alive while a view is used (ADR 0006).
+//
+// Failures: every read is checked against the read limits and against the bytes left *before*
+// anything is allocated. A data error is stored once, at the failing check, and returned as
+// `Result<T>`/`Status` by this and every later call (ADR 0005). Calling the reader out of
+// order (closing a container that is not open, a value where the object still expects a key,
+// finish() before the root is complete) is a programmer error: it asserts in debug builds and
+// is undefined in release builds; it never produces an ErrorCode.
+//
+// Check order, error code, limit kind and offset mirror the C# BJReader exactly. Paths are
+// built only when an error is created and format ASCII keys as `$.key`; the C# path formatter
+// also classifies non-ASCII letters, while this one treats them as quoted keys. The path is a
+// diagnostic and is not part of the accept/reject contract.
+//
+// UTF-8: with validateUtf8 on, strings and keys are rejected with InvalidUtf8 exactly where C#
+// rejects them. With validation off, the reader trusts the data and returns the raw bytes as a
+// view; the C# reference decodes leniently and replaces invalid sequences with U+FFFD. The
+// difference is deliberate: the C++ reader is zero-copy for trusted data and never rewrites
+// the bytes it is given.
+//
+// Registered application types: the raw entry points below return the type id and a view of
+// the record or payload. Without a registry the size is preserved, never interpreted; the
+// typed wrappers and the registry (including StructSizeMismatch and UnknownType) are PORT-012.
+
+#include <binjson2/core/errors.hpp>
+#include <binjson2/core/types.hpp>
+#include <binjson2/detail/key_set_stack.hpp>
+#include <binjson2/io/element_type.hpp>
+#include <binjson2/io/read_limits.hpp>
+
+#include <array>
+#include <optional>
+#include <vector>
+
+namespace binjson2 {
+
+class Reader final {
+public:
+    // A typed array's header checks passed; data is a view of its validated element bytes.
+    struct TypedArrayView final {
+        ElementType elementType = ElementType::Bool;
+        Size count = 0;
+        Bytes data{};
+    };
+
+    // A struct's id and its record bytes (one record, little-endian, no padding).
+    struct StructView final {
+        UInt32 typeId = 0;
+        Bytes record{};
+    };
+
+    // A block's id, record size, record count and the concatenated records.
+    struct BlockView final {
+        UInt32 typeId = 0;
+        UInt32 recordSize = 0;
+        Size count = 0;
+        Bytes data{};
+    };
+
+    // An extension's id and its opaque payload.
+    struct ExtensionView final {
+        UInt32 typeId = 0;
+        Bytes payload{};
+    };
+
+    // When input.size() exceeds limits.maxDecodedBytes(), the first read or peek reports
+    // LimitExceeded/DecodedBytes at offset 0 with path "$" (the constructor cannot return a
+    // Result, so the error is stored and returned at the boundary).
+    explicit Reader(Bytes input, ReadLimits limits = {});
+
+    Reader(const Reader&) = delete;
+    Reader& operator=(const Reader&) = delete;
+    Reader(Reader&&) noexcept = default;
+    Reader& operator=(Reader&&) noexcept = default;
+    ~Reader() = default;
+
+    // ------------------------------------------------------------------ queries
+
+    // Offset of the next byte to read.
+    [[nodiscard]] Size position() const noexcept { return _position; }
+    [[nodiscard]] const ReadLimits& limits() const noexcept { return _limits; }
+    // Open arrays and objects.
+    [[nodiscard]] Size depth() const noexcept { return _frames.size(); }
+    // True when the root value has been read and every container is closed.
+    [[nodiscard]] bool isComplete() const noexcept { return _rootRead && _frames.empty(); }
+
+    // Tag byte of the next value without consuming it. Runs the same ordered-position checks
+    // as a read; a reserved tag is returned as its raw byte (a typed read reports it).
+    [[nodiscard]] Result<UInt8> peekTag();
+
+    // ------------------------------------------------------------------ scalars
+
+    [[nodiscard]] Status readNull();
+    [[nodiscard]] Result<bool> readBool();
+    [[nodiscard]] Result<Int64> readInt64();
+    [[nodiscard]] Result<UInt64> readUInt64();
+    // Tags 05 (f32 bits) and 07 (integral f32); 07 is converted to float32 and returned
+    // bit-exact. Another float precision is TypeMismatch.
+    [[nodiscard]] Result<UInt32> readFloat32Bits();
+    // Tag 06 (f64 bits).
+    [[nodiscard]] Result<UInt64> readFloat64Bits();
+    // FixStr, 08 and 0A (definition, interned) and 09 (reference), via the root string table.
+    [[nodiscard]] Result<StringView> readStringView();
+    [[nodiscard]] Result<Bytes> readBinaryView();
+    // Tags 12 and 13; the timestamp is milliseconds since 1970-01-01T00:00:00Z.
+    [[nodiscard]] Result<std::array<Byte, 16>> readGuid();
+    [[nodiscard]] Result<Int64> readTimestamp();
+
+    // ------------------------------------------------------------------ containers
+
+    [[nodiscard]] Result<Size> beginArray();
+    [[nodiscard]] Status endArray();
+    [[nodiscard]] Result<Size> beginObject();
+    [[nodiscard]] Result<StringView> readKey();
+    [[nodiscard]] Status endObject();
+
+    // ------------------------------------------------------------------ typed arrays
+
+    // Reads 0E and validates everything BJReader.ValidateTypedArray does: element type, the
+    // element-count and byte-length limits, the fixed-size lengths, bool padding bits, exact
+    // varint and string consumption, and UTF-8. The returned data is a view of the input.
+    [[nodiscard]] Result<TypedArrayView> readTypedArray();
+
+    // ------------------------------------------------------------------ registered types (raw)
+
+    // 10 typeId size bytes. typeId 0 or above 2^31-1 is BadTag.
+    [[nodiscard]] Result<StructView> readStruct();
+    // 0F typeId recordSize count bytes. recordSize and recordSize * count are checked against
+    // the BinaryBytes limit; count against ContainerCount.
+    [[nodiscard]] Result<BlockView> readBlock();
+    // 11 typeId length payload.
+    [[nodiscard]] Result<ExtensionView> readExtension();
+
+    // ------------------------------------------------------------------ completion
+
+    // TrailingBytes when bytes follow the root value. Precondition: the root is complete
+    // (asserted, like the C# InvalidOperationException).
+    [[nodiscard]] Status finish();
+
+private:
+    // One open array or object.
+    struct Frame final {
+        Size count = 0;
+        Size remaining = 0;
+        // Index of the last key read in an object; -1 before the first. Matches the C# int.
+        Int64 keyIndex = -1;
+        bool isObject = false;
+        bool expectingKey = false;
+    };
+
+    enum class IntegerResult : UInt8 {
+        Small,
+        Big,
+        Failed,
+    };
+
+    // Small sentinel shared with findKey(); a valid key index is never -1.
+    static constexpr Size Npos = static_cast<Size>(-1);
+
+    void fail(ErrorCode code, String detail, Size at, LimitKind limit = LimitKind::None);
+    [[nodiscard]] Status failedStatus() const;
+    template <class T>
+    [[nodiscard]] Result<T> failed() const
+    {
+        BINJSON2_ASSERT(_error.has_value());
+        return std::unexpected(*_error);
+    }
+
+    // JSON-style path of the open frames, `$`, `$.a[2].b`; built only inside fail().
+    [[nodiscard]] String buildPath() const;
+
+    // Checks that a value may be read here and reports the tag without consuming it.
+    [[nodiscard]] bool startValue(Byte& tag);
+    void mismatch(StringView expected, Byte tag, Size at);
+    // Counts the value and moves the enclosing container on.
+    [[nodiscard]] bool endScalar();
+    [[nodiscard]] bool endScalarAt(Size start);
+    void consumed();
+
+    [[nodiscard]] bool readVarint(UInt64& value);
+    // Consumes the tag and size bytes.
+    [[nodiscard]] bool fixed(Size size, Bytes& out);
+    [[nodiscard]] bool readLength(Size max, LimitKind kind, StringView what, Size& length);
+    [[nodiscard]] bool checkLength(UInt64 length, Size max, LimitKind kind, StringView what,
+                                   Size at, Size& out);
+    [[nodiscard]] bool checkCount(UInt64 count, Size at, Size& out);
+    [[nodiscard]] bool readTypeId(UInt32& typeId);
+
+    // Validates and returns a view of `length` text bytes; advances the position.
+    [[nodiscard]] bool decode(Size length, StringView& text);
+    [[nodiscard]] bool readStringBody(Byte tag, StringView& text);
+    [[nodiscard]] IntegerResult readIntegerCore(Int64& value, UInt64& big);
+
+    [[nodiscard]] bool openContainer(bool isObject, Byte tag, Size start, Size& count);
+    void closeContainer(bool isObject);
+    [[nodiscard]] bool readKeyIndexCore(Frame& frame, StringView& key);
+    [[nodiscard]] bool tryAddKey(StringView key);
+    [[nodiscard]] Size findKey(StringView key) const noexcept;
+    void placeKeySlot(Size index) noexcept;
+
+    [[nodiscard]] bool validateTypedArray(ElementType& elementType, Size& count,
+                                          Size& dataStart);
+    [[nodiscard]] bool readBlockHeader(UInt32& typeId, UInt32& recordSize, Size& count,
+                                       Size& total);
+
+    // Non-owning. The caller keeps the buffer alive while a view is used.
+    Bytes _input{};
+    Size _position = 0;
+    ReadLimits _limits{};
+    // The first data failure; every later call returns it (ADR 0005).
+    std::optional<Error> _error{};
+
+    std::vector<Frame> _frames{};
+    // One key-index set per open object, to reject a duplicate key in the same object.
+    detail::KeySetStack _keySets{};
+
+    // Root-local key and string tables. Insertion order is the encoded index; the slot index
+    // is a private lookup detail (ADR 0006, section 7). Views point into _input.
+    std::vector<StringView> _keys{};
+    std::vector<Size> _keySlots{};
+    std::vector<StringView> _strings{};
+
+    UInt64 _nodes = 0;
+    bool _rootRead = false;
+};
+
+} // namespace binjson2

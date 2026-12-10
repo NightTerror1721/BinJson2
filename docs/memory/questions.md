@@ -13,6 +13,7 @@ section with a link to the ADR or the commit/handoff that answered them.
 | Q-006 | How is the C# library distributed to Unity: copy into `Assets` or local UPM package? | coordinator + user | Package root, tests inclusion, docs | Decide before adding a `package.json`; document in `docs/project/unity.md` |
 | Q-007 | Which compilers/CI matrix and sanitizer policy? | `qa-parity` | Portability and verification claims | Propose GCC/Clang/MSVC minimum versions and a sanitizer job. Local MinGW GCC 15.2 lacks `libubsan`/`libasan`, so sanitizer jobs need MSVC or Clang |
 | Q-008 | What benchmark corpus and performance budget define "as fast as possible"? | coordinator + `qa-parity` | Whether the C++ performance goal is verifiable | Propose workloads, metrics and regression thresholds for `PERF-001` |
+| Q-009 | What is the logical value when UTF-8 validation is disabled and the bytes are invalid? | `spec-vectors` + `cpp-porter` | Accept/reject parity: C# replaces invalid sequences with U+FFFD and can see a duplicate key that C++ raw bytes accept | Decide whether the spec trusts the bytes (C++ raw view) or mandates U+FFFD normalization; add a vector/ADR if it must be normative |
 
 ## Resolved
 

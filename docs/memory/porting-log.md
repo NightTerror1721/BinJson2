@@ -40,16 +40,20 @@ container codec yet.
 | Byte alias | `Internal/` | `include/binjson2/core/types.hpp` | done | `PORT-000`: `Byte = std::uint8_t`; no `std::byte`/`std::to_integer` remains |
 | Test JSON reader | n/a (Python vectors) | `tests/support/json.*` | done | Exact integers to 2^64−1, surrogate pairs, order-preserving objects |
 | Vector locator | n/a | `tests/support/vectors.*` | done | `BINJSON2_VECTORS` then `BINJSON2_REPO_ROOT` |
-| Conformance harness | n/a | `tests/support/test_support.hpp` | done | 13/13 CTest Debug+Release on GCC 15.2 and MSVC (VS 18 2026); 55/6/49 loaded |
+| Conformance harness | n/a | `tests/support/test_support.hpp` | done | 14/14 CTest Debug+Release on GCC 15.2 and MSVC (VS 18 2026); 55/6/49 loaded |
 | Varint/zigzag | `BJVarint.cs` | `src/internal/varint.hpp` | done | `PORT-001`: spec §2 table, boundaries, non-minimal forms, truncation, overflow, zigzag; `binjson2.varint` |
 | UTF-8 validation | `BJUtf8.cs` | `src/internal/utf8.hpp` | done | `PORT-002`: .NET strict semantics; `binjson2.utf8`; 4.6M differential cases, 0 mismatches |
 | Hex | `BJHex.cs` | `src/internal/hex.hpp` | done | Lowercase encode, optional decode; shared with the test support; `binjson2.hex` |
 | xxHash64 | `XxHash64.cs` | `src/internal/xxhash64.hpp` | done | Incremental, seed 0, header checksum; `binjson2.xxhash64`; 147k differential cases |
 | SHA-256 / HMAC | `BJHmac.cs` | `src/internal/sha256.hpp`, `hmac.hpp` | done | `PORT-003`: RFC 4231 cases 1-7; const repeatable; constant-time compare; container `hmac`/`all_flags` MACs verified |
 | Writer F1 | `Writing/BJWriter.cs`, `BJWriter.Types.cs` | `include/binjson2/io/writer.hpp`, `src/io/writer.cpp` | done | `PORT-004`: 55/55 `values.json`; key/string tables, typed arrays, raw struct/block/ext, unknown-count patching |
+| Reader F1 | `Reading/BJReader.cs` | `include/binjson2/io/reader.hpp`, `src/io/reader.cpp` | done | `PORT-005`: 55/55 decode, 25/25 covered value-root invalid; 151k differential cases with code/limit/offset parity |
+| Read limits | `Limits/BJReadLimits.cs` | `include/binjson2/io/read_limits.hpp`, `src/io/read_limits.cpp` | done | Save/Pack/Trusted exact; 341 limit-override differential cases, 0 differences |
+| Reader tables | `Reading/BJKeyMap.cs`, `BJReadContext.cs` | `src/io/reader.cpp` | done | Key/string tables, duplicate definition/key, `StringRef`/`KeyIndexOutOfRange` |
 | Typed case model | n/a | `tests/support/typed_value.*`, `conformance_cases.*` | done | `QA-002a`: 55/6/49 parse and round-trip; guid order and NaN/±inf struct fields are bit-exact; `QA-002b`/`QA-002c` blocked on the codecs |
 
-**Next:** `PORT-005` (reader core + limits), then `QA-002b` (value execution). The container
-half (`QA-002c`) unblocks with `PORT-006`/`PORT-010`. A Release build exposed an unused local
-hidden by `NDEBUG`; the fix makes `BINJSON2_ASSERT` the only consumer of `varintSize` in the
-writer, so the release fast path is a single pass.
+**Next:** `PORT-006` (limits/error coverage), `DOC-003` (Deflate ADR), `PORT-010` (containers)
+and `PORT-012` (typed registry wrappers). The container half of the runner (`QA-002c`)
+unblocks with `PORT-006`/`PORT-010`. A Release build exposed an unused local hidden by
+`NDEBUG`; the fix makes `BINJSON2_ASSERT` the only consumer of `varintSize` in the writer, so
+the release fast path is a single pass.

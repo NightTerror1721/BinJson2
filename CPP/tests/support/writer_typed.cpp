@@ -80,27 +80,6 @@ void appendLittleEndian(std::vector<std::uint8_t>& out, std::uint64_t bits,
     }
 }
 
-[[nodiscard]] std::size_t fieldSize(std::string_view type)
-{
-    if (type == "int8" || type == "uint8" || type == "bool8")
-    {
-        return 1;
-    }
-    if (type == "int16" || type == "uint16")
-    {
-        return 2;
-    }
-    if (type == "int32" || type == "uint32" || type == "float32")
-    {
-        return 4;
-    }
-    if (type == "int64" || type == "uint64" || type == "float64")
-    {
-        return 8;
-    }
-    throw std::runtime_error{"unknown registry field type \"" + std::string{type} + "\""};
-}
-
 [[nodiscard]] bool isSignedIntegerField(std::string_view type)
 {
     return type == "int8" || type == "int16" || type == "int32" || type == "int64";

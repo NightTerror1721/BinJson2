@@ -8,30 +8,39 @@ The current tree is a buildable slice of the port:
 
 * `include/binjson2/` — public API: the common aliases in `core/types.hpp` (`Byte` is
   `std::uint8_t`, ADR 0006), the version header, the error model in `core/errors.hpp`
-  (ADR 0005), and the canonical writer in `io/writer.hpp` plus its immutable
-  `io/writer_options.hpp`.
+  (ADR 0005), the canonical writer in `io/writer.hpp` plus its immutable
+  `io/writer_options.hpp`, the streaming reader in `io/reader.hpp`, and the read limits in
+  `io/read_limits.hpp` (spec §11: `Save`, `Pack`, `Trusted`, `ReadLimits{}` = `Pack`).
+  `io/element_type.hpp` holds the typed-array element type shared by both codecs.
 * `include/binjson2/detail/` — implementation details a public class holds by value.
-  `key_set_stack.hpp` is the per-open-object duplicate-key guard shared with the future
+  `key_set_stack.hpp` is the per-open-object duplicate-key guard used by the writer and the
   reader; it is not part of the documented API.
 * `src/internal/` — the shared, header-only primitives the codec inlines:
   * `varint.hpp` — LEB128 varint and zigzag (`spec/FORMAT.md` §2);
   * `utf8.hpp` — strict UTF-8 validation matching the C# `BJUtf8.IsValid` (§10);
+  * `text_hash.hpp` — FNV-1a for the reader/writer key and string tables (lookup only);
   * `hex.hpp` — lower-case hex decode/encode for diagnostics and the self-test;
   * `xxhash64.hpp` — incremental XXH64 for the container header and body (§9.1);
   * `sha256.hpp` — incremental SHA-256 (FIPS 180-4), the hash under the container MAC;
   * `hmac.hpp` — HMAC-SHA256 of header ‖ stored body (§9.2) and the constant-time compare.
 * `src/io/writer.cpp` — the writer core: scalars, arrays, objects, the per-root key and
-  string tables, typed arrays, and raw struct/block/extension values (§3–§8, §12.1). The
-  typed wrappers that take a registry layout are `PORT-012`.
+  string tables, typed arrays, and raw struct/block/extension values (§3–§8, §12.1).
+* `src/io/reader.cpp` — the reader core: tag dispatch, the ordered value checks, scalar and
+  zero-copy string/binary/guid/timestamp views, containers, the per-root key and string
+  tables, typed-array validation, and raw struct/block/extension views (§3–§8, §10, §11).
+  The typed registry wrappers are `PORT-012`.
+* `src/io/read_limits.cpp` — the three `ReadLimits` presets.
 * `tests/support/` — the test-only harness: a dependency-free registry
   (`test_support.hpp`), a strict JSON reader for the vector files (`json.*`), the
   `spec/vectors` locator (`vectors.*`), the typed-notation value model (`typed_value.*`),
-  the typed conformance cases (`conformance_cases.*`) and the typed-model writer bridge
-  (`writer_typed.*`).
-* `tests/` — thirteen CTest targets: `binjson2.version`, `binjson2.types`, `binjson2.errors`,
-  `binjson2.json`, `binjson2.vectors`, `binjson2.varint`, `binjson2.utf8`, `binjson2.hex`,
-  `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`, `binjson2.typed` and
-  `binjson2.writer` (the 55 `values.json` encoder cases plus the canonical boundary cases).
+  the typed conformance cases (`conformance_cases.*`), and the typed-model writer and reader
+  bridges (`writer_typed.*`, `reader_typed.*`).
+* `tests/` — fourteen CTest targets: `binjson2.version`, `binjson2.types`,
+  `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
+  `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
+  `binjson2.typed`, `binjson2.writer` (the 55 `values.json` encoder cases) and
+  `binjson2.reader` (the 55 `values.json` decode cases plus the 25 covered value-root
+  `invalid.json` cases; the 2 registry cases stay for `PORT-012`).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and

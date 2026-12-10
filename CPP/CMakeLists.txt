@@ -21,6 +21,8 @@ endif()
 add_library(binjson2
     src/version.cpp
     src/core/errors.cpp
+    src/io/read_limits.cpp
+    src/io/reader.cpp
     src/io/writer.cpp
 )
 add_library(binjson2::binjson2 ALIAS binjson2)
