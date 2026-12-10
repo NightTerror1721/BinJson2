@@ -28,7 +28,7 @@ Additional rules:
 * Constants are `constexpr` or `inline constexpr`, not macros. Macros are reserved for
   compile-time configuration or diagnostics; if a macro is unavoidable, it uses the
   `BINJSON2_` prefix.
-* Type aliases use `PascalCase` (`using Byte = std::byte;`), never `_t` suffixes.
+* Type aliases use `PascalCase` (`using Byte = std::uint8_t;`), never `_t` suffixes.
 * Do not encode the type in a variable name (`value`, not `iValue` or `intValue`).
 * Domain abbreviations are allowed when they are unambiguous: `utf8`, `hmac`, `xxhash64`,
   `varint`, `guid`, `fourcc`.
@@ -196,7 +196,7 @@ types. Include it instead of repeating `<cstdint>`/`<span>` aliases.
 
 | Alias | Underlying type | Use |
 |-------|-----------------|-----|
-| `Byte` | `std::byte` | One byte |
+| `Byte` | `std::uint8_t` | One numeric byte (ADR 0006) |
 | `Bytes` | `std::span<const Byte>` | Non-owning read-only byte range |
 | `MutableBytes` | `std::span<Byte>` | Non-owning writable byte range |
 | `ByteVector` | `std::vector<Byte>` | Owning byte buffer |

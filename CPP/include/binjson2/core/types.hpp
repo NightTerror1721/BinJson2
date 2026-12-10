@@ -9,8 +9,9 @@
 
 namespace binjson2 {
 
-// Bytes and text.
-using Byte = std::byte;
+// Bytes and text. A byte is numeric because the format is numeric byte manipulation; see
+// docs/decisions/0006-cpp-api-and-ownership.md, section 3.
+using Byte = std::uint8_t;
 using Bytes = std::span<const Byte>;
 using MutableBytes = std::span<Byte>;
 using ByteVector = std::vector<Byte>;
@@ -33,6 +34,7 @@ using UInt64 = std::uint64_t;
 using Float32 = float;
 using Float64 = double;
 
+static_assert(sizeof(Byte) == 1);
 static_assert(sizeof(Int8) == 1);
 static_assert(sizeof(Int16) == 2);
 static_assert(sizeof(Int32) == 4);

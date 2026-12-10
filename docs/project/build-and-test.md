@@ -69,10 +69,27 @@ cd CPP
 cmake --preset debug
 cmake --build --preset debug
 ctest --preset debug
+
+cmake --preset release
+cmake --build --preset release
+ctest --preset release
 ```
 
-The current tree only has the version skeleton; `ctest` is expected to report one passing
-test. As modules are ported, the test count and the parity matrix must grow together.
+Build both configurations. Release compiles out `BINJSON2_ASSERT`, so it can surface a
+warning that Debug hides (for example a local variable used only by an assertion); a
+warning-free Debug build is not enough.
+
+Expected current result (2026-12-10): **10/10 passed** on GCC 15.2 (Ninja) and MSVC
+(Visual Studio 18 2026), in Debug and Release: `binjson2.version`, `binjson2.types`,
+`binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`, `binjson2.utf8`,
+`binjson2.hex`, `binjson2.xxhash64`, `binjson2.typed`. The vector tests load 55 values, 6
+containers and 49 invalid cases from `spec/vectors`; `binjson2.typed` also parses the typed
+notation and checks `format → parse → ==`.
+
+All targets compile with `-Wall -Wextra -Wpedantic` (GCC/Clang) or `/W4 /permissive-`
+(MSVC); warnings are not silenced. `binjson2.vectors` finds the vectors through
+`BINJSON2_VECTORS` or the repository root recorded by CMake. As modules are ported, the test
+count and the parity matrix must grow together.
 
 ## Shared vectors and generated C#
 
@@ -113,5 +130,6 @@ package, so Unity never sees generated `obj` sources.
 | C# build fails with C# version errors | `Directory.Build.props` must keep `LangVersion` 9.0; do not use newer syntax in the library. |
 | Unity compiles duplicate generated files | `BaseIntermediateOutputPath`/`BaseOutputPath` must point at `artifacts/`; delete any `bin/`/`obj/` inside a package folder. |
 | C++ configure cannot find a compiler | Pass `-DCMAKE_CXX_COMPILER=...` or select a CMake preset/toolchain. |
-| C++ tests cannot find vectors | The C++ test harness must locate `spec/vectors` from the source/test directory; do not hard-code an absolute path. |
+| C++ tests cannot find vectors | Set `BINJSON2_VECTORS` to `spec/vectors`; the harness also uses the CMake repository root. Do not hard-code an absolute path. |
+| Sanitizer link fails on MinGW | The local GCC 15.2 has no `libubsan`/`libasan`; run sanitizer builds with MSVC or Clang and record which toolchain was used. |
 | Skipped tests grow | Find the vector name and why; only Deflate-dependent vectors may skip, and the reason must be documented. |

@@ -34,3 +34,5 @@ Do not use an ADR for a routine task or a temporary workaround. Use `memory/back
 | [0002](0002-csharp-is-the-reference.md) | C# is the behavioural reference; the spec is normative | Accepted |
 | [0003](0003-shared-spec-and-vectors.md) | Spec and vectors live outside both implementations | Accepted |
 | [0004](0004-cpp-architecture.md) | C++ is behaviourally equivalent, not structurally identical | Accepted |
+| [0005](0005-cpp-error-model.md) | C++ error model: `std::expected` at the boundary, sticky error inside | Accepted |
+| [0006](0006-cpp-api-and-ownership.md) | C++ public API shape and ownership | Accepted |

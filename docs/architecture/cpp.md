@@ -6,9 +6,13 @@ C# reference, not structurally identical ([ADR 0004](../decisions/0004-cpp-archi
 cases. The C++ design chooses its own modules, public API, ownership model and data
 structures so it can be as fast and efficient as practical without losing a single feature.
 
-The current tree is a buildable skeleton: a library target, the common types header, a
-public `version.hpp`, a `version.cpp` and two CTest tests. The format implementation is
-added module by module.
+The current tree has the library target, the numeric common types (`Byte = std::uint8_t`;
+`PORT-000`), the public error model (`core/errors.hpp`), the internal primitives
+(`src/internal/varint.hpp`, `utf8.hpp`, `hex.hpp`, `xxhash64.hpp`), a
+`version.hpp`/`version.cpp` and the test-only conformance harness (`tests/support/`,
+including the typed-notation case model). CTest reports 10/10 on GCC 15.2 and MSVC, in Debug
+and Release. The format implementation is added module by module; the next step is
+HMAC-SHA256, then the writer/reader core.
 
 ## Architecture principle
 
@@ -121,8 +125,8 @@ never trade correctness or format parity for speed.
 
 ### Read path
 
-* Decode from `Bytes`/`std::span<const std::byte>` without copying when a value can be a
-  view. Strings and binary payloads should expose `StringView`/`Bytes` views into the input
+* Decode from `Bytes` (`std::span<const std::uint8_t>`) without copying when a value can be
+  a view. Strings and binary payloads should expose `StringView`/`Bytes` views into the input
   when ownership is not required.
 * Offer a streaming reader/cursor for callers that do not need a DOM, and an owning DOM for
   callers that do. Do not force the DOM allocation path on everyone.
@@ -168,7 +172,9 @@ never trade correctness or format parity for speed.
 
 The order is about correctness dependencies, not file correspondence:
 
-1. Primitives: varint, zigzag, UTF-8, hex, xxHash64, HMAC-SHA256, Deflate boundary.
+0. `PORT-000` (done): `Byte` is `std::uint8_t`.
+1. Primitives: varint/zigzag, UTF-8, hex and xxHash64 are done; HMAC-SHA256 and the Deflate
+   boundary remain.
 2. Writer and reader core for the F1 value set.
 3. Read limits and error codes.
 4. DOM and text JSON.
@@ -186,32 +192,28 @@ later.
 These need an ADR before the affected module is written. They are tracked in
 [`../memory/questions.md`](../memory/questions.md).
 
-### Error model
+### Error model (decided)
 
-C# throws `BJFormatException` with a code, limit, offset and path; wrong call order throws
-`InvalidOperationException`. C++ options:
+[ADR 0005](../decisions/0005-cpp-error-model.md): `std::expected<T, Error>` at the API
+boundary, a sticky `std::optional<Error>` plus `bool` internally, and `BINJSON2_ASSERT` for
+programmer misuse. The reader must still stop at the same check and report the same
+code/limit/offset as C#.
 
-* exceptions: direct behavioural mapping, simple call sites;
-* `std::expected<T, error>`: explicit, no exception policy issues, more verbose signatures;
-* a hybrid: expected-based public API with an exception wrapper.
+### Public API shape (decided)
 
-The reader must still stop at the same check and report the same code/limit/offset.
-
-### Public API shape
-
-* compiled library (current CMake target) vs header-only;
-* value types with `std::span`/`std::string_view` inputs vs owning types;
-* whether the streaming reader is a move-only cursor object, a template over a source, or
-  a view with an explicit context;
-* how the optional DOM and the streaming views coexist without duplicating the codec.
+[ADR 0006](../decisions/0006-cpp-api-and-ownership.md): compiled library, `Bytes` in,
+caller buffer or `ByteVector` out, move-only reader, a `ValueSink` seam between the codec and
+the optional DOM, ordered flat key/string tables, and `Byte = std::uint8_t` (`PORT-000`,
+landed).
 
 ### Memory and ownership
 
-* DOM nodes: owning `std::variant`, tagged union, or a small handle/index arena;
-* binary payloads: `ByteVector` vs `String` vs a span into the input with an ownership flag;
-* string interning and key tables: flat map, sorted vector or arena-backed table;
-* pooling/arena behaviour: choose the C++ strategy that minimizes allocation pressure;
-  C# allocation counts are evidence, not a target.
+* Number payload: `Number(NumberKind, UInt64 bits)` for −2^63 … 2^64−1 (ADR 0006).
+* Strings and binary: non-owning views while reading, owned storage in the DOM (ADR 0006).
+* DOM nodes: owning `std::variant`, tagged union, or a small handle/index arena; still open
+  (`Q-003`) and decided in the DOM module ADR.
+* String interning and key tables: ordered flat vectors plus a private slot index; never a
+  hash map's iteration order (ADR 0006).
 
 ### Performance budget
 
@@ -243,6 +245,12 @@ C# interface.
 
 * Every vector group gets a C++ test that consumes `spec/vectors/*.json` directly; do not
   copy expected bytes into the test source.
+* The test-only harness lives in `tests/support/`: a dependency-free test registry
+  (`test_support.hpp`), a strict JSON reader for the vectors (`json.*`), the `spec/vectors`
+  locator (`vectors.*`, `BINJSON2_VECTORS` then `BINJSON2_REPO_ROOT`), and the typed-notation
+  case model (`typed_value.*`, `conformance_cases.*`). `binjson2.vectors` proves the three
+  files load with 55/6/49 cases; `binjson2.typed` parses and round-trips them. The execution
+  halves wait for the writer/reader.
 * Add unit tests for primitives and malformed input, not just round trips.
 * Run under sanitizers where the toolchain supports it (address/undefined).
 * A test must fail when the implementation disagrees with a vector; do not normalize the

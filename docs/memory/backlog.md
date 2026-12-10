@@ -19,8 +19,8 @@ command, a vector or a reviewed file.
 
 | ID | Task | Owner | Status | Depends | Acceptance |
 |----|------|-------|--------|---------|------------|
-| DOC-001 | ADR: C++ error model | cpp-porter + coordinator | todo | - | ADR accepted; reader/writer signatures follow it |
-| DOC-002 | ADR: C++ public API shape and ownership | cpp-porter | todo | DOC-001 | ADR accepted; module examples compile |
+| DOC-001 | ADR: C++ error model | cpp-porter + coordinator | done | - | [ADR 0005](../decisions/0005-cpp-error-model.md) accepted; `errors.hpp` + `binjson2.errors` |
+| DOC-002 | ADR: C++ public API shape and ownership | cpp-porter | done | DOC-001 | [ADR 0006](../decisions/0006-cpp-api-and-ownership.md) accepted; reader/writer examples compile |
 | DOC-003 | ADR: Deflate backend/dependency | cpp-porter | todo | DOC-002 | ADR accepted; decode-only vectors documented |
 | DOC-004 | ADR: C++ file-system seam | cpp-porter | todo | DOC-002 | ADR accepted; memory file system in tests |
 | DOC-005 | ADR: CI compiler matrix and sanitizers | qa-parity | todo | - | ADR accepted; CI commands listed |
@@ -29,11 +29,14 @@ command, a vector or a reviewed file.
 
 | ID | Task | Owner | Status | Depends | Acceptance |
 |----|------|-------|--------|---------|------------|
-| QA-001 | C++ test-only JSON reader | cpp-porter | todo | FOUND-003 | Loads `spec/vectors/*.json`; no third-party dependency |
-| QA-002 | C++ conformance runner | cpp-porter + qa-parity | todo | QA-001 | Runs values/containers/invalid groups |
-| PORT-001 | Varint and zigzag | cpp-porter | todo | DOC-001 | Boundary/overflow tests + spec section 2 cases |
-| PORT-002 | UTF-8, hex, xxHash64 | cpp-porter | todo | PORT-001 | Unit tests; xxHash64 matches Python `xxh64.py` |
-| PORT-003 | HMAC-SHA256 boundary | cpp-porter | todo | DOC-003 | Container vectors with `hmacKey` pass |
+| QA-001 | C++ test-only JSON reader and harness | cpp-porter | done | FOUND-003 | `binjson2.json` + `binjson2.vectors` load 55/6/49 from `spec/vectors`; no third-party dependency |
+| QA-002a | Conformance case model + typed-notation parser | cpp-porter | done | QA-001 | `binjson2.typed`: 55/6/49 cases load, format round-trips; no codec call |
+| QA-002b | Value conformance execution | cpp-porter + qa-parity | blocked | QA-002a, PORT-004, PORT-005 | `values.json` encode/decode and invalid values match |
+| QA-002c | Container/invalid conformance execution | cpp-porter + qa-parity | blocked | QA-002a, PORT-006, PORT-010 | `containers.json` (except decode-only) and `invalid.json` match |
+| PORT-000 | `Byte` alias migration (`std::byte` -> `UInt8`) | cpp-porter | done | DOC-002 | `types.hpp` uses `UInt8`; no `std::byte`/`std::to_integer` under `CPP/`; CTest 6/6 |
+| PORT-001 | Varint and zigzag | cpp-porter | done | PORT-000 | `binjson2.varint`: spec §2 table, boundary round trips, non-minimal forms, truncation, overflow, zigzag; Debug+Release |
+| PORT-002 | UTF-8, hex, xxHash64 | cpp-porter | done | PORT-001 | `binjson2.utf8/hex/xxhash64`; 4.6M UTF-8 and 147k xxHash64 differential cases, 0 mismatches |
+| PORT-003 | HMAC-SHA256 boundary | cpp-porter | todo | PORT-001 | RFC 4231 known-answer tests; the `hmac` container vector passes once containers land |
 | PORT-004 | Writer core (F1 values) | cpp-porter | todo | PORT-001, PORT-002, DOC-002 | `values.json` encode hex matches |
 | PORT-005 | Reader core (F1 values) | cpp-porter | todo | PORT-001, PORT-002, DOC-001 | `values.json` decode matches; invalid vectors fail correctly |
 | PORT-006 | Read limits and error codes | cpp-porter | todo | PORT-005 | Every `invalid.json` case, including `LimitExceeded` |

@@ -22,15 +22,15 @@ it `parity`. A row is about the responsibility, not about copying a C# file.
 
 | C# file | C++ area (suggested) | Notes |
 |---------|---------------------|-------|
-| `Runtime/Internal/BJVarint.cs` | `src/internal/varint.hpp`, `varint.cpp` | LEB128 + zigzag; test boundary and overflow |
-| `Runtime/Internal/BJUtf8.cs` | `src/internal/utf8.hpp`, `utf8.cpp` | Validate without allocating |
-| `Runtime/Internal/BJHex.cs` | `src/internal/hex.hpp`, `hex.cpp` | Diagnostics/tests |
+| `Runtime/Internal/BJVarint.cs` | `src/internal/varint.hpp` | LEB128 + zigzag, header-only; test boundary, non-minimal, truncation and overflow |
+| `Runtime/Internal/BJUtf8.cs` | `src/internal/utf8.hpp` | Strict validation without allocating; `binjson2.utf8` |
+| `Runtime/Internal/BJHex.cs` | `src/internal/hex.hpp` | Lowercase encode, optional decode; diagnostics and test support |
 | `Runtime/Internal/BJBuffer.cs` | `src/internal/buffer.hpp` | Growable/rented byte buffer |
 | `Runtime/Internal/BJBufferStream.cs` | `src/internal/buffer_stream.hpp` | Stream adapter; may be unnecessary in C++ |
 | `Runtime/Internal/BJHmac.cs` | `src/internal/hmac.hpp`, `hmac.cpp` | HMAC-SHA256; needs a crypto backend decision |
-| `Runtime/Internal/XxHash64.cs` | `src/internal/xxhash64.hpp`, `xxhash64.cpp` | Seed 0, header checksum |
+| `Runtime/Internal/XxHash64.cs` | `src/internal/xxhash64.hpp` | Incremental, seed 0, header checksum; `binjson2.xxhash64` |
 | `Runtime/Internal/BJKeySetStack.cs` | `src/io/key_set_stack.hpp` | Duplicate-key detection during reads |
-| `Runtime/Internal/BJThrow.cs` | `src/internal/throw.hpp` | Error-model dependent; replace with `expected`/throw helper |
+| `Runtime/Internal/BJThrow.cs` | `include/binjson2/core/errors.hpp` | ADR 0005: `Result<T>` for data errors, `BINJSON2_ASSERT` for misuse |
 | `Runtime/Internal/AssemblyInfo.cs` | n/a | .NET-specific |
 
 ## Reading

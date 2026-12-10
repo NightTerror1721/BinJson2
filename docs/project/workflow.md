@@ -123,13 +123,13 @@ Task: PORT-001 LEB128 varints and zigzag
 Owner: cpp-porter
 Status: done | partial | blocked
 Changed:
-  - CPP/include/binjson2/internal/varint.hpp: encode/decode API
+  - CPP/src/internal/varint.hpp: encode/decode API
   - CPP/tests/test_varint.cpp: boundary and malformed input cases
 Verified:
   - cmake --build CPP/build: OK
-  - ctest --test-dir CPP/build: 12/12 passed
+  - ctest --test-dir CPP/build: N/N passed (all CTest targets)
 Parity:
-  - Matches C# BJVarint and spec/FORMAT.md section 2 for all vectors.
+  - Matches C# BJVarint and the spec/FORMAT.md section 2 cases.
 Open questions: none
 Next: xxHash64, then the writer skeleton
 ```

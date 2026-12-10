@@ -1,11 +1,100 @@
+# Test-support library: the tiny test registry, the strict JSON reader for the vector files,
+# the spec/vectors locator, the typed-notation value model and the conformance-case models. It
+# is test-only and never linked into the library.
+add_library(binjson2_test_support STATIC
+    support/json.cpp
+    support/vectors.cpp
+    support/typed_value.cpp
+    support/conformance_cases.cpp
+)
+target_include_directories(binjson2_test_support
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+    # The support code reuses the library's internal primitives (decodeHex) instead of keeping
+    # a second copy of them.
+    PRIVATE ${PROJECT_SOURCE_DIR}/src
+)
+target_link_libraries(binjson2_test_support
+    PUBLIC binjson2::binjson2
+    PRIVATE binjson2_warnings
+)
+target_compile_definitions(binjson2_test_support PRIVATE BINJSON2_REPO_ROOT="${BINJSON2_REPO_ROOT}")
+
 add_executable(binjson2_version_tests
     test_version.cpp
 )
-target_link_libraries(binjson2_version_tests PRIVATE binjson2::binjson2)
+target_link_libraries(binjson2_version_tests PRIVATE binjson2::binjson2 binjson2_warnings)
 add_test(NAME binjson2.version COMMAND binjson2_version_tests)
 
 add_executable(binjson2_types_tests
     test_types.cpp
 )
-target_link_libraries(binjson2_types_tests PRIVATE binjson2::binjson2)
+target_link_libraries(binjson2_types_tests PRIVATE binjson2::binjson2 binjson2_warnings)
 add_test(NAME binjson2.types COMMAND binjson2_types_tests)
+
+add_executable(binjson2_errors_tests
+    test_errors.cpp
+)
+target_link_libraries(binjson2_errors_tests PRIVATE binjson2::binjson2 binjson2_warnings)
+add_test(NAME binjson2.errors COMMAND binjson2_errors_tests)
+
+add_executable(binjson2_json_tests
+    test_json.cpp
+)
+target_link_libraries(binjson2_json_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.json COMMAND binjson2_json_tests)
+
+add_executable(binjson2_vectors_tests
+    test_vectors.cpp
+)
+target_link_libraries(binjson2_vectors_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.vectors COMMAND binjson2_vectors_tests)
+
+add_executable(binjson2_varint_tests
+    test_varint.cpp
+)
+target_include_directories(binjson2_varint_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_varint_tests PRIVATE binjson2::binjson2 binjson2_warnings)
+add_test(NAME binjson2.varint COMMAND binjson2_varint_tests)
+
+add_executable(binjson2_utf8_tests
+    test_utf8.cpp
+)
+target_include_directories(binjson2_utf8_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_utf8_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.utf8 COMMAND binjson2_utf8_tests)
+
+add_executable(binjson2_hex_tests
+    test_hex.cpp
+)
+target_include_directories(binjson2_hex_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_hex_tests PRIVATE binjson2::binjson2 binjson2_warnings)
+add_test(NAME binjson2.hex COMMAND binjson2_hex_tests)
+
+add_executable(binjson2_xxhash64_tests
+    test_xxhash64.cpp
+)
+target_include_directories(binjson2_xxhash64_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_xxhash64_tests PRIVATE binjson2::binjson2 binjson2_warnings)
+add_test(NAME binjson2.xxhash64 COMMAND binjson2_xxhash64_tests)
+
+add_executable(binjson2_typed_tests
+    test_typed.cpp
+)
+target_include_directories(binjson2_typed_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_typed_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.typed COMMAND binjson2_typed_tests)

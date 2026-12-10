@@ -10,7 +10,7 @@ Status legend:
 | `in progress` | C++ implementation exists but is not vector-complete |
 | `parity` | C++ passes the same vectors and edge cases as C# |
 
-Last updated: 2026-12-10 (after repository reorganization).
+Last updated: 2026-12-10 (after ADR 0005/0006, the harness, `PORT-000`..`PORT-002` and `QA-002a`).
 
 The C# source and C++ target columns are for orientation only. C++ is not required to copy
 the C# layout; parity means the same format behaviour and the same feature coverage
@@ -18,19 +18,22 @@ the C# layout; parity means the same format behaviour and the same feature cover
 
 | Area | C# source | C++ target | C# | C++ | Evidence / notes |
 |------|-----------|------------|----|-----|------------------|
-| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest `binjson2.version` passes |
-| Common types | n/a | `include/binjson2/core/types.hpp` | n/a | `skeleton` | CTest `binjson2.types`; naming/class rules in `docs/architecture/cpp-style.md` |
+| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest 10/10 Debug+Release on GCC 15.2 and MSVC; warning policy in `binjson2_warnings` |
+| Common types | n/a | `include/binjson2/core/types.hpp` | n/a | `skeleton` | CTest `binjson2.types`; numeric `Byte = std::uint8_t` (`PORT-000`); naming/class rules in `docs/architecture/cpp-style.md` |
+| Conformance harness | n/a | `CPP/tests/support/` | n/a | `in progress` | `binjson2.vectors` loads 55/6/49; `QA-002a` typed model parses and round-trips them (`binjson2.typed`, guid order and NaN/±inf floats bit-exact); execution blocked on `QA-002b`/`QA-002c` |
+| Error model | `Runtime/Errors/` | `include/binjson2/core/errors.hpp` | `reference` | `in progress` | ADR 0005; 32 `ErrorCode` + 10 `LimitKind` + `Error`/`Result`; `binjson2.errors`; reader/writer check order pending |
 | Performance benchmark | n/a | `CPP/tests/bench/` (planned) | n/a | `not started` | `PERF-001` corpus/budget; `PERF-002` harness |
-| Varint / zigzag | `Runtime/Internal/BJVarint.cs` | `src/internal/varint.*` | `reference` | `not started` | Spec section 2; `VarintTests` |
-| UTF-8 / hex / buffers | `Runtime/Internal/` | `src/internal/` | `reference` | `not started` | `BJUtf8`, `BJHex`, `BJBuffer` |
-| xxHash64 | `Runtime/Internal/XxHash64.cs` | `src/internal/xxhash64.*` | `reference` | `not started` | Header checksum; Python `xxh64.py` cross-check |
-| HMAC-SHA256 | `Runtime/Internal/BJHmac.cs` | `src/internal/hmac.*` | `reference` | `not started` | Container vectors with `hmacKey` |
+| Varint / zigzag | `Runtime/Internal/BJVarint.cs` | `src/internal/varint.hpp` | `reference` | `parity` | `binjson2.varint`: spec §2 table, boundaries, non-minimal forms, truncation, overflow, zigzag; end-to-end coverage arrives with `values.json` |
+| UTF-8 / hex | `Runtime/Internal/BJUtf8.cs`, `BJHex.cs` | `src/internal/utf8.hpp`, `hex.hpp` | `reference` | `parity` | `binjson2.utf8/hex`; .NET strict semantics, 4.6M differential cases, 0 mismatches; lowercase hex |
+| Buffers / buffer stream | `Runtime/Internal/BJBuffer.cs`, `BJBufferStream.cs` | `src/internal/buffer.hpp` (planned) | `reference` | `not started` | Growable/rented buffer; add when the writer/reader needs it |
+| xxHash64 | `Runtime/Internal/XxHash64.cs` | `src/internal/xxhash64.hpp` | `reference` | `parity` | `binjson2.xxhash64`; 147k differential cases; header checksum wired with containers |
+| HMAC-SHA256 | `Runtime/Internal/BJHmac.cs` | `src/internal/hmac.hpp` | `reference` | `not started` | RFC 4231 KATs first; container vectors with `hmacKey` |
 | Deflate boundary | `Runtime/Container/BJContainer.cs` | `src/container/deflate.*` | `reference` | `not started` | Decode-only vectors; compressed bytes may differ |
 | Tags / types / time | `Runtime/Core/` | `include/binjson2/core/` | `reference` | `not started` | Spec sections 3, 6, 8 |
 | Writer F1 | `Runtime/Writing/BJWriter.cs` | `include/binjson2/io/writer.hpp` | `reference` | `not started` | `values.json`, `WriterContractTests` |
 | Reader F1 | `Runtime/Reading/BJReader.cs` | `include/binjson2/io/reader.hpp` | `reference` | `not started` | `values.json`, `ReaderValidationTests` |
 | Read limits | `Runtime/Limits/BJReadLimits.cs` | `include/binjson2/io/limits.hpp` | `reference` | `not started` | Spec section 11; `LimitExceeded` vectors |
-| Errors / check order | `Runtime/Errors/` | `include/binjson2/errors.hpp` | `reference` | `not started` | Spec sections 9.4 and 12 |
+| Errors / check order | `Runtime/Errors/` | `include/binjson2/core/errors.hpp` | `reference` | `in progress` | Spec sections 9.4 and 12; vocabulary and formatting done, check order pending |
 | Key table / key map | `Runtime/Reading/BJKeyMap.cs` | `src/io/key_table.*` | `reference` | `not started` | Spec section 4; `KeyMapTests` |
 | String table / interning | `Runtime/Internal/BJBuffer.cs`, writer/reader | `src/io/string_table.*` | `reference` | `not started` | Spec section 5; interning vectors |
 | DOM | `Runtime/Dom/` | `include/binjson2/dom/` | `reference` | `not started` | `DomTests`, `DomBinaryTests` |

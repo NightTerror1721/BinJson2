@@ -20,6 +20,9 @@ time; do not turn this into a general tutorial.
 * **The vector JSON is generated.** `spec/vectors/*.json` contains a `generator` field;
   changing the tool path changes the file even if the data is identical. Regenerate rather
   than hand-editing the metadata.
+* **Do not terminate `devenv.exe` or MSBuild to probe tool versions.** It can close the
+  user's open Visual Studio session and is never necessary: use `vswhere`, `msbuild -version`,
+  `cmake --help` or the existing CMake cache. If a probe hangs, stop and report it.
 
 ## C# / Unity
 
@@ -59,6 +62,15 @@ time; do not turn this into a general tutorial.
   `int64_t` covers the positive end.
 * **Canonical text is a test notation, not JSON.** Do not parse it as JSON; it exists to
   compare values and types unambiguously.
+* **Validate the payload, not the tag.** A `FixStr` tag is `0x80..0x9F`, so validating a whole
+  encoded value as UTF-8 always fails on the tag and can hide a valid payload bug. Strip the
+  tag and validate the string bytes; the same applies to any per-field vector check.
+* **Guid text is not the wire order.** .NET `Guid.TryWriteBytes` writes the first three groups
+  little-endian: `00112233-4455-6677-8899-aabbccddeeff` becomes
+  `33 22 11 00 55 44 77 66 88 99 aa bb cc dd ee ff`. Do not hex-decode the text left to right.
+* **Textual `f32` is rounded to 32 bits, not kept as `double`.** `0.1` becomes
+  `0x3DCCCCCD`, and the overflow boundary is `FLT_MAX + 2^103`, matching Python
+  `struct.pack('<f', x)`. Validating against `FLT_MAX` alone rejects values Python accepts.
 * **A fix without a vector is incomplete.** If a bug is not in `spec/vectors/`, the next
   implementation can reintroduce it.
 
@@ -66,8 +78,23 @@ time; do not turn this into a general tutorial.
 
 * **Host endianness is not the format.** Use explicit little-endian loads/stores; do not
   `memcpy` a struct or reinterpret bytes.
-* **`std::expected` vs exceptions is not decided yet.** Do not bake one into the public API
-  before ADR 0005; a later switch would touch every signature.
+* **Vector JSON integers must not go through `double`.** `uint_max` is
+  `18446744073709551615`; a `double` round trip silently changes it. The test-support reader
+  keeps the lexeme and uses `std::from_chars` into `UInt64`/`Int64`. Keep it that way.
+* **`Byte` is numeric (`std::uint8_t`).** ADR 0006 / `PORT-000`: the format is byte
+  arithmetic, so do not reintroduce `std::byte` or `std::to_integer` in codec code.
+* **A non-minimal varint is valid.** `80 00` is 0 and readers must accept it; writers must
+  still emit the shortest form. Never reject a redundant group to "normalize" the input.
+* **A failed varint read does not move the position.** `tryReadVarint` leaves `position` and
+  `value` unchanged on `Truncated`/`Overflow`, like the C# ref/out parameters. Advancing the
+  cursor before the check reports the wrong offset.
+* **`BINJSON2_ASSERT` vanishes with `NDEBUG`.** ADR 0005 maps programmer misuse to a debug
+  assert plus a documented precondition. Misuse has no release-time error channel, so a test
+  that expects an assert must not be run in Release and must not rely on it for data safety.
+  A local used only by the assertion becomes an unused-variable warning (`-Wunused-variable`,
+  MSVC C4189) in Release; this already happened in `writeVarint`. Build both configurations.
+* **The local MinGW GCC 15.2 has no `libubsan`/`libasan`.** `-fsanitize=undefined` fails at
+  link. Sanitizer runs need MSVC or Clang; a green MinGW `ctest` is not sanitizer coverage.
 * **No third-party dependency without an ADR.** The only likely exception is Deflate; HMAC
   and hashing may need a small, reviewed implementation.
 * **A test that copies expected bytes into source stops being a conformance test.** Read

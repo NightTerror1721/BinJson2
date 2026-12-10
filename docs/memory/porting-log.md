@@ -25,3 +25,30 @@ session actually did.
 **Next:** ADR 0004 is the architecture principle (behavioural parity, independent C++
 design). Then ADR 0005 (error model), ADR 0006 (API shape), `PORT-001` (varint/zigzag) and
 `QA-001` (test JSON reader).
+
+## 2026-12-10 — C++ decisions, harness, primitives and typed cases
+
+**Outcome:** the error model and API shape are decided; the C++ tests can load the shared
+vectors; `Byte` is numeric and the pure primitives (varint/zigzag, UTF-8, hex, xxHash64) are
+ported and tested. The typed-notation case model is ready for the runner. No value or
+container codec yet.
+
+| Module | C# source | C++ target | Status | Notes |
+|--------|-----------|------------|--------|-------|
+| Error model | `Errors/BJErrorCode.cs`, `BJFormatException.cs` | `include/binjson2/core/errors.hpp`, `src/core/errors.cpp` | done | 32 `ErrorCode`, 10 `LimitKind`, `Error`, `Result<T>`; `binjson2.errors` |
+| API shape and ownership | `Dom/BJValue.cs`, `Reading/`, `Writing/` | ADR 0006 | done | Compiled library, views vs owning DOM, ordered flat tables, `Number(NumberKind, UInt64)` |
+| Byte alias | `Internal/` | `include/binjson2/core/types.hpp` | done | `PORT-000`: `Byte = std::uint8_t`; no `std::byte`/`std::to_integer` remains |
+| Test JSON reader | n/a (Python vectors) | `tests/support/json.*` | done | Exact integers to 2^64−1, surrogate pairs, order-preserving objects |
+| Vector locator | n/a | `tests/support/vectors.*` | done | `BINJSON2_VECTORS` then `BINJSON2_REPO_ROOT` |
+| Conformance harness | n/a | `tests/support/test_support.hpp` | done | 10/10 CTest Debug+Release on GCC 15.2 and MSVC (VS 18 2026); 55/6/49 loaded |
+| Varint/zigzag | `BJVarint.cs` | `src/internal/varint.hpp` | done | `PORT-001`: spec §2 table, boundaries, non-minimal forms, truncation, overflow, zigzag; `binjson2.varint` |
+| UTF-8 validation | `BJUtf8.cs` | `src/internal/utf8.hpp` | done | `PORT-002`: .NET strict semantics; `binjson2.utf8`; 4.6M differential cases, 0 mismatches |
+| Hex | `BJHex.cs` | `src/internal/hex.hpp` | done | Lowercase encode, optional decode; shared with the test support; `binjson2.hex` |
+| xxHash64 | `XxHash64.cs` | `src/internal/xxhash64.hpp` | done | Incremental, seed 0, header checksum; `binjson2.xxhash64`; 147k differential cases |
+| Typed case model | n/a | `tests/support/typed_value.*`, `conformance_cases.*` | done | `QA-002a`: 55/6/49 parse and round-trip; guid order and NaN/±inf struct fields are bit-exact; `QA-002b`/`QA-002c` blocked on the codecs |
+
+**Next:** `PORT-003` (HMAC-SHA256 with RFC 4231 KATs), then `PORT-004`/`PORT-005`
+(writer/reader core). The execution halves of the runner (`QA-002b`/`QA-002c`) unblock with
+those codecs. A Release build exposed an unused local hidden by `NDEBUG`; the fix makes
+`BINJSON2_ASSERT` the only consumer of `varintSize` in the writer, so the release fast path is
+a single pass.

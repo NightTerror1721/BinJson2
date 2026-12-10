@@ -4,11 +4,27 @@ This folder will contain the modern C++23 implementation of BinJson 2. It is a p
 the completed C# reference implementation, checked against the language-independent
 specification and vectors in [`../spec/`](../spec/).
 
-The current tree is a buildable skeleton: library target, common type aliases in
-`include/binjson2/core/types.hpp`, version header and two CTest tests. The format
-implementation is added module by module. C++ is behaviourally equivalent to the C#
-reference, not structurally identical: it chooses its own modules, data structures and API
-to be as fast and memory-efficient as practical, without losing a feature or changing the
+The current tree is a buildable slice of the port:
+
+* `include/binjson2/` — public API: the common aliases in `core/types.hpp` (`Byte` is
+  `std::uint8_t`, ADR 0006), the version header and the error model in `core/errors.hpp`
+  (ADR 0005).
+* `src/internal/` — the shared, header-only primitives the codec inlines:
+  * `varint.hpp` — LEB128 varint and zigzag (`spec/FORMAT.md` §2);
+  * `utf8.hpp` — strict UTF-8 validation matching the C# `BJUtf8.IsValid` (§10);
+  * `hex.hpp` — lower-case hex decode/encode for diagnostics and the self-test;
+  * `xxhash64.hpp` — incremental XXH64 for the container header and body (§9.1).
+* `tests/support/` — the test-only harness: a dependency-free registry
+  (`test_support.hpp`), a strict JSON reader for the vector files (`json.*`), the
+  `spec/vectors` locator (`vectors.*`), the typed-notation value model (`typed_value.*`)
+  and the typed conformance cases (`conformance_cases.*`).
+* `tests/` — ten CTest targets: `binjson2.version`, `binjson2.types`, `binjson2.errors`,
+  `binjson2.json`, `binjson2.vectors`, `binjson2.varint`, `binjson2.utf8`, `binjson2.hex`,
+  `binjson2.xxhash64` and `binjson2.typed`.
+
+The format implementation is added module by module. C++ is behaviourally equivalent to the
+C# reference, not structurally identical: it chooses its own modules, data structures and
+API to be as fast and memory-efficient as practical, without losing a feature or changing the
 format. See:
 
 * [`../spec/FORMAT.md`](../spec/FORMAT.md) — normative format.
