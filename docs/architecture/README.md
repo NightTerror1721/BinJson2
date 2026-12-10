@@ -19,6 +19,8 @@
 
 * [`csharp.md`](csharp.md) — the reference implementation, folder by folder.
 * [`cpp.md`](cpp.md) — the planned C++23 port and its open design decisions.
+* [`cpp-style.md`](cpp-style.md) — naming, class design, SOLID, Clean Code and the common
+  types header for the C++ port.
 
 ## Porting
 

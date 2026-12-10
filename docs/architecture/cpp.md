@@ -1,9 +1,29 @@
 # C++ architecture
 
-`CPP/` is the C++23 port. The current tree is a buildable skeleton: a library target, a
-public `version.hpp`, a `version.cpp` and one CTest test. The format implementation is
-added module by module, using the C# library as a model and `spec/FORMAT.md` as the
-contract.
+`CPP/` is the C++23 port. The current tree is a buildable skeleton: a library target, the
+common types header, a public `version.hpp`, a `version.cpp` and two CTest tests. The
+format implementation is added module by module, using the C# library as a model and
+`spec/FORMAT.md` as the contract.
+
+## Coding standard
+
+All C++ code follows [`cpp-style.md`](cpp-style.md). In short:
+
+* files and directories `snake_case`;
+* functions and variables `camelCase`, private members `_camelCase`;
+* types and constants `PascalCase`;
+* namespaces lowercase;
+* `enum class` with `PascalCase` enumerators;
+* macros `BINJSON2_UPPER_SNAKE_CASE`, only when a language feature cannot replace them.
+
+Classes declare their constructors, destructor, copy/move operations and operators
+deliberately (`= default`, `= delete`, or a documented implementation). The default is the
+Rule of Zero; resource-owning types make the Rule of Five explicit.
+
+Basic and frequently used types come from
+[`CPP/include/binjson2/core/types.hpp`](../../CPP/include/binjson2/core/types.hpp):
+`Byte`, `Bytes`, `MutableBytes`, `ByteVector`, `String`, `StringView`, `Size`, `Offset`,
+the fixed-width `Int*`/`UInt*` aliases, `Float32` and `Float64`.
 
 ## Goals
 
@@ -26,7 +46,7 @@ contract.
 CPP/
 ├── include/binjson2/          Public API
 │   ├── version.hpp
-│   ├── core/                  tags, types, versions, timestamps
+│   ├── core/                  common types, tags, versions, timestamps
 │   ├── io/                    reader, writer, options
 │   ├── dom/                   value tree
 │   ├── json/                  text JSON

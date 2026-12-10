@@ -1,14 +1,14 @@
 #pragma once
 
-#include <string_view>
+#include <binjson2/core/types.hpp>
 
 namespace binjson2 {
 
 // Version of the C++ port. It follows the C# library version, not the container
 // format version; the format version is defined in spec/FORMAT.md.
-inline constexpr std::string_view library_version = "2.0.0";
-inline constexpr int format_version = 1;
+inline constexpr StringView LibraryVersion = "2.0.0";
+inline constexpr UInt8 FormatVersion = 1;
 
-[[nodiscard]] std::string_view library_name() noexcept;
+[[nodiscard]] StringView libraryName() noexcept;
 
 } // namespace binjson2

@@ -13,6 +13,7 @@ command, a vector or a reviewed file.
 | FOUND-003 | Verify the C++ skeleton | qa-parity | done | FOUND-001 | `ctest`: 1/1 passed |
 | FOUND-004 | Add coordinator/subagent structure, docs and memory | docs-memory | done | FOUND-001 | `AGENTS.md`, `.opencode/agents/`, `docs/` present and linked |
 | FOUND-005 | Keep `artifacts/` out of Unity package folders | csharp-keeper | done | FOUND-001 | No `bin/`/`obj/` under `CSharp/BinJson2*` after build |
+| FOUND-006 | C++ naming, SOLID/Clean Code and common types | cpp-porter | done | FOUND-003 | `docs/architecture/cpp-style.md`; `types.hpp`; `ctest` 2/2 |
 
 ## Decisions
 

@@ -24,7 +24,8 @@ You are the C++ porter for BinJson2. You own `CPP/`. You do not edit `CSharp/`, 
 1. `AGENTS.md` and `docs/project/workflow.md`.
 2. `docs/memory/status.md`, `docs/memory/questions.md` and your task in
    `docs/memory/backlog.md`.
-3. `docs/architecture/cpp.md` and `docs/porting/README.md`.
+3. `docs/architecture/cpp.md`, `docs/architecture/cpp-style.md` and
+   `docs/porting/README.md`.
 4. `docs/porting/csharp-to-cpp-map.md` for the module you are porting.
 5. The relevant `spec/FORMAT.md` section and vectors.
 6. The C# source files listed for that module; they are the model, not the contract.
@@ -32,6 +33,13 @@ You are the C++ porter for BinJson2. You own `CPP/`. You do not edit `CSharp/`, 
 ## Rules
 
 * C++23 only. No C# runtime, no Unity, no third-party dependency without an ADR.
+* Follow `docs/architecture/cpp-style.md` exactly. Filenames are `snake_case`; functions and
+  variables `camelCase`; private members `_camelCase`; types and constants `PascalCase`;
+  namespaces lowercase; enums are `enum class`; macros use `BINJSON2_*` only when
+  unavoidable.
+* Use `include/binjson2/core/types.hpp` for common types. Every class declares its
+  constructors, destructor, copy/move operations and operators deliberately.
+* Keep SOLID responsibilities and Clean Code boundaries; do not duplicate format rules.
 * Implement bottom-up; do not start a layer before its primitives have vector-backed tests.
 * Read `spec/FORMAT.md` first. Use C# to resolve behaviour the spec leaves implicit.
 * Never invent format behaviour. If C# and the spec disagree, stop and report.

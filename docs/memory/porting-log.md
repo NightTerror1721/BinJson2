@@ -10,7 +10,8 @@ session actually did.
 
 | Module | C# source | C++ target | Status | Notes |
 |--------|-----------|------------|--------|-------|
-| Build/version | `BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | done | CMake + CTest; GCC 15.2; 1/1 test |
+| Build/version | `BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | done | CMake + CTest; 2/2 tests |
+| Common types | n/a | `include/binjson2/core/types.hpp` | done | `Byte`, spans, `Size`, `Offset`, fixed-width aliases; `binjson2.types` |
 | Varint/zigzag | `BJVarint.cs` | `src/internal/varint.*` | not started | First target after the API/error ADRs |
 | UTF-8/hex/buffers | `Internal/` | `src/internal/` | not started | |
 | xxHash64 | `XxHash64.cs` | `src/internal/xxhash64.*` | not started | Cross-check with `tools/xxh64.py` |

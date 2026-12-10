@@ -21,6 +21,7 @@
 | **Registry** | Sealed map of type id -> registered struct/extension | `BJTypeRegistry.Seal()` |
 | **DOM** | In-memory tree of values (object, array, typed array, struct, block, extension, scalar) | `Runtime/Dom/` |
 | **Canonical writer** | Writer choices that make output deterministic: varint form, float width, key order, interning, container layout | `FORMAT.md` section 3.2 |
+| **Common types header** | C++ header with the shared aliases for bytes, spans, text, sizes and fixed-width fields | `CPP/include/binjson2/core/types.hpp` |
 | **Canonical text** | Text notation used by the self-test to compare values, not a file format | `BJCanonical.cs` |
 | **Varint** | LEB128 unsigned variable-length integer | `FORMAT.md` section 2.1 |
 | **Zigzag** | Signed-to-unsigned mapping used with varints | `FORMAT.md` section 2.2 |

@@ -30,7 +30,8 @@ Before acting, read:
 5. The relevant part of `spec/FORMAT.md`.
 6. Implementation-specific docs:
    * C#: `CSharp/BinJson2/README.md` and the source file being changed.
-   * C++: `CPP/README.md` and `docs/architecture/cpp.md`.
+   * C++: `CPP/README.md`, `docs/architecture/cpp.md` and
+     `docs/architecture/cpp-style.md`.
 7. `docs/memory/backlog.md` if you need to pick or update a task.
 
 Do not start coding from this file alone. The current state lives in memory and the
@@ -120,6 +121,15 @@ decides whether the question needs an ADR, a new vector, or a user decision.
 ### C++
 
 * C++23 only. No C# runtime, no Unity headers, no dependency on the C# build output.
+* Follow `docs/architecture/cpp-style.md`: files `snake_case`; functions/variables
+  `camelCase`; private members `_camelCase`; types/constants `PascalCase`; namespaces
+  lowercase; `enum class`; macros `BINJSON2_UPPER_SNAKE_CASE` only when unavoidable.
+* Use `include/binjson2/core/types.hpp` for basic and frequently used types. Do not
+  reintroduce ad-hoc `uint32_t`/`std::string_view` aliases in each header.
+* Declare class constructors, destructor, copy/move operations and operators deliberately
+  (`= default`, `= delete`, or a documented implementation). Default to the Rule of Zero.
+* Apply SOLID and Clean Code as design constraints, not as slogans. Keep responsibilities
+  separated and extension points open through the registry/converter seams.
 * Do not add third-party dependencies without an ADR. Prefer the standard library.
 * Compile warning-clean with the project settings. Do not silence warnings with pragmas
   unless the reason is documented.

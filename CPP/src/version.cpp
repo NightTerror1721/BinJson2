@@ -2,7 +2,7 @@
 
 namespace binjson2 {
 
-std::string_view library_name() noexcept
+StringView libraryName() noexcept
 {
     return "BinJson2";
 }

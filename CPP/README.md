@@ -4,11 +4,14 @@ This folder will contain the modern C++23 implementation of BinJson 2. It is a p
 the completed C# reference implementation, checked against the language-independent
 specification and vectors in [`../spec/`](../spec/).
 
-The current tree is a buildable skeleton (library target, version header and one CTest
-test). The format implementation is added module by module, mirroring the C# files. See:
+The current tree is a buildable skeleton: library target, common type aliases in
+`include/binjson2/core/types.hpp`, version header and two CTest tests. The format
+implementation is added module by module, mirroring the C# files. See:
 
 * [`../spec/FORMAT.md`](../spec/FORMAT.md) — normative format.
 * [`../docs/architecture/cpp.md`](../docs/architecture/cpp.md) — planned module layout.
+* [`../docs/architecture/cpp-style.md`](../docs/architecture/cpp-style.md) — naming, class
+  design, SOLID, Clean Code and the common types header.
 * [`../docs/porting/parity-matrix.md`](../docs/porting/parity-matrix.md) — what is ported.
 * [`../AGENTS.md`](../AGENTS.md) — ownership and workflow.
 

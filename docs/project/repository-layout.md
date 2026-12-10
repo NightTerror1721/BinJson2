@@ -93,6 +93,8 @@ CPP/
 ├── CMakePresets.json
 ├── README.md
 ├── include/binjson2/          Public headers
+│   ├── core/
+│   │   └── types.hpp         Common type aliases
 │   └── version.hpp
 ├── src/                       Implementation files
 │   └── version.cpp

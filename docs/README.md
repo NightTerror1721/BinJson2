@@ -34,6 +34,8 @@ directory, because it is shared by both implementations.
 * [`architecture/csharp.md`](architecture/csharp.md) — C# module map and invariants.
 * [`architecture/cpp.md`](architecture/cpp.md) — planned C++23 module map and open design
   decisions.
+* [`architecture/cpp-style.md`](architecture/cpp-style.md) — C++ naming, class design, SOLID,
+  Clean Code and common types.
 
 ### Porting
 

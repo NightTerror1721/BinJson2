@@ -16,7 +16,8 @@ The next phase is the C++ primitives and the vector-backed conformance harness.
 | C# Unity assembly | Preserved | `BinJson2.asmdef` unchanged; no Unity `.meta` files are tracked |
 | Shared vectors | Regenerated | `python tools/bj2ref.py`: 55 values, 6 containers, 49 invalid |
 | Embedded C# vectors | Regenerated | `python tools/gen_selftest.py`: 55 values, 27 invalid, 6 containers, 22 invalid containers |
-| C++ port | Skeleton | CMake/Ninja + GCC 15.2; `ctest`: 1/1 passed (`binjson2.version`) |
+| C++ port | Skeleton | CMake; `ctest`: 2/2 passed (`binjson2.version`, `binjson2.types`) |
+| C++ coding standard | Done | `docs/architecture/cpp-style.md`; common types in `CPP/include/binjson2/core/types.hpp` |
 | Build artifacts | Redirected | `CSharp/Directory.Build.props` -> repository `artifacts/` |
 
 The two skipped C# tests are the decode-only `deflate` and `all_flags` container vectors.
@@ -36,15 +37,20 @@ covered.
   them when the package is imported into a project.
 * Redirected `bin/`/`obj/` to `artifacts/` so Unity never compiles generated sources.
 * Added the C++23 CMake skeleton, version header and CTest.
+* Added the C++ coding standard (`docs/architecture/cpp-style.md`): naming, class design,
+  SOLID, Clean Code and the common types header.
+* Added `CPP/include/binjson2/core/types.hpp` with the shared byte, text, size and
+  fixed-width aliases; updated the version header to use them.
 * Added `AGENTS.md`, the coordinator/subagent definitions, project docs, ADRs and this
   memory system.
 
 ## Current focus
 
-1. Decide the C++ error model and public API shape (ADR 0004/0005).
-2. Build the C++ test-only JSON reader and conformance runner over `spec/vectors/`.
-3. Port the format primitives with vector-backed tests.
-4. Keep the parity matrix updated per module.
+1. Apply the coding standard to every new C++ module.
+2. Decide the C++ error model and public API shape (ADR 0004/0005).
+3. Build the C++ test-only JSON reader and conformance runner over `spec/vectors/`.
+4. Port the format primitives with vector-backed tests.
+5. Keep the parity matrix updated per module.
 
 ## Next actions
 

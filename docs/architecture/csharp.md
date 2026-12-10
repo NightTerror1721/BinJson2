@@ -4,6 +4,11 @@ The C# library is the reference implementation. It lives in `CSharp/BinJson2/Run
 keeps a strict Unity-compatible constraint set: .NET Standard 2.1, C# 9, no unsafe code,
 no package references, no engine references.
 
+The C++ naming rules in [`cpp-style.md`](cpp-style.md) do **not** apply to the C# reference.
+C# keeps its existing C#/Unity conventions: PascalCase types, methods and constants,
+camelCase local variables and parameters, `_camelCase` private fields, and file names that
+match the public type. Renaming the finished reference library is out of scope.
+
 ## Layers
 
 ```text
