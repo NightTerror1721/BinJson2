@@ -37,7 +37,10 @@ Additional rules:
 
 * Every C++ source, header and test file uses `snake_case`.
 * Public headers live in `CPP/include/binjson2/<module>/`; private headers and sources live in
-  `CPP/src/<module>/`.
+  `CPP/src/<module>/`. A `detail` header that a public class embeds by value (for example
+  `include/binjson2/detail/key_set_stack.hpp`) may live under `include/binjson2/detail/`
+  because the definition must be visible to the public header. It is implementation detail,
+  not documented API; consumers must not include it directly.
 * Use `#pragma once` in every header.
 * Include order: the matching header first (for a `.cpp`), then standard library headers,
   then project headers. Separate groups with a blank line.

@@ -48,9 +48,9 @@ it `parity`. A row is about the responsibility, not about copying a C# file.
 | C# file | C++ area (suggested) | Notes |
 |---------|---------------------|-------|
 | `Runtime/Writing/BJWriter.cs` | `include/binjson2/io/writer.hpp`, `src/io/writer.cpp` | Main streaming writer |
-| `Runtime/Writing/BJWriter.Types.cs` | `src/io/writer_types.cpp` | Typed arrays, structs, blocks, extensions |
+| `Runtime/Writing/BJWriter.Types.cs` | merged into `src/io/writer.cpp` | Typed arrays, raw structs/blocks/extensions; typed registry wrappers are `PORT-012` |
 | `Runtime/Writing/BJWriterOptions.cs` | `include/binjson2/io/writer_options.hpp` | Interning and canonical choices |
-| `Runtime/Writing/BJTableWriter.cs` | `src/io/table_writer.hpp` | Unknown-count patching |
+| `Runtime/Writing/BJTableWriter.cs` | key/string tables in `src/io/writer.cpp` | Ordered tables and unknown-count patching |
 
 ## DOM
 
@@ -131,7 +131,7 @@ it `parity`. A row is about the responsibility, not about copying a C# file.
 | `VectorTests.cs` | `CPP/tests/vectors/` | Consume `spec/vectors/*.json` |
 | `ReaderValidationTests.cs` | `CPP/tests/reader_validation.cpp` | Error codes and limits |
 | `RoundTripTests.cs` | `CPP/tests/round_trip.cpp` | Value -> bytes -> value |
-| `WriterContractTests.cs` | `CPP/tests/writer_contract.cpp` | Canonical choices |
+| `WriterContractTests.cs` | `CPP/tests/test_writer.cpp` | Canonical choices and the 55 `values.json` cases |
 | `ContainerTests.cs` | `CPP/tests/container.cpp` | Header, MAC, sections, damage |
 | `FileTests.cs` | `CPP/tests/files.cpp` | Memory file system, backups |
 | `DomTests.cs`, `DomBinaryTests.cs` | `CPP/tests/dom.cpp` | Tree and equality |

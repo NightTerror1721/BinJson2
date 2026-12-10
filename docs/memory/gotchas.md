@@ -92,6 +92,13 @@ time; do not turn this into a general tutorial.
   arithmetic, so do not reintroduce `std::byte` or `std::to_integer` in codec code.
 * **A non-minimal varint is valid.** `80 00` is 0 and readers must accept it; writers must
   still emit the shortest form. Never reject a redundant group to "normalize" the input.
+* **The writer owns copies of keys and interned strings.** A `StringView` argument is only
+  valid for the call, so the key/string table stores `std::string`; the vector is the index
+  source of truth and the hash slots are a private lookup detail. Never derive output indices
+  from hash iteration order.
+* **An unknown container count is patched, not written long.** Reserve one tag plus five
+  varint bytes, then rewrite the header and move the content back so the final bytes are
+  canonical; a nested unknown container must still produce the known-count bytes.
 * **A failed varint read does not move the position.** `tryReadVarint` leaves `position` and
   `value` unchanged on `Truncated`/`Overflow`, like the C# ref/out parameters. Advancing the
   cursor before the check reports the wrong offset.

@@ -79,12 +79,12 @@ Build both configurations. Release compiles out `BINJSON2_ASSERT`, so it can sur
 warning that Debug hides (for example a local variable used only by an assertion); a
 warning-free Debug build is not enough.
 
-Expected current result (2026-12-10): **12/12 passed** on GCC 15.2 (Ninja) and MSVC
+Expected current result (2026-12-10): **13/13 passed** on GCC 15.2 (Ninja) and MSVC
 (Visual Studio 18 2026), in Debug and Release: `binjson2.version`, `binjson2.types`,
 `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`, `binjson2.utf8`,
-`binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`, `binjson2.typed`.
-The vector tests load 55 values, 6 containers and 49 invalid cases from `spec/vectors`;
-`binjson2.typed` also parses the typed notation and checks `format → parse → ==`.
+`binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`, `binjson2.typed`,
+`binjson2.writer`. The vector tests load 55 values, 6 containers and 49 invalid cases;
+`binjson2.typed` parses the typed notation and `binjson2.writer` encodes all 55 values.
 
 All targets compile with `-Wall -Wextra -Wpedantic` (GCC/Clang) or `/W4 /permissive-`
 (MSVC); warnings are not silenced. `binjson2.vectors` finds the vectors through

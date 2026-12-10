@@ -37,7 +37,7 @@ command, a vector or a reviewed file.
 | PORT-001 | Varint and zigzag | cpp-porter | done | PORT-000 | `binjson2.varint`: spec §2 table, boundary round trips, non-minimal forms, truncation, overflow, zigzag; Debug+Release |
 | PORT-002 | UTF-8, hex, xxHash64 | cpp-porter | done | PORT-001 | `binjson2.utf8/hex/xxhash64`; 4.6M UTF-8 and 147k xxHash64 differential cases, 0 mismatches |
 | PORT-003 | HMAC-SHA256 boundary | cpp-porter | done | PORT-001 | RFC 4231 cases 1-7; `binjson2.sha256/hmac`; `hmac` and `all_flags` container MACs verified over header 0..31 + stored body |
-| PORT-004 | Writer core (F1 values) | cpp-porter | todo | PORT-001, PORT-002, DOC-002 | `values.json` encode hex matches |
+| PORT-004 | Writer core (F1 values) | cpp-porter | done | PORT-001, PORT-002, DOC-002 | `binjson2.writer`: 55/55 `values.json` encode hex matches; key/string tables, typed arrays and raw struct/block/ext |
 | PORT-005 | Reader core (F1 values) | cpp-porter | todo | PORT-001, PORT-002, DOC-001 | `values.json` decode matches; invalid vectors fail correctly |
 | PORT-006 | Read limits and error codes | cpp-porter | todo | PORT-005 | Every `invalid.json` case, including `LimitExceeded` |
 | PORT-007 | Key table and string interning | cpp-porter | todo | PORT-004, PORT-005 | Key/string vectors and round trips |

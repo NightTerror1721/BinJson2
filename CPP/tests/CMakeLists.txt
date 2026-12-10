@@ -6,6 +6,7 @@ add_library(binjson2_test_support STATIC
     support/vectors.cpp
     support/typed_value.cpp
     support/conformance_cases.cpp
+    support/writer_typed.cpp
 )
 target_include_directories(binjson2_test_support
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
@@ -118,3 +119,13 @@ target_include_directories(binjson2_typed_tests PRIVATE
 )
 target_link_libraries(binjson2_typed_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.typed COMMAND binjson2_typed_tests)
+
+add_executable(binjson2_writer_tests
+    test_writer.cpp
+)
+target_include_directories(binjson2_writer_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_writer_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.writer COMMAND binjson2_writer_tests)

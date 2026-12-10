@@ -9,10 +9,10 @@ structures so it can be as fast and efficient as practical without losing a sing
 The current tree has the library target, the numeric common types (`Byte = std::uint8_t`;
 `PORT-000`), the public error model (`core/errors.hpp`), the internal primitives
 (`src/internal/varint.hpp`, `utf8.hpp`, `hex.hpp`, `xxhash64.hpp`, `sha256.hpp`, `hmac.hpp`),
-a `version.hpp`/`version.cpp` and the test-only conformance harness (`tests/support/`,
-including the typed-notation case model). CTest reports 12/12 on GCC 15.2 and MSVC, in Debug
-and Release. The format implementation is added module by module; the next step is the
-writer/reader core.
+the canonical writer (`io/writer.hpp`, `src/io/writer.cpp`), a `version.hpp`/`version.cpp` and
+the test-only conformance harness (`tests/support/`, including the typed-notation case model).
+CTest reports 13/13 on GCC 15.2 and MSVC, in Debug and Release. The writer encodes all 55
+`values.json` cases; the next step is the reader core and limits.
 
 ## Architecture principle
 
@@ -175,7 +175,7 @@ The order is about correctness dependencies, not file correspondence:
 0. `PORT-000` (done): `Byte` is `std::uint8_t`.
 1. Primitives: varint/zigzag, UTF-8, hex, xxHash64 and HMAC-SHA256 are done; the Deflate
    boundary remains.
-2. Writer and reader core for the F1 value set.
+2. Writer core for the F1 value set (done); reader core next.
 3. Read limits and error codes.
 4. DOM and text JSON.
 5. Containers, header, checksum, MAC, sections and files.
