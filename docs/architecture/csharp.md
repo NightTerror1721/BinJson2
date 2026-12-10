@@ -7,7 +7,8 @@ no package references, no engine references.
 The C++ naming rules in [`cpp-style.md`](cpp-style.md) do **not** apply to the C# reference.
 C# keeps its existing C#/Unity conventions: PascalCase types, methods and constants,
 camelCase local variables and parameters, `_camelCase` private fields, and file names that
-match the public type. Renaming the finished reference library is out of scope.
+match the public type. The C# reference is frozen for style purposes: do not rename,
+reformat or restyle it to match the C++ standard.
 
 ## Layers
 

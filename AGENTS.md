@@ -107,6 +107,10 @@ decides whether the question needs an ADR, a new vector, or a user decision.
 
 ### C# / Unity
 
+* The C++ naming/style rules do **not** apply to C#. The C# reference is frozen with its
+  existing C#/Unity conventions (PascalCase types/methods/constants, camelCase locals and
+  parameters, `_camelCase` private fields, file names matching the public type). Do not
+  rename, reformat or restyle C# to match the C++ standard.
 * Target .NET Standard 2.1 and C# 9. No `unsafe`, no package references, no engine or Unity
   references in the library assembly.
 * `BinJson2.asmdef` must remain independent (`noEngineReferences: true`).
