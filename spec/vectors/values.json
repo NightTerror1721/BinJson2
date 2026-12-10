@@ -1,0 +1,1038 @@
+{
+ "format": "BinJson 2 test vectors",
+ "formatVersion": 1,
+ "generator": "tools/bj2ref.py",
+ "registry": {
+  "1": {
+   "name": "pt3",
+   "fields": [
+    {
+     "name": "x",
+     "type": "float32"
+    },
+    {
+     "name": "y",
+     "type": "float32"
+    },
+    {
+     "name": "z",
+     "type": "float32"
+    }
+   ]
+  },
+  "2": {
+   "name": "rec",
+   "fields": [
+    {
+     "name": "flags",
+     "type": "uint8"
+    },
+    {
+     "name": "kind",
+     "type": "int8"
+    },
+    {
+     "name": "level",
+     "type": "uint16"
+    },
+    {
+     "name": "score",
+     "type": "int32"
+    },
+    {
+     "name": "time_ms",
+     "type": "uint32"
+    }
+   ]
+  },
+  "3": {
+   "name": "allf",
+   "fields": [
+    {
+     "name": "a",
+     "type": "int8"
+    },
+    {
+     "name": "b",
+     "type": "uint8"
+    },
+    {
+     "name": "c",
+     "type": "int16"
+    },
+    {
+     "name": "d",
+     "type": "uint16"
+    },
+    {
+     "name": "e",
+     "type": "int32"
+    },
+    {
+     "name": "f",
+     "type": "uint32"
+    },
+    {
+     "name": "g",
+     "type": "int64"
+    },
+    {
+     "name": "h",
+     "type": "uint64"
+    },
+    {
+     "name": "i",
+     "type": "float32"
+    },
+    {
+     "name": "j",
+     "type": "float64"
+    },
+    {
+     "name": "k",
+     "type": "bool8"
+    }
+   ]
+  }
+ },
+ "extensions": {
+  "40": "blob"
+ },
+ "vectors": [
+  {
+   "name": "null",
+   "description": "Null",
+   "options": {},
+   "value": [
+    "null"
+   ],
+   "hex": "00"
+  },
+  {
+   "name": "false",
+   "description": "False",
+   "options": {},
+   "value": [
+    "bool",
+    false
+   ],
+   "hex": "01"
+  },
+  {
+   "name": "true",
+   "description": "True",
+   "options": {},
+   "value": [
+    "bool",
+    true
+   ],
+   "hex": "02"
+  },
+  {
+   "name": "int_0",
+   "description": "FixInt lower bound",
+   "options": {},
+   "value": [
+    "int",
+    0
+   ],
+   "hex": "40"
+  },
+  {
+   "name": "int_63",
+   "description": "FixInt upper bound",
+   "options": {},
+   "value": [
+    "int",
+    63
+   ],
+   "hex": "7f"
+  },
+  {
+   "name": "int_64",
+   "description": "First integer that needs tag 03",
+   "options": {},
+   "value": [
+    "int",
+    64
+   ],
+   "hex": "038001"
+  },
+  {
+   "name": "int_neg1",
+   "description": "FixNeg -1",
+   "options": {},
+   "value": [
+    "int",
+    -1
+   ],
+   "hex": "ff"
+  },
+  {
+   "name": "int_neg32",
+   "description": "FixNeg lower bound",
+   "options": {},
+   "value": [
+    "int",
+    -32
+   ],
+   "hex": "e0"
+  },
+  {
+   "name": "int_neg33",
+   "description": "First negative that needs tag 03",
+   "options": {},
+   "value": [
+    "int",
+    -33
+   ],
+   "hex": "0341"
+  },
+  {
+   "name": "int_300",
+   "description": "Two-byte varint",
+   "options": {},
+   "value": [
+    "int",
+    300
+   ],
+   "hex": "03d804"
+  },
+  {
+   "name": "int_min",
+   "description": "long.MinValue",
+   "options": {},
+   "value": [
+    "int",
+    -9223372036854775808
+   ],
+   "hex": "03ffffffffffffffffff01"
+  },
+  {
+   "name": "int_max",
+   "description": "long.MaxValue",
+   "options": {},
+   "value": [
+    "int",
+    9223372036854775807
+   ],
+   "hex": "03feffffffffffffffff01"
+  },
+  {
+   "name": "uint_big",
+   "description": "2^63 needs UIntBig",
+   "options": {},
+   "value": [
+    "int",
+    9223372036854775808
+   ],
+   "hex": "0480808080808080808001"
+  },
+  {
+   "name": "uint_max",
+   "description": "ulong.MaxValue",
+   "options": {},
+   "value": [
+    "int",
+    18446744073709551615
+   ],
+   "hex": "04ffffffffffffffffff01"
+  },
+  {
+   "name": "f32_3",
+   "description": "Integral float32 is compacted (tag 07), still a float",
+   "options": {},
+   "value": [
+    "f32",
+    3.0
+   ],
+   "hex": "0706"
+  },
+  {
+   "name": "f32_neg1000",
+   "description": "Negative integral float32",
+   "options": {},
+   "value": [
+    "f32",
+    -1000.0
+   ],
+   "hex": "07cf0f"
+  },
+  {
+   "name": "f32_1_5",
+   "description": "Fractional float32",
+   "options": {},
+   "value": [
+    "f32",
+    1.5
+   ],
+   "hex": "050000c03f"
+  },
+  {
+   "name": "f32_0_1",
+   "description": "float32 0.1 (rounded)",
+   "options": {},
+   "value": [
+    "f32",
+    0.1
+   ],
+   "hex": "05cdcccc3d"
+  },
+  {
+   "name": "f32_neg0",
+   "description": "-0.0 is never compacted",
+   "options": {},
+   "value": [
+    "f32",
+    "00000080"
+   ],
+   "hex": "0500000080"
+  },
+  {
+   "name": "f32_2pow24",
+   "description": "2^24 is not compacted",
+   "options": {},
+   "value": [
+    "f32",
+    16777216.0
+   ],
+   "hex": "050000804b"
+  },
+  {
+   "name": "f32_nan",
+   "description": "NaN keeps its bits",
+   "options": {},
+   "value": [
+    "f32",
+    "0000c07f"
+   ],
+   "hex": "050000c07f"
+  },
+  {
+   "name": "f64_0_1",
+   "description": "float64 is never compacted",
+   "options": {},
+   "value": [
+    "f64",
+    0.1
+   ],
+   "hex": "069a9999999999b93f"
+  },
+  {
+   "name": "f64_2",
+   "description": "Integral float64",
+   "options": {},
+   "value": [
+    "f64",
+    2.0
+   ],
+   "hex": "060000000000000040"
+  },
+  {
+   "name": "str_empty",
+   "description": "Empty string",
+   "options": {},
+   "value": [
+    "str",
+    ""
+   ],
+   "hex": "80"
+  },
+  {
+   "name": "str_ascii",
+   "description": "Short string",
+   "options": {},
+   "value": [
+    "str",
+    "hola"
+   ],
+   "hex": "84686f6c61"
+  },
+  {
+   "name": "str_utf8",
+   "description": "Multi-byte UTF-8 (Japanese, emoji)",
+   "options": {},
+   "value": [
+    "str",
+    "ñ日本😀"
+   ],
+   "hex": "8cc3b1e697a5e69cacf09f9880"
+  },
+  {
+   "name": "str_31",
+   "description": "Longest FixStr",
+   "options": {},
+   "value": [
+    "str",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "hex": "9f61616161616161616161616161616161616161616161616161616161616161"
+  },
+  {
+   "name": "str_32",
+   "description": "Shortest tag-08 string",
+   "options": {},
+   "value": [
+    "str",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   ],
+   "hex": "08206262626262626262626262626262626262626262626262626262626262626262"
+  },
+  {
+   "name": "bin_empty",
+   "description": "Empty binary",
+   "options": {},
+   "value": [
+    "bin",
+    ""
+   ],
+   "hex": "0b00"
+  },
+  {
+   "name": "bin_bytes",
+   "description": "Binary",
+   "options": {},
+   "value": [
+    "bin",
+    "00ff10"
+   ],
+   "hex": "0b0300ff10"
+  },
+  {
+   "name": "arr_empty",
+   "description": "Empty array",
+   "options": {},
+   "value": [
+    "arr",
+    []
+   ],
+   "hex": "a0"
+  },
+  {
+   "name": "arr_mixed",
+   "description": "Mixed array",
+   "options": {},
+   "value": [
+    "arr",
+    [
+     [
+      "int",
+      1
+     ],
+     [
+      "str",
+      "a"
+     ],
+     [
+      "null"
+     ],
+     [
+      "arr",
+      [
+       [
+        "bool",
+        true
+       ]
+      ]
+     ]
+    ]
+   ],
+   "hex": "a441816100a102"
+  },
+  {
+   "name": "arr_16",
+   "description": "Array that needs tag 0C",
+   "options": {},
+   "value": [
+    "arr",
+    [
+     [
+      "int",
+      0
+     ],
+     [
+      "int",
+      1
+     ],
+     [
+      "int",
+      2
+     ],
+     [
+      "int",
+      3
+     ],
+     [
+      "int",
+      4
+     ],
+     [
+      "int",
+      5
+     ],
+     [
+      "int",
+      6
+     ],
+     [
+      "int",
+      7
+     ],
+     [
+      "int",
+      8
+     ],
+     [
+      "int",
+      9
+     ],
+     [
+      "int",
+      10
+     ],
+     [
+      "int",
+      11
+     ],
+     [
+      "int",
+      12
+     ],
+     [
+      "int",
+      13
+     ],
+     [
+      "int",
+      14
+     ],
+     [
+      "int",
+      15
+     ]
+    ]
+   ],
+   "hex": "0c10404142434445464748494a4b4c4d4e4f"
+  },
+  {
+   "name": "obj_empty",
+   "description": "Empty object",
+   "options": {},
+   "value": [
+    "obj",
+    []
+   ],
+   "hex": "b0"
+  },
+  {
+   "name": "obj_keys",
+   "description": "Key table: definitions then references",
+   "options": {},
+   "value": [
+    "arr",
+    [
+     [
+      "obj",
+      [
+       [
+        "x",
+        [
+         "int",
+         3
+        ]
+       ],
+       [
+        "y",
+        [
+         "int",
+         -2
+        ]
+       ],
+       [
+        "script",
+        [
+         "str",
+         ""
+        ]
+       ]
+      ]
+     ],
+     [
+      "obj",
+      [
+       [
+        "x",
+        [
+         "int",
+         4
+        ]
+       ],
+       [
+        "y",
+        [
+         "int",
+         5
+        ]
+       ],
+       [
+        "script",
+        [
+         "str",
+         ""
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   "hex": "a2b30378430379fe0d73637269707480b3004402450480"
+  },
+  {
+   "name": "obj_16",
+   "description": "Object that needs tag 0D",
+   "options": {},
+   "value": [
+    "obj",
+    [
+     [
+      "k00",
+      [
+       "int",
+       0
+      ]
+     ],
+     [
+      "k01",
+      [
+       "int",
+       1
+      ]
+     ],
+     [
+      "k02",
+      [
+       "int",
+       2
+      ]
+     ],
+     [
+      "k03",
+      [
+       "int",
+       3
+      ]
+     ],
+     [
+      "k04",
+      [
+       "int",
+       4
+      ]
+     ],
+     [
+      "k05",
+      [
+       "int",
+       5
+      ]
+     ],
+     [
+      "k06",
+      [
+       "int",
+       6
+      ]
+     ],
+     [
+      "k07",
+      [
+       "int",
+       7
+      ]
+     ],
+     [
+      "k08",
+      [
+       "int",
+       8
+      ]
+     ],
+     [
+      "k09",
+      [
+       "int",
+       9
+      ]
+     ],
+     [
+      "k10",
+      [
+       "int",
+       10
+      ]
+     ],
+     [
+      "k11",
+      [
+       "int",
+       11
+      ]
+     ],
+     [
+      "k12",
+      [
+       "int",
+       12
+      ]
+     ],
+     [
+      "k13",
+      [
+       "int",
+       13
+      ]
+     ],
+     [
+      "k14",
+      [
+       "int",
+       14
+      ]
+     ],
+     [
+      "k15",
+      [
+       "int",
+       15
+      ]
+     ]
+    ]
+   ],
+   "hex": "0d10076b303040076b303141076b303242076b303343076b303444076b303545076b303646076b303747076b303848076b303949076b31304a076b31314b076b31324c076b31334d076b31344e076b31354f"
+  },
+  {
+   "name": "obj_empty_key",
+   "description": "The empty key",
+   "options": {},
+   "value": [
+    "obj",
+    [
+     [
+      "",
+      [
+       "int",
+       1
+      ]
+     ]
+    ]
+   ],
+   "hex": "b10141"
+  },
+  {
+   "name": "obj_nested",
+   "description": "Nested objects share one key table",
+   "options": {},
+   "value": [
+    "obj",
+    [
+     [
+      "a",
+      [
+       "obj",
+       [
+        [
+         "b",
+         [
+          "obj",
+          [
+           [
+            "a",
+            [
+             "int",
+             1
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     [
+      "b",
+      [
+       "int",
+       2
+      ]
+     ]
+    ]
+   ],
+   "hex": "b20361b10362b100410242"
+  },
+  {
+   "name": "intern",
+   "description": "Interned strings (writer option)",
+   "options": {
+    "intern": true
+   },
+   "value": [
+    "arr",
+    [
+     [
+      "str",
+      "stone"
+     ],
+     [
+      "str",
+      "stone"
+     ],
+     [
+      "str",
+      "abc"
+     ],
+     [
+      "str",
+      "stone"
+     ],
+     [
+      "str",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     ]
+    ]
+   ],
+   "hex": "a50a0573746f6e65090083616263090008417878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878"
+  },
+  {
+   "name": "tarr_bool",
+   "description": "Typed bool array, 10 bits",
+   "options": {},
+   "value": [
+    "tarr",
+    "bool",
+    [
+     true,
+     false,
+     true,
+     true,
+     false,
+     false,
+     false,
+     false,
+     true,
+     true
+    ]
+   ],
+   "hex": "0e010a020d03"
+  },
+  {
+   "name": "tarr_int",
+   "description": "Typed int array",
+   "options": {},
+   "value": [
+    "tarr",
+    "int",
+    [
+     0,
+     -1,
+     1,
+     300,
+     -9223372036854775808
+    ]
+   ],
+   "hex": "0e02050f000102d804ffffffffffffffffff01"
+  },
+  {
+   "name": "tarr_f32",
+   "description": "Typed float32 array",
+   "options": {},
+   "value": [
+    "tarr",
+    "float32",
+    [
+     1.0,
+     -0.5,
+     3.25
+    ]
+   ],
+   "hex": "0e03030c0000803f000000bf00005040"
+  },
+  {
+   "name": "tarr_f64",
+   "description": "Typed float64 array",
+   "options": {},
+   "value": [
+    "tarr",
+    "float64",
+    [
+     0.1
+    ]
+   ],
+   "hex": "0e0401089a9999999999b93f"
+  },
+  {
+   "name": "tarr_str",
+   "description": "Typed string array (never interned)",
+   "options": {},
+   "value": [
+    "tarr",
+    "string",
+    [
+     "",
+     "ab",
+     "ñ"
+    ]
+   ],
+   "hex": "0e0503070002616202c3b1"
+  },
+  {
+   "name": "tarr_guid",
+   "description": "Typed guid array",
+   "options": {},
+   "value": [
+    "tarr",
+    "guid",
+    [
+     "00112233-4455-6677-8899-aabbccddeeff"
+    ]
+   ],
+   "hex": "0e06011033221100554477668899aabbccddeeff"
+  },
+  {
+   "name": "tarr_empty",
+   "description": "Empty typed array",
+   "options": {},
+   "value": [
+    "tarr",
+    "int",
+    []
+   ],
+   "hex": "0e020000"
+  },
+  {
+   "name": "struct_pt3",
+   "description": "Registered struct pt3 (12 bytes)",
+   "options": {},
+   "value": [
+    "struct",
+    1,
+    {
+     "x": 1.5,
+     "y": -2.0,
+     "z": 0.25
+    }
+   ],
+   "hex": "10010c0000c03f000000c00000803e"
+  },
+  {
+   "name": "struct_allf",
+   "description": "Registered struct with every field type",
+   "options": {},
+   "value": [
+    "struct",
+    3,
+    {
+     "a": -1,
+     "b": 255,
+     "c": -2,
+     "d": 65535,
+     "e": -3,
+     "f": 4294967295,
+     "g": -4,
+     "h": 18446744073709551615,
+     "i": 1.5,
+     "j": -2.5,
+     "k": true
+    }
+   ],
+   "hex": "10032bfffffefffffffdfffffffffffffffcffffffffffffffffffffffffffffff0000c03f00000000000004c001"
+  },
+  {
+   "name": "block_rec",
+   "description": "Block of two rec records",
+   "options": {},
+   "value": [
+    "block",
+    2,
+    [
+     {
+      "flags": 5,
+      "kind": -1,
+      "level": 156,
+      "score": 2500000,
+      "time_ms": 61234
+     },
+     {
+      "flags": 0,
+      "kind": 0,
+      "level": 1,
+      "score": 0,
+      "time_ms": 0
+     }
+    ]
+   ],
+   "hex": "0f020c0205ff9c00a025260032ef0000000001000000000000000000"
+  },
+  {
+   "name": "block_empty",
+   "description": "Empty block",
+   "options": {},
+   "value": [
+    "block",
+    1,
+    []
+   ],
+   "hex": "0f010c00"
+  },
+  {
+   "name": "ext_blob",
+   "description": "Extension 40 with an opaque payload",
+   "options": {},
+   "value": [
+    "ext",
+    40,
+    "deadbeef"
+   ],
+   "hex": "112804deadbeef"
+  },
+  {
+   "name": "guid",
+   "description": "Guid byte order",
+   "options": {},
+   "value": [
+    "guid",
+    "00112233-4455-6677-8899-aabbccddeeff"
+   ],
+   "hex": "1233221100554477668899aabbccddeeff"
+  },
+  {
+   "name": "time_epoch",
+   "description": "Timestamp 0",
+   "options": {},
+   "value": [
+    "time",
+    0
+   ],
+   "hex": "1300"
+  },
+  {
+   "name": "time_2026",
+   "description": "Timestamp 2026-10-31T10:00:00.000Z",
+   "options": {},
+   "value": [
+    "time",
+    1793440800000
+   ],
+   "hex": "1380f4b696b268"
+  },
+  {
+   "name": "time_neg",
+   "description": "Timestamp before 1970",
+   "options": {},
+   "value": [
+    "time",
+    -1
+   ],
+   "hex": "1301"
+  }
+ ]
+}

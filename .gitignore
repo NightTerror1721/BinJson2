@@ -1,0 +1,21 @@
+# .NET build output
+artifacts/
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Python
+__pycache__/
+*.pyc
+
+# C++ build output
+build/
+out/
+CMakeUserPresets.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/

@@ -1,0 +1,35 @@
+# Architecture decision records
+
+An ADR records a decision that is expensive to reverse or that future agents must not
+silently contradict. Examples: repository layout, source-of-truth order, error model,
+public API shape, format-version changes, third-party dependencies.
+
+## When to write one
+
+Write an ADR when a decision:
+
+* changes the format, canonical bytes, validation order, limits or error codes;
+* changes the public API or the repository layout;
+* chooses a dependency or a platform constraint;
+* resolves a C#/C++ disagreement about behaviour;
+* rejects an obvious alternative for a reason future readers would otherwise re-litigate.
+
+Do not use an ADR for a routine task or a temporary workaround. Use `memory/backlog.md` or
+`memory/questions.md` for those.
+
+## Process
+
+1. Copy [`template.md`](template.md) to `NNNN-short-title.md` (next number).
+2. State the context, the decision and the consequences, including rejected options.
+3. If the decision changes the format, update `spec/FORMAT.md` and add vectors in the same
+   change series.
+4. Ask the coordinator to approve it. A subagent may propose, not unilaterally decide.
+5. Link the ADR from the task, the relevant document and the handoff.
+
+## Index
+
+| ADR | Title | Status |
+|-----|-------|--------|
+| [0001](0001-repository-layout.md) | Repository layout: shared spec, C# solution, sibling tests | Accepted |
+| [0002](0002-csharp-is-the-reference.md) | C# is the behavioural reference; the spec is normative | Accepted |
+| [0003](0003-shared-spec-and-vectors.md) | Spec and vectors live outside both implementations | Accepted |

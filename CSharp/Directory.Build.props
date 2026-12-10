@@ -1,0 +1,19 @@
+<Project>
+  <!-- Settings shared by the library and its tests. The format is built with C# 9
+       because Unity 2021/2022/2023 compile it with that language version. -->
+  <PropertyGroup>
+    <Version>2.0.0</Version>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <!-- Keep bin/ and obj/ out of the Unity package folders. Unity compiles every
+       .cs below an asmdef; generated files there would be compiled a second time. -->
+  <PropertyGroup>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)../artifacts/</ArtifactsPath>
+    <BaseIntermediateOutputPath>$(ArtifactsPath)obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(ArtifactsPath)bin/$(MSBuildProjectName)/</BaseOutputPath>
+  </PropertyGroup>
+</Project>

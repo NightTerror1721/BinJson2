@@ -1,0 +1,469 @@
+{
+ "format": "BinJson 2 test vectors",
+ "formatVersion": 1,
+ "generator": "tools/bj2ref.py",
+ "registry": {
+  "1": {
+   "name": "pt3",
+   "fields": [
+    {
+     "name": "x",
+     "type": "float32"
+    },
+    {
+     "name": "y",
+     "type": "float32"
+    },
+    {
+     "name": "z",
+     "type": "float32"
+    }
+   ]
+  },
+  "2": {
+   "name": "rec",
+   "fields": [
+    {
+     "name": "flags",
+     "type": "uint8"
+    },
+    {
+     "name": "kind",
+     "type": "int8"
+    },
+    {
+     "name": "level",
+     "type": "uint16"
+    },
+    {
+     "name": "score",
+     "type": "int32"
+    },
+    {
+     "name": "time_ms",
+     "type": "uint32"
+    }
+   ]
+  },
+  "3": {
+   "name": "allf",
+   "fields": [
+    {
+     "name": "a",
+     "type": "int8"
+    },
+    {
+     "name": "b",
+     "type": "uint8"
+    },
+    {
+     "name": "c",
+     "type": "int16"
+    },
+    {
+     "name": "d",
+     "type": "uint16"
+    },
+    {
+     "name": "e",
+     "type": "int32"
+    },
+    {
+     "name": "f",
+     "type": "uint32"
+    },
+    {
+     "name": "g",
+     "type": "int64"
+    },
+    {
+     "name": "h",
+     "type": "uint64"
+    },
+    {
+     "name": "i",
+     "type": "float32"
+    },
+    {
+     "name": "j",
+     "type": "float64"
+    },
+    {
+     "name": "k",
+     "type": "bool8"
+    }
+   ]
+  }
+ },
+ "extensions": {
+  "40": "blob"
+ },
+ "vectors": [
+  {
+   "name": "empty_input",
+   "root": "value",
+   "hex": "",
+   "error": "Truncated",
+   "description": "No bytes at all"
+  },
+  {
+   "name": "int_truncated",
+   "root": "value",
+   "hex": "03",
+   "error": "Truncated",
+   "description": "Int tag without its varint"
+  },
+  {
+   "name": "varint_11_bytes",
+   "root": "value",
+   "hex": "038080808080808080808000",
+   "error": "VarintOverflow",
+   "description": "Varint longer than 10 bytes"
+  },
+  {
+   "name": "varint_10th_byte",
+   "root": "value",
+   "hex": "03ffffffffffffffffff02",
+   "error": "VarintOverflow",
+   "description": "10th byte above 1"
+  },
+  {
+   "name": "reserved_tag_14",
+   "root": "value",
+   "hex": "14",
+   "error": "ReservedTag",
+   "description": "First reserved tag"
+  },
+  {
+   "name": "reserved_tag_3f",
+   "root": "value",
+   "hex": "3f",
+   "error": "ReservedTag",
+   "description": "Last reserved tag of the low range"
+  },
+  {
+   "name": "reserved_tag_c0",
+   "root": "value",
+   "hex": "c0",
+   "error": "ReservedTag",
+   "description": "Reserved high range"
+  },
+  {
+   "name": "uintbig_small",
+   "root": "value",
+   "hex": "0401",
+   "error": "BadTag",
+   "description": "UIntBig with a value below 2^63"
+  },
+  {
+   "name": "fixstr_truncated",
+   "root": "value",
+   "hex": "836162",
+   "error": "Truncated",
+   "description": "FixStr of 3 bytes with only 2"
+  },
+  {
+   "name": "bad_utf8",
+   "root": "value",
+   "hex": "81ff",
+   "error": "InvalidUtf8",
+   "description": "Invalid UTF-8 byte"
+  },
+  {
+   "name": "overlong_utf8",
+   "root": "value",
+   "hex": "82c0af",
+   "error": "InvalidUtf8",
+   "description": "Overlong UTF-8 encoding"
+  },
+  {
+   "name": "count_beyond_data",
+   "root": "value",
+   "hex": "0ce80740",
+   "error": "Truncated",
+   "description": "Array count larger than the remaining bytes"
+  },
+  {
+   "name": "key_index_out_of_range",
+   "root": "value",
+   "hex": "b10240",
+   "error": "KeyIndexOutOfRange",
+   "description": "Reference to key 1 in an empty table"
+  },
+  {
+   "name": "duplicate_key_definition",
+   "root": "value",
+   "hex": "a2b1037840b1037841",
+   "error": "DuplicateKeyDefinition",
+   "description": "Key \"x\" defined twice in one root"
+  },
+  {
+   "name": "duplicate_key",
+   "root": "value",
+   "hex": "b20378400041",
+   "error": "DuplicateKey",
+   "description": "Same key twice in one object"
+  },
+  {
+   "name": "string_ref_out_of_range",
+   "root": "value",
+   "hex": "0900",
+   "error": "StringIndexOutOfRange",
+   "description": "StringRef with an empty string table"
+  },
+  {
+   "name": "typed_bad_element",
+   "root": "value",
+   "hex": "0e070000",
+   "error": "BadElementType",
+   "description": "Unknown element type 07"
+  },
+  {
+   "name": "typed_f32_length",
+   "root": "value",
+   "hex": "0e03020700000000000000",
+   "error": "TypedArrayLengthMismatch",
+   "description": "2 float32 declared with 7 bytes"
+  },
+  {
+   "name": "typed_int_leftover",
+   "root": "value",
+   "hex": "0e0201024000",
+   "error": "TypedArrayLengthMismatch",
+   "description": "1 int declared, 2 bytes, 1 byte left over"
+  },
+  {
+   "name": "typed_bool_padding",
+   "root": "value",
+   "hex": "0e01010102",
+   "error": "TypedArrayLengthMismatch",
+   "description": "Unused bool bit set"
+  },
+  {
+   "name": "trailing_bytes",
+   "root": "value",
+   "hex": "4040",
+   "error": "TrailingBytes",
+   "description": "Second value after the root"
+  },
+  {
+   "name": "struct_size_mismatch",
+   "root": "value",
+   "hex": "1001080000000000000000",
+   "error": "StructSizeMismatch",
+   "description": "pt3 is 12 bytes, 8 declared (with the vector registry)",
+   "registry": true
+  },
+  {
+   "name": "block_size_mismatch",
+   "root": "value",
+   "hex": "0f0108010000000000000000",
+   "error": "StructSizeMismatch",
+   "description": "Block of pt3 with record size 8 (with the vector registry)",
+   "registry": true
+  },
+  {
+   "name": "type_id_zero",
+   "root": "value",
+   "hex": "100000",
+   "error": "BadTag",
+   "description": "Struct with type id 0"
+  },
+  {
+   "name": "depth_limit",
+   "root": "value",
+   "hex": "a1a1a1a1a1a0",
+   "error": "LimitExceeded",
+   "description": "Six nested arrays with MaxDepth 5",
+   "limits": {
+    "maxDepth": 5
+   },
+   "limit": "Depth"
+  },
+  {
+   "name": "string_limit",
+   "root": "value",
+   "hex": "856161616161",
+   "error": "LimitExceeded",
+   "description": "5-byte string with MaxStringBytes 4",
+   "limits": {
+    "maxStringBytes": 4
+   },
+   "limit": "StringBytes"
+  },
+  {
+   "name": "count_limit",
+   "root": "value",
+   "hex": "a3404040",
+   "error": "LimitExceeded",
+   "description": "3 elements with MaxContainerCount 2",
+   "limits": {
+    "maxContainerCount": 2
+   },
+   "limit": "ContainerCount"
+  },
+  {
+   "name": "too_short",
+   "root": "container",
+   "hex": "424a32000100000052514c5607000000310000003100000019408d6d24264b",
+   "error": "Truncated",
+   "description": "Header shorter than 32 bytes"
+  },
+  {
+   "name": "bad_magic",
+   "root": "container",
+   "hex": "434a32000100000052514c5607000000310000003100000019408d6d24264b8db30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "error": "BadMagic",
+   "description": "Magic CJ2\\0"
+  },
+  {
+   "name": "container_version",
+   "root": "container",
+   "hex": "424a32000200000052514c5607000000310000003100000019408d6d24264b8db30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "error": "UnsupportedContainerVersion",
+   "description": "Container version 2"
+  },
+  {
+   "name": "unknown_flags",
+   "root": "container",
+   "hex": "424a32000108000052514c5607000000310000003100000019408d6d24264b8db30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "error": "UnknownFlags",
+   "description": "Flag bit 3"
+  },
+  {
+   "name": "reserved_not_zero",
+   "root": "container",
+   "hex": "424a32000100010052514c5607000000310000003100000019408d6d24264b8db30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "error": "ReservedNotZero",
+   "description": "Reserved byte 6"
+  },
+  {
+   "name": "kind_mismatch",
+   "root": "container",
+   "hex": "424a32000100000052514c5607000000310000003100000019408d6d24264b8db30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "error": "KindMismatch",
+   "description": "Caller expects RQSV, file is RQLV",
+   "expectKind": "RQSV"
+  },
+  {
+   "name": "length_short",
+   "root": "container",
+   "hex": "424a32000100000052514c5607000000310000003100000019408d6d24264b8db30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b2064308",
+   "error": "LengthMismatch",
+   "description": "Body one byte shorter than declared"
+  },
+  {
+   "name": "length_long",
+   "root": "container",
+   "hex": "424a32000100000052514c5607000000310000003100000019408d6d24264b8db30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b20643084400",
+   "error": "LengthMismatch",
+   "description": "One extra byte after the body"
+  },
+  {
+   "name": "length_huge",
+   "root": "container",
+   "hex": "424a32000100000052514c5607000000510000005100000019408d6d24264b8db30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "error": "LengthMismatch",
+   "description": "Declared body longer than the file"
+  },
+  {
+   "name": "hash_mismatch",
+   "root": "container",
+   "hex": "424a32000100000052514c5607000000310000003100000019408d6d24264b8db30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430845",
+   "error": "HashMismatch",
+   "description": "One body bit flipped"
+  },
+  {
+   "name": "hmac_mismatch",
+   "root": "container",
+   "hex": "424a32000102000052515356010000003100000031000000a494a119e2035f9df8add696d8f8b85b7f1e879a3602c7a3dde0379c8f120ab0546dc38968e7a4a0b30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430845",
+   "error": "HmacMismatch",
+   "description": "Body edited and xxHash recomputed, HMAC not",
+   "hmacKey": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+  },
+  {
+   "name": "hmac_wrong_key",
+   "root": "container",
+   "hex": "424a32000102000052515356010000003100000031000000283b404594890ad4f8add696d8f8b85b7f1e879a3602c7a3dde0379c8f120ab0546dc38968e7a4a0b30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "error": "HmacMismatch",
+   "description": "Right file, wrong key",
+   "hmacKey": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+   "name": "hmac_key_required",
+   "root": "container",
+   "hex": "424a32000102000052515356010000003100000031000000283b404594890ad4f8add696d8f8b85b7f1e879a3602c7a3dde0379c8f120ab0546dc38968e7a4a0b30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "error": "HmacKeyRequired",
+   "description": "File has a MAC, caller gave no key"
+  },
+  {
+   "name": "hmac_missing",
+   "root": "container",
+   "hex": "424a32000100000052514c5607000000310000003100000019408d6d24264b8db30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "error": "HmacKeyRequired",
+   "description": "Caller requires a MAC, file has none",
+   "hmacKey": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "requireHmac": true
+  },
+  {
+   "name": "deflate_garbage",
+   "root": "container",
+   "hex": "424a320001010000000000000000000004000000310000001490174099c3edc5ffffffff",
+   "error": "DecompressionFailed",
+   "description": "Invalid Deflate stream"
+  },
+  {
+   "name": "deflate_longer",
+   "root": "container",
+   "hex": "424a3200010100000000000000000000320000003000000071dab8a44790d6d5dbcc9a99d29a9aae6b60c8599c59952ac0c8c3c070c09e0148303034d8716796a4e6162fdac45ce1c85ce9b489cd99c30500",
+   "error": "DecompressionFailed",
+   "description": "Inflates to more bytes than declared"
+  },
+  {
+   "name": "plain_lengths_differ",
+   "root": "container",
+   "hex": "424a3200010000000000000000000000310000000000004033ae3dc30a1a47deb30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "error": "LengthMismatch",
+   "description": "Not compressed but lengths differ"
+  },
+  {
+   "name": "decoded_limit",
+   "root": "container",
+   "hex": "424a32000101000000000000000000003200000000000040d33584e5b515fa9fdbcc9a99d29a9aae6b60c8599c59952ac0c8c3c070c09e0148303034d8716796a4e6162fdac45ce1c85ce9b489cd99c30500",
+   "error": "LimitExceeded",
+   "description": "Declares 1 GiB decoded with the Save preset",
+   "limit": "DecodedBytes",
+   "limits": {
+    "preset": "Save"
+   }
+  },
+  {
+   "name": "section_duplicate",
+   "root": "container",
+   "hex": "424a32000104000000000000000000000b0000000b000000006c8869061664e20201610101410161010142",
+   "error": "BadSection",
+   "description": "Two sections named \"a\""
+  },
+  {
+   "name": "section_bad_name",
+   "root": "container",
+   "hex": "424a3200010400000000000000000000070000000700000036bd4899cf25140a01024121010141",
+   "error": "BadSection",
+   "description": "Section name outside [a-z0-9._-]"
+  },
+  {
+   "name": "section_length",
+   "root": "container",
+   "hex": "424a32000104000000000000000000000600000006000000df91e5e4f87c26da010161010541",
+   "error": "Truncated",
+   "description": "Section declares 5 bytes, 1 present"
+  },
+  {
+   "name": "body_trailing",
+   "root": "container",
+   "hex": "424a320001000000000000000000000002000000020000001ef8b1c98450e7c14140",
+   "error": "TrailingBytes",
+   "description": "Body has a second value"
+  }
+ ]
+}

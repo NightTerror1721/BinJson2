@@ -1,0 +1,694 @@
+{
+ "format": "BinJson 2 test vectors",
+ "formatVersion": 1,
+ "generator": "tools/bj2ref.py",
+ "registry": {
+  "1": {
+   "name": "pt3",
+   "fields": [
+    {
+     "name": "x",
+     "type": "float32"
+    },
+    {
+     "name": "y",
+     "type": "float32"
+    },
+    {
+     "name": "z",
+     "type": "float32"
+    }
+   ]
+  },
+  "2": {
+   "name": "rec",
+   "fields": [
+    {
+     "name": "flags",
+     "type": "uint8"
+    },
+    {
+     "name": "kind",
+     "type": "int8"
+    },
+    {
+     "name": "level",
+     "type": "uint16"
+    },
+    {
+     "name": "score",
+     "type": "int32"
+    },
+    {
+     "name": "time_ms",
+     "type": "uint32"
+    }
+   ]
+  },
+  "3": {
+   "name": "allf",
+   "fields": [
+    {
+     "name": "a",
+     "type": "int8"
+    },
+    {
+     "name": "b",
+     "type": "uint8"
+    },
+    {
+     "name": "c",
+     "type": "int16"
+    },
+    {
+     "name": "d",
+     "type": "uint16"
+    },
+    {
+     "name": "e",
+     "type": "int32"
+    },
+    {
+     "name": "f",
+     "type": "uint32"
+    },
+    {
+     "name": "g",
+     "type": "int64"
+    },
+    {
+     "name": "h",
+     "type": "uint64"
+    },
+    {
+     "name": "i",
+     "type": "float32"
+    },
+    {
+     "name": "j",
+     "type": "float64"
+    },
+    {
+     "name": "k",
+     "type": "bool8"
+    }
+   ]
+  }
+ },
+ "extensions": {
+  "40": "blob"
+ },
+ "vectors": [
+  {
+   "name": "plain",
+   "description": "Kind RQLV, content version 7, no flags",
+   "hex": "424a32000100000052514c5607000000310000003100000019408d6d24264b8db30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "kind": "RQLV",
+   "contentVersion": 7,
+   "flags": 0,
+   "value": [
+    "obj",
+    [
+     [
+      "id",
+      [
+       "str",
+       "eg-01"
+      ]
+     ],
+     [
+      "size",
+      [
+       "struct",
+       1,
+       {
+        "x": 1.5,
+        "y": -2.0,
+        "z": 0.25
+       }
+      ]
+     ],
+     [
+      "items",
+      [
+       "arr",
+       [
+        [
+         "obj",
+         [
+          [
+           "x",
+           [
+            "int",
+            1
+           ]
+          ],
+          [
+           "y",
+           [
+            "int",
+            2
+           ]
+          ]
+         ]
+        ],
+        [
+         "obj",
+         [
+          [
+           "x",
+           [
+            "int",
+            3
+           ]
+          ],
+          [
+           "y",
+           [
+            "int",
+            4
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "no_kind",
+   "description": "Kind 0000",
+   "hex": "424a3200010000000000000000000000310000003100000089294c650a9337d3b30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "kind": "\u0000\u0000\u0000\u0000",
+   "contentVersion": 0,
+   "flags": 0,
+   "value": [
+    "obj",
+    [
+     [
+      "id",
+      [
+       "str",
+       "eg-01"
+      ]
+     ],
+     [
+      "size",
+      [
+       "struct",
+       1,
+       {
+        "x": 1.5,
+        "y": -2.0,
+        "z": 0.25
+       }
+      ]
+     ],
+     [
+      "items",
+      [
+       "arr",
+       [
+        [
+         "obj",
+         [
+          [
+           "x",
+           [
+            "int",
+            1
+           ]
+          ],
+          [
+           "y",
+           [
+            "int",
+            2
+           ]
+          ]
+         ]
+        ],
+        [
+         "obj",
+         [
+          [
+           "x",
+           [
+            "int",
+            3
+           ]
+          ],
+          [
+           "y",
+           [
+            "int",
+            4
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "hmac",
+   "description": "HMAC-SHA256 with key 00..1f",
+   "hex": "424a32000102000052515356010000003100000031000000283b404594890ad4f8add696d8f8b85b7f1e879a3602c7a3dde0379c8f120ab0546dc38968e7a4a0b30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",
+   "kind": "RQSV",
+   "contentVersion": 1,
+   "flags": 2,
+   "hmacKey": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "value": [
+    "obj",
+    [
+     [
+      "id",
+      [
+       "str",
+       "eg-01"
+      ]
+     ],
+     [
+      "size",
+      [
+       "struct",
+       1,
+       {
+        "x": 1.5,
+        "y": -2.0,
+        "z": 0.25
+       }
+      ]
+     ],
+     [
+      "items",
+      [
+       "arr",
+       [
+        [
+         "obj",
+         [
+          [
+           "x",
+           [
+            "int",
+            1
+           ]
+          ],
+          [
+           "y",
+           [
+            "int",
+            2
+           ]
+          ]
+         ]
+        ],
+        [
+         "obj",
+         [
+          [
+           "x",
+           [
+            "int",
+            3
+           ]
+          ],
+          [
+           "y",
+           [
+            "int",
+            4
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "deflate",
+   "description": "Deflate body (decode-only: compressor output is not canonical)",
+   "hex": "424a3200010100005251535601000000220000000205000001d4345d13db9ea1e371985c945a909a58929aa250925a51a2509698539a3a2a362a362a362a3612c400",
+   "kind": "RQSV",
+   "contentVersion": 1,
+   "flags": 1,
+   "value": [
+    "arr",
+    [
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ],
+     [
+      "str",
+      "repeated text value"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "sections",
+   "description": "Two sections with independent key tables",
+   "hex": "424a32000104000052515046020000002d0000002d000000c0d26de1b02ea4ec020770726f66696c65010bb1096e616d65844d6172630472756e7303100f020c0105ff9c00a025260032ef0000",
+   "kind": "RQPF",
+   "contentVersion": 2,
+   "flags": 4,
+   "sections": [
+    {
+     "name": "profile",
+     "version": 1,
+     "value": [
+      "obj",
+      [
+       [
+        "name",
+        [
+         "str",
+         "Marc"
+        ]
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "runs",
+     "version": 3,
+     "value": [
+      "block",
+      2,
+      [
+       {
+        "flags": 5,
+        "kind": -1,
+        "level": 156,
+        "score": 2500000,
+        "time_ms": 61234
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "all_flags",
+   "description": "Deflate + HMAC + sections",
+   "hex": "424a32000107000052515046020000002f0000002d0000005c855481e59905c815a76734a556be06286d074005082ce192f5da00d2ffa172f0cb52345091c86363622f28ca4fcbcc4965e4dec89997989bdae29b5894cc52549a57cc2cc0cfc4c3c8fa7f0ec302553506a3f70c0c00",
+   "kind": "RQPF",
+   "contentVersion": 2,
+   "flags": 7,
+   "hmacKey": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "sections": [
+    {
+     "name": "profile",
+     "version": 1,
+     "value": [
+      "obj",
+      [
+       [
+        "name",
+        [
+         "str",
+         "Marc"
+        ]
+       ]
+      ]
+     ]
+    },
+    {
+     "name": "runs",
+     "version": 3,
+     "value": [
+      "block",
+      2,
+      [
+       {
+        "flags": 5,
+        "kind": -1,
+        "level": 156,
+        "score": 2500000,
+        "time_ms": 61234
+       }
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
