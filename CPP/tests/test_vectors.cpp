@@ -186,7 +186,7 @@ BINJSON2_TEST(vector_counts)
 
     BINJSON2_CHECK(all.values.vectors.size() == 55);
     BINJSON2_CHECK(all.containers.vectors.size() == 6);
-    BINJSON2_CHECK(all.invalid.vectors.size() == 49);
+    BINJSON2_CHECK(all.invalid.vectors.size() == 50);
 }
 
 BINJSON2_TEST(vector_headers_and_registry)

@@ -131,7 +131,7 @@ BINJSON2_TEST(case_counts)
 
     BINJSON2_CHECK(all.values.size() == 55);
     BINJSON2_CHECK(all.containers.size() == 6);
-    BINJSON2_CHECK(all.invalid.size() == 49);
+    BINJSON2_CHECK(all.invalid.size() == 50);
 }
 
 BINJSON2_TEST(value_cases_parse_and_round_trip)

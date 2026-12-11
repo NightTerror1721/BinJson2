@@ -244,8 +244,9 @@ void compareValueOrSections(const Document& document, const ContainerCase& testC
 [[nodiscard]] bool isEnvelopeCase(const std::string& name)
 {
     return name != "deflate_garbage" && name != "deflate_longer" &&
-           name != "section_duplicate" && name != "section_bad_name" &&
-           name != "section_length" && name != "body_trailing";
+           name != "deflate_no_final_block" && name != "section_duplicate" &&
+           name != "section_bad_name" && name != "section_length" &&
+           name != "body_trailing";
 }
 
 // The offset each container-root invalid vector must report, derived from the C# check order
@@ -298,7 +299,8 @@ void compareValueOrSections(const Document& document, const ContainerCase& testC
     {
         return 20;
     }
-    if (name == "deflate_garbage" || name == "deflate_longer")
+    if (name == "deflate_garbage" || name == "deflate_longer" ||
+        name == "deflate_no_final_block")
     {
         return 32;
     }
@@ -603,7 +605,7 @@ BINJSON2_TEST(container_invalid_vectors)
 
     std::printf("invalid.json container roots: %zu/%zu matched (code, limit, offset)\n", passed,
                 containerCases);
-    BINJSON2_CHECK_MSG(containerCases == 22, "invalid.json should have 22 container-root cases");
+    BINJSON2_CHECK_MSG(containerCases == 23, "invalid.json should have 23 container-root cases");
     BINJSON2_CHECK_MSG(passed == containerCases,
                        "not every container-root invalid case reported the expected error");
 }

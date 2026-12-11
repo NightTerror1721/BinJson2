@@ -19,7 +19,7 @@ dotnet build BinJson2.sln
 dotnet test BinJson2.sln
 ```
 
-Expected current result (2026-12-10): **533 passed, 2 skipped, 0 failed**. The two skipped
+Expected current result (2026-12-11): **556 passed, 2 skipped, 0 failed**. The two skipped
 tests are the decode-only `deflate` and `all_flags` container vectors; their compressed bytes
 depend on the compressor.
 
@@ -84,10 +84,11 @@ Expected current result (2026-12-11): **16/16 passed** on GCC 15.2 (Ninja) and M
 `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`, `binjson2.utf8`,
 `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`, `binjson2.deflate`,
 `binjson2.typed`, `binjson2.writer`, `binjson2.reader`, `binjson2.container`. The vector
-tests load 55 values, 6 containers and 49 invalid cases; the writer encodes 55/55; the reader
+tests load 55 values, 6 containers and 50 invalid cases; the writer encodes 55/55; the reader
 decodes 55/55 and rejects 25/25 covered value-root invalid cases (2 registry cases are
 `PORT-012`); the container test decodes 6/6, encodes 4/4 canonical files byte-exactly and
-matches 22/22 container-root invalid cases (code, limit, offset).
+matches 23/23 container-root invalid cases (code, limit, offset), including the
+missing-final-block regression.
 
 The vendored `binjson2_miniz` target is built with its own upstream-default warning flags;
 all first-party targets use the project warning policy (ADR 0007).

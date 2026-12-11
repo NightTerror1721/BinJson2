@@ -420,6 +420,13 @@
    "description": "Inflates to more bytes than declared"
   },
   {
+   "name": "deflate_no_final_block",
+   "root": "container",
+   "hex": "424a3200010100000000000000000000060000000100000027f8640145c95eff000100feff40",
+   "error": "DecompressionFailed",
+   "description": "Raw Deflate with no BFINAL=1 block; decoded length already satisfied"
+  },
+  {
    "name": "plain_lengths_differ",
    "root": "container",
    "hex": "424a3200010000000000000000000000310000000000004033ae3dc30a1a47deb30569648565672d30310973697a6510010c0000c03f000000c00000803e0b6974656d73a2b2037841037942b206430844",

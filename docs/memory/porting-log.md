@@ -53,8 +53,8 @@ container codec yet.
 | Deflate backend | Container `DeflateStream` | `src/internal/deflate.*`, `third_party/miniz` | done | ADR 0007; miniz 2.2.0; raw Deflate; `binjson2.deflate` inflates `deflate`/`all_flags` |
 | Container header | `Container/BJHeader.cs` | `include/binjson2/container/header.hpp`, `src/container/header.cpp` | done | `PORT-010`: magic/version/flags/reserved, lengths, hash/MAC order |
 | Container document | `Container/BJDocument.cs` | `container/document.hpp`, `src/container/document.cpp` | done | Section index, value validation with base offsets, zero-copy document |
-| Container encode/decode | `Container/BJContainer.cs`, `BJEncodeOptions.cs`, `BJSectionsWriter.cs` | `container/container.hpp`, `src/container/container.cpp` | done | 6/6 decode, 4/4 canonical encode, 22/22 invalid; Deflate/HMAC/sections |
-| Typed case model | n/a | `tests/support/typed_value.*`, `conformance_cases.*` | done | `QA-002a`: 55/6/49 parse and round-trip; guid order and NaN/±inf struct fields are bit-exact; `QA-002b`/`QA-002c` blocked on the codecs |
+| Container encode/decode | `Container/BJContainer.cs`, `BJEncodeOptions.cs`, `BJSectionsWriter.cs` | `container/container.hpp`, `src/container/container.cpp` | done | 6/6 decode, 4/4 canonical encode, 23/23 invalid; Deflate/HMAC/sections |
+| Typed case model | n/a | `tests/support/typed_value.*`, `conformance_cases.*` | done | `QA-002a`: 55/6/50 parse and round-trip; guid order and NaN/±inf struct fields are bit-exact; `QA-002b`/`QA-002c` done |
 
 **Next:** `PORT-012` (typed registry wrappers) closes the 2 registry invalid cases, then
 `PORT-008`/`PORT-009` (DOM/text JSON), `PORT-011` (files) and `PORT-013`/`PORT-014`

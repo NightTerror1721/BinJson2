@@ -30,7 +30,7 @@ both implementations, so neither one can silently redefine the format.
 
 * **C#**: the library is complete through phase F4 (core, DOM, JSON text, containers,
   files, typed arrays and registered types) and its NUnit suite passes
-  (`533 passed, 2 intentionally skipped`).
+  (`556 passed, 2 intentionally skipped`).
 * **C++23**: build skeleton, common types and coding standard in place; the port starts at
   the format primitives and the conformance runner.
 * **Format**: `spec/FORMAT.md` is the source of truth. C# is the behavioural reference

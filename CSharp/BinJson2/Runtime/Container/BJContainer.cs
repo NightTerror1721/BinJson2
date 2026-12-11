@@ -342,6 +342,11 @@ namespace BinJson2
         /// <summary>Raw Deflate of exactly <paramref name="decoded"/> bytes, or <see cref="BJErrorCode.DecompressionFailed"/>.</summary>
         private static void Inflate(byte[] source, int offset, int count, byte[] destination, int decoded)
         {
+            // DeflateStream returns an empty document for empty input without reading anything. The C++ port
+            // reproduces that one case; keep it, and skip the final-block scan because there is no stream at all.
+            if (count == 0 && decoded == 0)
+                return;
+
             int total = 0;
             bool extra;
             try
@@ -368,6 +373,19 @@ namespace BinJson2
             if (extra)
                 throw new BJFormatException(BJErrorCode.DecompressionFailed,
                     "Deflate data inflates to more than the " + decoded + " bytes the header declares.", offset, "$");
+
+            // DeflateStream returns 0 both after a final block and when the input runs out mid-stream, so a body
+            // that happens to produce exactly the declared bytes can hide a missing BFINAL=1 block (SPEC-001).
+            // Section 9.4 step 7 requires rejecting it; the scan only looks for that final block and ignores
+            // trailing bytes after it.
+            var scan = BJDeflateValidator.Scan(new ReadOnlySpan<byte>(source, offset, count));
+            if (scan == BJDeflateScanResult.Complete)
+                return;
+            throw new BJFormatException(BJErrorCode.DecompressionFailed,
+                scan == BJDeflateScanResult.MissingFinalBlock
+                    ? "Deflate data ends before a final block."
+                    : "Invalid Deflate data.",
+                offset, "$");
         }
     }
 }

@@ -6,7 +6,7 @@ Last updated: 2026-12-11
 
 The C++ port now has the complete value codec (writer + reader + limits), the Deflate backend
 and the container layer (header, hash, HMAC, Deflate, sections). All 55 value vectors, the 6
-container vectors and the 25 value-root invalid cases pass; the 22 container-root invalid cases
+container vectors and the 25 value-root invalid cases pass; the 23 container-root invalid cases
 match. The next phase is the typed registry layer, DOM/text JSON and file I/O.
 
 ## Verified state
@@ -14,13 +14,13 @@ match. The next phase is the typed registry layer, DOM/text JSON and file I/O.
 | Area | State | Evidence |
 |------|-------|----------|
 | Repository layout | Done | `spec/`, `tools/`, `CSharp/` solution, `CPP/`, `docs/` |
-| C# library | Green | `dotnet test CSharp/BinJson2.sln`: **533 passed, 2 skipped, 0 failed** |
+| C# library | Green | `dotnet test CSharp/BinJson2.sln`: **556 passed, 2 skipped, 0 failed** |
 | C# Unity assembly | Preserved | `BinJson2.asmdef` unchanged; no Unity `.meta` files are tracked |
-| Shared vectors | Regenerated | `python tools/bj2ref.py`: 55 values, 6 containers, 49 invalid |
-| Embedded C# vectors | Regenerated | `python tools/gen_selftest.py`: 55 values, 27 invalid, 6 containers, 22 invalid containers |
+| Shared vectors | Regenerated | `python tools/bj2ref.py`: 55 values, 6 containers, 50 invalid |
+| Embedded C# vectors | Regenerated | `python tools/gen_selftest.py`: 55 values, 27 invalid, 6 containers, 23 invalid containers |
 | C++ error model | Done | ADR 0005; `include/binjson2/core/errors.hpp`; `binjson2.errors` |
 | C++ API and ownership | Done | ADR 0006; numeric `Byte` landed as `PORT-000` |
-| C++ conformance harness | Green | Writer 55/55; reader 55/55 + 25/25; container 6/6 decode, 4/4 canonical encode, 22/22 invalid |
+| C++ conformance harness | Green | Writer 55/55; reader 55/55 + 25/25; container 6/6 decode, 4/4 canonical encode, 23/23 invalid |
 | C++ primitives | Done | varint, UTF-8, hex, xxHash64, SHA-256/HMAC-SHA256, raw Deflate (miniz, ADR 0007) |
 | C++ writer / reader / limits | Done | `io/writer.hpp`, `io/reader.hpp`, `io/read_limits.hpp`; values 55/55 both ways |
 | C++ container layer | Done | `container/header.hpp`, `document.hpp`, `container.hpp`; `binjson2.container` |
@@ -46,8 +46,11 @@ covered.
 * `DOC-003`: vendored miniz 2.2.0 and the bounded raw-Deflate backend.
 * `PORT-010`: container header, lengths, xxHash64, HMAC, Deflate, sections, `Document`,
   `verifyContainer`/`decodeContainer`, `Reader::skipValue` and absolute base offsets.
-  6/6 container decodes, 4/4 canonical encodes, 22/22 container-root invalid cases (code,
-  limit, offset).
+  6/6 container decodes, 4/4 canonical encodes, 23/23 container-root invalid cases (code,
+  limit, offset), including the missing-final-block regression `SPEC-001`.
+* `SPEC-001`: added `deflate_no_final_block`, fixed the C# Deflate decoder with a managed
+  `BFINAL=1` scanner, and kept the C++ strict behavior; C# **556 passed, 2 skipped** and the
+  C++ container suite is 23/23.
 * CTest baseline is 16/16 in Debug and Release, warning-clean on GCC 15.2 and MSVC (miniz
   is third-party with its own flags, ADR 0007).
 * Review caught and fixed: a Release-only unused variable; a vacuous UTF-8 vector test; a
@@ -83,6 +86,3 @@ covered.
   from a MinGW `ctest` run.
 * Benchmark corpus and performance budget (`Q-008`).
 * Validation-disabled invalid UTF-8 semantics (`Q-009`); `Auto` policy sentence (`Q-010`).
-* C# Deflate bug: `BJContainer.Inflate` accepts a stream without a final block when the output
-  equals the declared length; C++ rejects it per §9.4.7. Regression vector and C# fix are
-  `SPEC-001` (`Q-011`); the C++ side is already spec-correct and has a strict test.

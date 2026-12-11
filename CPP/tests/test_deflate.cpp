@@ -244,8 +244,8 @@ BINJSON2_TEST(invalid_truncated_and_mismatched_streams)
     // Empty input cannot satisfy a non-zero decoded length.
     expectFailure(Bytes{}, 5, 32);
     // A stored block with BFINAL=0 and no following final block produces exactly the declared
-    // byte, but the stream never ends. §9.4 step 7 rejects it; the C# reference accepts this
-    // uncovered case (SPEC-001), so this test locks the stricter, spec-correct behavior.
+    // byte, but the stream never ends. §9.4 step 7 rejects it; both implementations now reject
+    // it (SPEC-001 fixed the C# reference), so this test locks the shared behavior.
     expectFailure(bytesOfHex("000100feff40"), 1, 32);
     // The same missing-final-block shape with a zero-length document.
     expectFailure(bytesOfHex("00"), 0, 32);
@@ -400,8 +400,9 @@ BINJSON2_TEST(container_vectors_inflate_to_the_documented_body)
     BINJSON2_CHECK(sawAllFlags);
 }
 
-// The two deflate cases of invalid.json are backend failures before any value is read: their
-// stored body is a broken stream or inflates to more than the declared decoded length.
+// The Deflate cases of invalid.json are backend failures before any value is read: the stored
+// body is a broken stream, a missing final block, or inflates to more than the declared decoded
+// length.
 BINJSON2_TEST(invalid_vectors_are_decompression_failures)
 {
     const test_support::VectorSet set = test_support::loadVectorSet("invalid.json");
@@ -410,10 +411,12 @@ BINJSON2_TEST(invalid_vectors_are_decompression_failures)
 
     bool sawGarbage = false;
     bool sawLonger = false;
+    bool sawNoFinalBlock = false;
 
     for (const test_support::InvalidCase& testCase : cases)
     {
-        if (testCase.name != "deflate_garbage" && testCase.name != "deflate_longer")
+        if (testCase.name != "deflate_garbage" && testCase.name != "deflate_longer" &&
+            testCase.name != "deflate_no_final_block")
         {
             continue;
         }
@@ -443,10 +446,12 @@ BINJSON2_TEST(invalid_vectors_are_decompression_failures)
 
         sawGarbage = sawGarbage || testCase.name == "deflate_garbage";
         sawLonger = sawLonger || testCase.name == "deflate_longer";
+        sawNoFinalBlock = sawNoFinalBlock || testCase.name == "deflate_no_final_block";
     }
 
     BINJSON2_CHECK(sawGarbage);
     BINJSON2_CHECK(sawLonger);
+    BINJSON2_CHECK(sawNoFinalBlock);
 }
 
 int main()

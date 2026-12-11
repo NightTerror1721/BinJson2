@@ -441,6 +441,12 @@ def invalid_vectors():
     body = encode_value(LEVEL)
     b = bytearray(container(body, deflate=True)); b[20:24] = struct.pack('<I', len(body) - 1)
     cont('deflate_longer', rehash(bytes(b)), 'DecompressionFailed', 'Inflates to more bytes than declared')
+    # One non-final stored block (BFINAL=0, BTYPE=00, LEN=1, NLEN=FEFF, data 40 = fixint 0):
+    # the decoded length matches, but the stream never sets BFINAL, so it is not a complete
+    # raw Deflate stream (RFC 1951, section 3.2.3).
+    cont('deflate_no_final_block',
+         container(b'\x40', deflate=True, stored_override=bytes.fromhex('000100feff40')),
+         'DecompressionFailed', 'Raw Deflate with no BFINAL=1 block; decoded length already satisfied')
     b = bytearray(container(body)); b[20:24] = struct.pack('<I', 1 << 30)
     cont('plain_lengths_differ', rehash(bytes(b)), 'LengthMismatch', 'Not compressed but lengths differ')
     b = bytearray(container(body, deflate=True)); b[20:24] = struct.pack('<I', 1 << 30)

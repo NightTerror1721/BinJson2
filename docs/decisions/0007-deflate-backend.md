@@ -130,11 +130,10 @@ CMake-generated `miniz_export.h` that the tag does not ship, and `miniz.c` calls
   must not "fix" a compressed-size difference and must not compare compressed bytes in a
   differential test.
 * `inflateRaw` reproduces the exact `DecompressionFailed` decision and offset of the reference
-  for invalid, short and extra output, including the empty-document corner case. One uncovered
-  case is deliberately stricter: a raw stream that ends without a final block but happens to
-  produce the declared decoded length is rejected per §9.4 step 7, while the C# reference
-  accepts it. The C# bug and the missing regression vector are `SPEC-001`; do not weaken the
-  C++ backend to match it.
+  for invalid, short and extra output, including the empty-document corner case. A raw stream
+  that ends without a final block but happens to produce the declared decoded length is
+  rejected per §9.4 step 7; the C# reference was fixed to scan for `BFINAL=1` (`SPEC-001`),
+  and both implementations now reject it. Do not weaken the C++ backend.
 
 ## Alternatives considered
 

@@ -313,7 +313,9 @@ A reader MUST check, in this order, and stop at the first failure:
    `HmacKeyRequired` when the caller requires a MAC. The reference implementation
    requires one whenever the caller passes a key, so a MAC cannot be stripped.
 7. Decompression bounded to the declared decoded length; producing more or fewer bytes
-   or invalid Deflate → `DecompressionFailed`.
+   or invalid Deflate → `DecompressionFailed`. The stream MUST end with a block whose
+   `BFINAL` bit is 1 (RFC 1951, 3.2.3); a stream that stops early is `DecompressionFailed`
+   even when the bytes produced already equal the declared decoded length.
 8. Section index (if any), then the value(s).
 
 ### 9.5 Files (reference implementation, informative)

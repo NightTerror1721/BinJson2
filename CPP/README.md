@@ -62,7 +62,7 @@ The current tree is a buildable slice of the port:
   (the 55 `values.json` encoder cases), `binjson2.reader` (the 55 `values.json` decode and
   skip cases plus the 25 covered value-root `invalid.json` cases; the 2 registry cases stay
   for `PORT-012`) and `binjson2.container` (the six `containers.json` documents, the four
-  canonical encodes, the two compressed encodes and all 22 container-root `invalid.json`
+  canonical encodes, the two compressed encodes and all 23 container-root `invalid.json`
   cases with their offsets).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the

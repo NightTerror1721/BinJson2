@@ -81,7 +81,7 @@ time; do not turn this into a general tutorial.
   The backend mirrors that, so do not "tighten" it to require full input consumption.
 * **The container verification order is the contract.** Header, kind, lengths (before reading
   or allocating the body), xxHash64, HMAC, decompression, sections, values. A reordered check
-  changes the code, limit or offset; the 22 container invalid vectors pin this.
+  changes the code, limit or offset; the 23 container invalid vectors pin this.
 * **Sections are independent roots.** Each section has its own key and string tables; a
   section reader starts at the section's body offset (`Reader` baseOffset) so its errors are
   absolute. Duplicate names, invalid characters, zero length and trailing bytes are all
