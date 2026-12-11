@@ -6,10 +6,10 @@ Last updated: 2026-12-11
 
 Repository foundation, the C++ decisions, the conformance harness, every pure primitive
 (numeric `Byte`, varint/zigzag, strict UTF-8, hex, xxHash64, SHA-256/HMAC-SHA256), the
-canonical writer and the streaming reader are complete. `values.json` encodes 55/55 and
-decodes 55/55; the reader matches C# code/limit/offset on 151k malformed differential cases.
-The next phase is read-limit/error coverage, containers (with the Deflate decision) and the
-registered-type layer.
+canonical writer, the streaming reader and the Deflate backend are complete. `values.json`
+encodes 55/55 and decodes 55/55; the reader matches C# code/limit/offset on 151k malformed
+differential cases. The next phase is the container layer (`PORT-010`) on top of the vendored
+miniz backend, then the registered-type layer.
 
 ## Verified state
 
@@ -26,7 +26,8 @@ registered-type layer.
 | C++ primitives | Done | `src/internal/varint.hpp`, `utf8.hpp`, `hex.hpp`, `xxhash64.hpp`, `sha256.hpp`, `hmac.hpp` |
 | C++ writer | Done | `include/binjson2/io/writer.hpp`, `src/io/writer.cpp`; `binjson2.writer` 55/55 |
 | C++ reader and limits | Done | `io/reader.hpp`, `io/read_limits.hpp`, `src/io/reader.cpp`; `binjson2.reader` 55/55 + 25/25; limits presets exact |
-| C++ port | Value codec complete; containers pending | No container/DOM/registry codec yet; CTest 14/14 Debug+Release on GCC 15.2 and MSVC |
+| C++ Deflate backend | Done | ADR 0007; vendored miniz 2.2.0; `src/internal/deflate.*`; `binjson2.deflate` inflates the `deflate`/`all_flags` bodies |
+| C++ port | Value codec + Deflate backend complete; containers pending | No container/DOM/registry codec yet; CTest 15/15 Debug+Release on GCC 15.2 and MSVC |
 | C++ architecture principle | Done | `docs/decisions/0004-cpp-architecture.md`: behavioural parity, independent design, performance-first |
 | C++ coding standard | Done | `docs/architecture/cpp-style.md`; common types in `CPP/include/binjson2/core/types.hpp` |
 | Build artifacts | Redirected | `CSharp/Directory.Build.props` -> repository `artifacts/` |
@@ -52,34 +53,40 @@ covered.
   zero-copy views, key/string tables, typed arrays, raw struct/block/extension and the exact
   C# check order. 55/55 decode; 25/25 covered value-root invalid cases; 1,055 valid / 151,109
   malformed / 341 limit-override differential cases against C# with 0 differences.
-* CTest baseline is 14/14 in Debug and Release, warning-clean on GCC 15.2 and MSVC.
+* `DOC-003`/ADR 0007: vendored miniz 2.2.0 (single release amalgamation) and the raw-Deflate
+  backend `detail::deflateRaw`/`inflateRaw`, bounded to the declared decoded length, with the
+  exact `DecompressionFailed` decision/offset. Compressed bytes are non-canonical; the backend
+  inflates the two decode-only container vectors.
+* CTest baseline is 15/15 in Debug and Release, warning-clean on GCC 15.2 and MSVC (the
+  vendored miniz is built with its own default flags, as ADR 0007 records).
 * Review caught and fixed: a Release-only unused variable in `writeVarint`; a vacuous UTF-8
   vector test; a duplicate-key hole when a nested object used the key first; and stale
   parity rows.
 
 ## Current focus
 
-1. `PORT-006`: complete read-limit and error-code coverage as a dedicated matrix.
-2. `DOC-003`: Deflate backend ADR, then `PORT-010` containers, which unblocks `QA-002c`.
+1. `PORT-010`: container header/MAC/sections encode/decode on the Deflate backend.
+2. `QA-002c`: run the six container vectors and the 22 container-root invalid cases.
 3. `PORT-012`: typed registry wrappers to close the 2 pending registry invalid cases.
-4. DOM and text JSON after the value/container codec.
+4. DOM and text JSON after the container codec.
 
 ## Next actions
 
 | Order | Task | Owner | Why now |
 |-------|------|-------|---------|
-| 1 | `PORT-006` read limits and error codes | `cpp-porter` | Close the limit matrix explicitly |
-| 2 | `DOC-003` Deflate ADR | `cpp-porter` | Required before container encode/decode |
-| 3 | `PORT-010` containers | `cpp-porter` | Unblocks `QA-002c` and the container vectors |
-| 4 | `PORT-012` typed registry wrappers | `cpp-porter` | Closes the 2 registry invalid cases |
-| 5 | `PORT-008`/`PORT-009` DOM and text JSON | `cpp-porter` | Public tree layer and JSON mapping |
+| 1 | `PORT-010` containers | `cpp-porter` | Header, MAC, sections, compression; unblocks `QA-002c` |
+| 2 | `QA-002c` container/invalid execution | `cpp-porter` + `qa-parity` | Runs `containers.json` and the container-root invalid cases |
+| 3 | `PORT-012` typed registry wrappers | `cpp-porter` | Closes the 2 registry invalid cases |
+| 4 | `PORT-008`/`PORT-009` DOM and text JSON | `cpp-porter` | Public tree layer and JSON mapping |
+| 5 | `PORT-006` read limits matrix (if still needed) | `cpp-porter` | Explicit coverage of every limit kind |
 | 6 | `PERF-001` benchmark corpus and budget | coordinator + `qa-parity` | Makes the performance goal measurable |
 
 ## Blockers / decisions needed
 
 * DOM node storage representation (tagged value + arena vs `std::variant`); ownership rules
   are fixed in ADR 0006 (`Q-003`).
-* Deflate backend/dependency (`Q-004`).
+* Deflate backend: decided in ADR 0007 (vendored miniz 2.2.0). The `Auto` 10 % boundary is a
+  byte-level policy, not a document difference; `Q-004` is resolved.
 * C++ file-system seam (`Q-005`).
 * Unity distribution: copy into `Assets` vs local UPM package (`Q-006`).
 * Compiler/CI matrix and sanitizers (`Q-007`). Local MinGW GCC 15.2 ships no

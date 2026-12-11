@@ -22,7 +22,15 @@ The current tree is a buildable slice of the port:
   * `hex.hpp` — lower-case hex decode/encode for diagnostics and the self-test;
   * `xxhash64.hpp` — incremental XXH64 for the container header and body (§9.1);
   * `sha256.hpp` — incremental SHA-256 (FIPS 180-4), the hash under the container MAC;
-  * `hmac.hpp` — HMAC-SHA256 of header ‖ stored body (§9.2) and the constant-time compare.
+  * `hmac.hpp` — HMAC-SHA256 of header ‖ stored body (§9.2) and the constant-time compare;
+  * `deflate.hpp` / `deflate.cpp` — raw Deflate (RFC 1951) for the container body, the
+    `CompressionLevel` mapping and a decode bounded by the declared decoded length (§9.1,
+    §9.4 step 7). It wraps the vendored miniz and is not public API (ADR 0007).
+* `third_party/miniz/` — vendored miniz 2.2.0, the only third-party dependency: one `miniz.c`
+  and one `miniz.h` (release amalgamation, MIT) built as the private static target
+  `binjson2_miniz` with the archive/stdio/zlib-name APIs compiled out. No public header
+  includes it; see [`third_party/miniz/README.md`](third_party/miniz/README.md) and
+  [ADR 0007](../docs/decisions/0007-deflate-backend.md).
 * `src/io/writer.cpp` — the writer core: scalars, arrays, objects, the per-root key and
   string tables, typed arrays, and raw struct/block/extension values (§3–§8, §12.1).
 * `src/io/reader.cpp` — the reader core: tag dispatch, the ordered value checks, scalar and
@@ -35,12 +43,14 @@ The current tree is a buildable slice of the port:
   `spec/vectors` locator (`vectors.*`), the typed-notation value model (`typed_value.*`),
   the typed conformance cases (`conformance_cases.*`), and the typed-model writer and reader
   bridges (`writer_typed.*`, `reader_typed.*`).
-* `tests/` — fourteen CTest targets: `binjson2.version`, `binjson2.types`,
+* `tests/` — fifteen CTest targets: `binjson2.version`, `binjson2.types`,
   `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
   `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
-  `binjson2.typed`, `binjson2.writer` (the 55 `values.json` encoder cases) and
-  `binjson2.reader` (the 55 `values.json` decode cases plus the 25 covered value-root
-  `invalid.json` cases; the 2 registry cases stay for `PORT-012`).
+  `binjson2.deflate` (raw-Deflate round trips, known-answer streams, malformed input and the
+  decode-only `deflate`/`all_flags` container vectors), `binjson2.typed`, `binjson2.writer`
+  (the 55 `values.json` encoder cases) and `binjson2.reader` (the 55 `values.json` decode cases
+  plus the 25 covered value-root `invalid.json` cases; the 2 registry cases stay for
+  `PORT-012`).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and
@@ -51,6 +61,8 @@ format. See:
 * [`../docs/architecture/cpp.md`](../docs/architecture/cpp.md) — planned module layout.
 * [`../docs/architecture/cpp-style.md`](../docs/architecture/cpp-style.md) — naming, class
   design, SOLID, Clean Code and the common types header.
+* [`../docs/decisions/0007-deflate-backend.md`](../docs/decisions/0007-deflate-backend.md) —
+  the Deflate backend and the miniz dependency policy.
 * [`../docs/porting/parity-matrix.md`](../docs/porting/parity-matrix.md) — what is ported.
 * [`../AGENTS.md`](../AGENTS.md) — ownership and workflow.
 

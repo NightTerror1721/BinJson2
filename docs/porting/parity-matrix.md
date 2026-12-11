@@ -10,7 +10,7 @@ Status legend:
 | `in progress` | C++ implementation exists but is not vector-complete |
 | `parity` | C++ passes the same vectors and edge cases as C# |
 
-Last updated: 2026-12-11 (after ADR 0005/0006, the harness, `PORT-000`..`PORT-005` and `QA-002a`/`QA-002b`).
+Last updated: 2026-12-11 (after ADR 0005/0006/0007, the harness, `PORT-000`..`PORT-005`, the Deflate backend and `QA-002a`/`QA-002b`).
 
 The C# source and C++ target columns are for orientation only. C++ is not required to copy
 the C# layout; parity means the same format behaviour and the same feature coverage
@@ -18,7 +18,7 @@ the C# layout; parity means the same format behaviour and the same feature cover
 
 | Area | C# source | C++ target | C# | C++ | Evidence / notes |
 |------|-----------|------------|----|-----|------------------|
-| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest 14/14 Debug+Release on GCC 15.2 and MSVC; warning policy in `binjson2_warnings` |
+| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest 15/15 Debug+Release on GCC 15.2 and MSVC; warning policy in `binjson2_warnings` (miniz follows ADR 0007) |
 | Common types | n/a | `include/binjson2/core/types.hpp` | n/a | `skeleton` | CTest `binjson2.types`; numeric `Byte = std::uint8_t` (`PORT-000`); naming/class rules in `docs/architecture/cpp-style.md` |
 | Conformance harness | n/a | `CPP/tests/support/` | n/a | `in progress` | `binjson2.vectors` loads 55/6/49; `QA-002a` typed model; `QA-002b` value execution is done (writer 55/55, reader 55/55 + 25/25 invalid); `QA-002c` container execution waits for `PORT-006`/`PORT-010` |
 | Error model | `Runtime/Errors/` | `include/binjson2/core/errors.hpp` | `reference` | `in progress` | ADR 0005; 32 `ErrorCode` + 10 `LimitKind` + `Error`/`Result`; `binjson2.errors`; reader/writer check order pending |
@@ -28,7 +28,7 @@ the C# layout; parity means the same format behaviour and the same feature cover
 | Buffers / buffer stream | `Runtime/Internal/BJBuffer.cs`, `BJBufferStream.cs` | `src/internal/buffer.hpp` (planned) | `reference` | `not started` | Growable/rented buffer; add when the writer/reader needs it |
 | xxHash64 | `Runtime/Internal/XxHash64.cs` | `src/internal/xxhash64.hpp` | `reference` | `parity` | `binjson2.xxhash64`; 147k differential cases; header checksum wired with containers |
 | HMAC-SHA256 | `Runtime/Internal/BJHmac.cs` | `src/internal/sha256.hpp`, `hmac.hpp` | `reference` | `parity` | `binjson2.sha256/hmac`: RFC 4231 cases 1-7, constant-time compare, `hmac`/`all_flags` container MACs; wiring into the container reader is `PORT-010` |
-| Deflate boundary | `Runtime/Container/BJContainer.cs` | `src/container/deflate.*` | `reference` | `not started` | Decode-only vectors; compressed bytes may differ |
+| Deflate boundary | `Runtime/Container/BJContainer.cs` | `src/internal/deflate.*`, `third_party/miniz` | `reference` | `in progress` | ADR 0007; raw Deflate backend and levels done, `binjson2.deflate`; container wiring is `PORT-010`; compressed bytes are non-canonical |
 | Tags / types / time | `Runtime/Core/` | `include/binjson2/core/`; tag constants in `src/io/` | `reference` | `in progress` | Tags and timestamp values round-trip; public `BJType`/`BJTime` helpers are not ported yet |
 | Writer F1 | `Runtime/Writing/BJWriter.cs` | `include/binjson2/io/writer.hpp`, `src/io/writer.cpp` | `reference` | `parity` | `binjson2.writer`: 55/55 `values.json`; raw struct/block/ext, typed registry wrappers are `PORT-012` |
 | Reader F1 | `Runtime/Reading/BJReader.cs` | `include/binjson2/io/reader.hpp`, `src/io/reader.cpp` | `reference` | `parity` | `binjson2.reader`: 55/55 values decoded, 25/25 covered value-root invalid cases; 151k malformed differential cases, 0 code/limit/offset differences |

@@ -72,6 +72,13 @@ time; do not turn this into a general tutorial.
   plus the stored body; HMAC-SHA256 is over header bytes 0…31 (the checksum included) plus the
   stored body. The MAC is over the *stored* body, so it verifies before Deflate. Use
   `fixedTimeEquals`, never `==`, for the MAC.
+* **Compressed bytes are not canonical.** Raw Deflate output depends on the compressor and its
+  level; `deflate`/`all_flags` are decode-only vectors. Compare the decompressed document, never
+  the compressed bytes. `Auto` decides from its own output, so a body near the 10 % boundary may
+  be compressed by one implementation and stored verbatim by the other; both are valid.
+* **Deflate trailing bytes are ignored.** `DeflateStream` reads exactly the declared decoded
+  length and probes one extra byte; compressed bytes after the final block are not an error.
+  The backend mirrors that, so do not "tighten" it to require full input consumption.
 * **HMAC key lengths are not fixed.** The container key is 32 bytes, but HMAC hashes keys
   longer than 64 bytes first and zero-pads shorter ones. Do not hard-code a 32-byte key in the
   primitive; enforce 32 bytes at the `IntegrityKey` boundary.

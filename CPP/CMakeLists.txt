@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(BinJson2 VERSION 2.0.0 LANGUAGES CXX)
+# C is enabled for the vendored miniz translation unit only (ADR 0007); the library itself is
+# C++23.
+project(BinJson2 VERSION 2.0.0 LANGUAGES C CXX)
 
 option(BINJSON2_BUILD_TESTS "Build the BinJson2 C++ tests" ON)
 
@@ -10,7 +12,8 @@ get_filename_component(BINJSON2_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOL
 file(TO_CMAKE_PATH "${BINJSON2_REPO_ROOT}" BINJSON2_REPO_ROOT)
 
 # One place for the warning policy so every target compiles with the same flags. Warnings are
-# never silenced; a warning in new code is a defect.
+# never silenced; a warning in new code is a defect. Vendored code is the single documented
+# exception: it is built with its own upstream-default flags and never edited to fit this one.
 add_library(binjson2_warnings INTERFACE)
 if(MSVC)
     target_compile_options(binjson2_warnings INTERFACE /W4 /permissive-)
@@ -18,9 +21,31 @@ else()
     target_compile_options(binjson2_warnings INTERFACE -Wall -Wextra -Wpedantic)
 endif()
 
+# Vendored raw Deflate (docs/decisions/0007-deflate-backend.md). The defines and the include
+# directory are PUBLIC so the wrapper and miniz see the same configuration, but the library
+# links this target PRIVATE: no miniz header or include path reaches a consumer of binjson2.
+# The archive, stdio and zlib-name compatibility surfaces are compiled out.
+add_library(binjson2_miniz STATIC third_party/miniz/miniz.c)
+target_compile_definitions(binjson2_miniz PUBLIC
+    MINIZ_NO_ARCHIVE_APIS
+    MINIZ_NO_STDIO
+    MINIZ_NO_ZLIB_COMPATIBLE_NAMES
+)
+target_include_directories(binjson2_miniz
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/miniz
+)
+set_target_properties(binjson2_miniz PROPERTIES
+    C_STANDARD 99
+    C_STANDARD_REQUIRED ON
+    C_EXTENSIONS OFF
+    # A consumer may link binjson2 into a shared object; the vendored objects must be PIC.
+    POSITION_INDEPENDENT_CODE ON
+)
+
 add_library(binjson2
     src/version.cpp
     src/core/errors.cpp
+    src/internal/deflate.cpp
     src/io/read_limits.cpp
     src/io/reader.cpp
     src/io/writer.cpp
@@ -39,7 +64,7 @@ target_include_directories(binjson2
 
 target_compile_features(binjson2 PUBLIC cxx_std_23)
 set_target_properties(binjson2 PROPERTIES CXX_EXTENSIONS OFF)
-target_link_libraries(binjson2 PRIVATE binjson2_warnings)
+target_link_libraries(binjson2 PRIVATE binjson2_warnings binjson2_miniz)
 
 if(BINJSON2_BUILD_TESTS)
     enable_testing()

@@ -111,6 +111,16 @@ target_include_directories(binjson2_hmac_tests PRIVATE
 target_link_libraries(binjson2_hmac_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.hmac COMMAND binjson2_hmac_tests)
 
+add_executable(binjson2_deflate_tests
+    test_deflate.cpp
+)
+target_include_directories(binjson2_deflate_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_deflate_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.deflate COMMAND binjson2_deflate_tests)
+
 add_executable(binjson2_typed_tests
     test_typed.cpp
 )
