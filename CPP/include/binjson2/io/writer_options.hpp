@@ -15,6 +15,8 @@
 
 namespace binjson2 {
 
+class TypeRegistry;
+
 class WriterOptions final {
 public:
     // Defaults of the reference writer (BJWriterOptions).
@@ -32,10 +34,11 @@ public:
                            Int32 internMaxBytes = DefaultInternMaxBytes,
                            bool compactIntegralFloats = DefaultCompactIntegralFloats,
                            Size initialCapacity = DefaultInitialCapacity,
-                           Size maxDepth = DefaultMaxDepth) noexcept
+                           Size maxDepth = DefaultMaxDepth,
+                           const TypeRegistry* types = nullptr) noexcept
         : _internStrings{internStrings}, _internMinBytes{internMinBytes},
           _internMaxBytes{internMaxBytes}, _compactIntegralFloats{compactIntegralFloats},
-          _initialCapacity{initialCapacity}, _maxDepth{maxDepth}
+          _initialCapacity{initialCapacity}, _maxDepth{maxDepth}, _types{types}
     {
         BINJSON2_ASSERT(isValid());
     }
@@ -65,6 +68,17 @@ public:
     [[nodiscard]] Size initialCapacity() const noexcept { return _initialCapacity; }
     // Most nested arrays and objects the writer accepts.
     [[nodiscard]] Size maxDepth() const noexcept { return _maxDepth; }
+    // Registered types the writer checks raw struct/block record sizes against; nullptr means
+    // every raw id is written unchanged. Not owned: it must outlive the Writer.
+    [[nodiscard]] const TypeRegistry* types() const noexcept { return _types; }
+
+    // The same options with a different registry.
+    [[nodiscard]] WriterOptions withTypes(const TypeRegistry* types) const noexcept
+    {
+        WriterOptions copy{*this};
+        copy._types = types;
+        return copy;
+    }
 
 private:
     bool _internStrings = DefaultInternStrings;
@@ -73,6 +87,7 @@ private:
     bool _compactIntegralFloats = DefaultCompactIntegralFloats;
     Size _initialCapacity = DefaultInitialCapacity;
     Size _maxDepth = DefaultMaxDepth;
+    const TypeRegistry* _types = nullptr;
 };
 
 } // namespace binjson2

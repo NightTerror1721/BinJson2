@@ -306,7 +306,8 @@ Result<Header> verifyContainer(Bytes file, ReadLimits limits, const IntegrityKey
 }
 
 Result<Document> decodeContainer(Bytes file, ReadLimits limits, const IntegrityKey* key,
-                                 const FourCC* expectedKind, bool validateValues)
+                                 const FourCC* expectedKind, bool validateValues,
+                                 const TypeRegistry* types)
 {
     auto envelope = checkEnvelope(file, limits, key, expectedKind);
     if (!envelope)
@@ -348,7 +349,8 @@ Result<Document> decodeContainer(Bytes file, ReadLimits limits, const IntegrityK
     if (validateValues)
     {
         if (const Status validated = detail::validateSectionValues(
-                body, header.hasSections(), std::span<const SectionInfo>{sections}, limits);
+                body, header.hasSections(), std::span<const SectionInfo>{sections}, limits,
+                types);
             !validated)
         {
             return std::unexpected(validated.error());
@@ -359,7 +361,7 @@ Result<Document> decodeContainer(Bytes file, ReadLimits limits, const IntegrityK
                     header.isCompressed() ? Bytes{}
                                           : file.subspan(header.bodyOffset(),
                                                          header.storedLength()),
-                    std::move(decodedBody), limits, std::move(sections)};
+                    std::move(decodedBody), limits, std::move(sections), types};
 }
 
 } // namespace binjson2

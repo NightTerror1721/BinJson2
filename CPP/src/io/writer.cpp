@@ -1,4 +1,5 @@
 #include <binjson2/io/writer.hpp>
+#include <binjson2/types/registry.hpp>
 
 #include <internal/text_hash.hpp>
 #include <internal/utf8.hpp>
@@ -108,6 +109,21 @@ constexpr Size Npos = static_cast<Size>(-1);
         position += static_cast<Size>(length);
     }
     return position == data.size();
+}
+
+// A known struct's raw record must be exactly its layout size (the C# CheckKnownSize). An
+// unknown id and an extension id are opaque and keep whatever size they carry. Misuse is a
+// caller error, not a data error (ADR 0005, section 8), so this asserts. The rule itself lives
+// in TypeRegistry::acceptsRecordSize so the writer and the tools cannot disagree.
+[[maybe_unused]] void checkKnownRecordSize([[maybe_unused]] const WriterOptions& options,
+                                           [[maybe_unused]] UInt32 typeId,
+                                           [[maybe_unused]] Size size) noexcept
+{
+    const TypeRegistry* types = options.types();
+    if (types != nullptr)
+    {
+        BINJSON2_ASSERT(types->acceptsRecordSize(typeId, size));
+    }
 }
 
 // Slots are a power-of-two open-addressing table; the stored value is the table index + 1.
@@ -366,7 +382,8 @@ void Writer::writeBoolArray(Bytes packedBits, Size count)
 
 void Writer::writeStructRaw(UInt32 typeId, Bytes record)
 {
-    BINJSON2_ASSERT(typeId != 0);
+    BINJSON2_ASSERT(typeId != 0 && typeId <= TypeRegistry::MaxId);
+    checkKnownRecordSize(_options, typeId, record.size());
     beforeValue();
     appendByte(TagStruct);
     appendVarint(typeId);
@@ -377,12 +394,14 @@ void Writer::writeStructRaw(UInt32 typeId, Bytes record)
 
 void Writer::writeBlockRaw(UInt32 typeId, UInt32 recordSize, Size count, Bytes data)
 {
-    BINJSON2_ASSERT(typeId != 0);
+    BINJSON2_ASSERT(typeId != 0 && typeId <= TypeRegistry::MaxId);
     // Overflow-safe: a zero record size allows any count but no bytes, otherwise the data must
     // hold exactly count records.
     BINJSON2_ASSERT(recordSize == 0
                         ? data.empty()
                         : (data.size() % recordSize == 0 && data.size() / recordSize == count));
+
+    checkKnownRecordSize(_options, typeId, recordSize);
 
     beforeValue();
     appendByte(TagBlock);
@@ -395,7 +414,7 @@ void Writer::writeBlockRaw(UInt32 typeId, UInt32 recordSize, Size count, Bytes d
 
 void Writer::writeExtensionRaw(UInt32 typeId, Bytes payload)
 {
-    BINJSON2_ASSERT(typeId != 0);
+    BINJSON2_ASSERT(typeId != 0 && typeId <= TypeRegistry::MaxId);
     beforeValue();
     appendByte(TagExtension);
     appendVarint(typeId);

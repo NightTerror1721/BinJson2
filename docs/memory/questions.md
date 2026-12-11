@@ -8,7 +8,6 @@ section with a link to the ADR or the commit/handoff that answered them.
 | ID | Question | Owner | Impact | Next step |
 |----|----------|-------|--------|-----------|
 | Q-003 | Which storage representation should DOM nodes use (tagged value + arena vs `std::variant`)? | `cpp-porter` | DOM API and allocation pressure | Decide in the DOM module ADR; string/binary/number ownership is already fixed by ADR 0006 |
-| Q-004 | Which Deflate implementation/backend? | `cpp-porter` | Container encode/decode; dependency policy | Resolved: ADR 0007 vendors miniz 2.2.0; compressed bytes are non-canonical |
 | Q-005 | What is the C++ file-system seam for atomic writes, backups and fallback reads? | `cpp-porter` | `BJFile` parity and testability | Propose an interface/function table mirroring `IBJFileSystem`; add a memory implementation in tests |
 | Q-006 | How is the C# library distributed to Unity: copy into `Assets` or local UPM package? | coordinator + user | Package root, tests inclusion, docs | Decide before adding a `package.json`; document in `docs/project/unity.md` |
 | Q-007 | Which compilers/CI matrix and sanitizer policy? | `qa-parity` | Portability and verification claims | Propose GCC/Clang/MSVC minimum versions and a sanitizer job. Local MinGW GCC 15.2 lacks `libubsan`/`libasan`, so sanitizer jobs need MSVC or Clang |

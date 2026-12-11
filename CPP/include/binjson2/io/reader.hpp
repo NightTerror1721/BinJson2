@@ -25,8 +25,11 @@
 // the bytes it is given.
 //
 // Registered application types: the raw entry points below return the type id and a view of
-// the record or payload. Without a registry the size is preserved, never interpreted; the
-// typed wrappers and the registry (including StructSizeMismatch and UnknownType) are PORT-012.
+// the record or payload. With a TypeRegistry, a known struct's declared size (and a known
+// block's record size) is checked against its layout and a mismatch is StructSizeMismatch at
+// the size varint, exactly like the C# CheckStructSize. An unknown id is preserved raw; a
+// known type is never required and no UnknownType comes from a raw read (that is a DOM/access
+// error). The typed wrappers and converters are PORT-012b.
 
 #include <binjson2/core/errors.hpp>
 #include <binjson2/core/types.hpp>
@@ -39,6 +42,8 @@
 #include <vector>
 
 namespace binjson2 {
+
+class TypeRegistry;
 
 class Reader final {
 public:
@@ -76,7 +81,11 @@ public:
     // baseOffset makes position() and every Error offset absolute: a document reader over a
     // section value passes the section's offset in the decoded body, exactly like the internal
     // BJReader(data, limits, baseOffset, owner, types) constructor of the C# reference.
-    explicit Reader(Bytes input, ReadLimits limits = {}, Int64 baseOffset = 0);
+    //
+    // `types` is optional and not owned: it must outlive the reader. It only tightens raw
+    // struct/block reads (a known layout size); without it every registered type is opaque.
+    explicit Reader(Bytes input, ReadLimits limits = {}, Int64 baseOffset = 0,
+                    const TypeRegistry* types = nullptr);
 
     Reader(const Reader&) = delete;
     Reader& operator=(const Reader&) = delete;
@@ -92,6 +101,8 @@ public:
         return _baseOffset + static_cast<Int64>(_position);
     }
     [[nodiscard]] const ReadLimits& limits() const noexcept { return _limits; }
+    // Registered types used for the raw size checks; nullptr when the reader is registry-free.
+    [[nodiscard]] const TypeRegistry* types() const noexcept { return _types; }
     // Open arrays and objects.
     [[nodiscard]] Size depth() const noexcept { return _frames.size(); }
     // True when the root value has been read and every container is closed.
@@ -225,6 +236,9 @@ private:
                                           Size& dataStart);
     [[nodiscard]] bool readBlockHeader(UInt32& typeId, UInt32& recordSize, Size& count,
                                        Size& total);
+    // The C# CheckStructSize: a known struct of another size is StructSizeMismatch at `at`.
+    // False records the error; unknown ids and extensions pass.
+    [[nodiscard]] bool checkStructSize(UInt32 typeId, Size size, Size at, bool block);
 
     // One value: opens a container (the caller walks it) or consumes a whole scalar.
     [[nodiscard]] bool skipOne();
@@ -235,6 +249,8 @@ private:
     Size _position = 0;
     // Added to _position in position() and every Error offset (Document section readers).
     Int64 _baseOffset = 0;
+    // Optional registered types for the raw struct/block size check. Not owned.
+    const TypeRegistry* _types = nullptr;
     ReadLimits _limits{};
     // The first data failure; every later call returns it (ADR 0005).
     std::optional<Error> _error{};

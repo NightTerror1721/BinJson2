@@ -21,6 +21,8 @@
 
 namespace binjson2 {
 
+class TypeRegistry;
+
 // Index of one section inside the decoded body of a Document (spec/FORMAT.md, section 9.3).
 struct SectionInfo final {
     String name{};
@@ -36,9 +38,10 @@ class Document final {
 public:
     // Constructed by decodeContainer after the envelope checks, decompression, section index
     // and optional value validation. `fileBody` is the stored body view when the body is not
-    // compressed; `decodedBody` owns the decompressed bytes otherwise.
+    // compressed; `decodedBody` owns the decompressed bytes otherwise. `types`, when set, is
+    // given to every reader from this Document and must outlive it (like the file).
     Document(Header header, Bytes fileBody, ByteVector decodedBody, ReadLimits limits,
-             std::vector<SectionInfo> sections);
+             std::vector<SectionInfo> sections, const TypeRegistry* types = nullptr);
 
     Document(const Document&) = delete;
     Document& operator=(const Document&) = delete;
@@ -91,6 +94,8 @@ private:
     ByteVector _decodedBody{};
     ReadLimits _limits{};
     std::vector<SectionInfo> _sections{};
+    // Optional registered types for value readers; not owned.
+    const TypeRegistry* _types = nullptr;
 };
 
 } // namespace binjson2

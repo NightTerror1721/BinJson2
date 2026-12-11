@@ -12,6 +12,7 @@
 
 #include <binjson2/core/errors.hpp>
 #include <binjson2/io/read_limits.hpp>
+#include <binjson2/types/registry.hpp>
 
 #include "typed_value.hpp"
 #include "vectors.hpp"
@@ -94,5 +95,10 @@ struct InvalidCase final {
 // The ReadLimits an invalid case asks for: a preset plus the per-limit overrides of its
 // `limits` object, applied in vector order. Shared by every conformance runner.
 [[nodiscard]] binjson2::ReadLimits limitsFor(const InvalidCase& testCase);
+
+// Registers every struct and extension of a vector file's top-level `registry`/`extensions`
+// object and seals the registry. Field types are the format spellings; an unknown one is a
+// vector-support error. The caller owns the registry and keeps it alive for the readers.
+void registerVectorRegistry(binjson2::TypeRegistry& registry, const VectorSet& set);
 
 } // namespace test_support

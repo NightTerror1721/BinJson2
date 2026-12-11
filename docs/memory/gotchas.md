@@ -92,6 +92,13 @@ time; do not turn this into a general tutorial.
 * **A verbatim container `Document` views the caller's file.** Keep the file alive; a
   decompressed body is owned by the document. Moving the document is safe, but the input
   buffer lifetime is not extended.
+* **Struct layouts are ordered and packed, with distinct name rules.** Fields are little-endian
+  without padding; `bool8` is `00`/`01`; field names are `[A-Za-z0-9_]` 1..64 not starting with
+  a digit, while registry type names are `[a-z0-9_]` 1..32 and cannot be the reserved JSON
+  form names. Sizes and offsets come from the field order, never from C++ struct layout.
+* **A sealed registry is shared by pointer.** `TypeRegistry` is neither copyable nor movable;
+  `find()` returns stable references. Read/write with the same registry or the size checks
+  differ; an unknown struct/extension id is preserved raw, not an error.
 * **HMAC key lengths are not fixed.** The container key is 32 bytes, but HMAC hashes keys
   longer than 64 bytes first and zero-pads shorter ones. Do not hard-code a 32-byte key in the
   primitive; enforce 32 bytes at the `IntegrityKey` boundary.

@@ -25,6 +25,8 @@
 
 namespace binjson2 {
 
+class TypeRegistry;
+
 // One named section of encodeSections. `value` is one complete bare value; the caller keeps it
 // alive for the encode call.
 struct Section final {
@@ -52,11 +54,13 @@ struct Section final {
                                              const FourCC* expectedKind = nullptr);
 
 // Steps 1 to 7 plus section indexing and optional value validation. `validateValues` (the
-// default) reads every value once, so later reads cannot fail. `key` and `expectedKind` behave
-// as in verifyContainer.
+// default) reads every value once, so later reads cannot fail. `types` is optional and only
+// tightens raw struct/block size checks; the Document keeps the pointer for its readers, so it
+// must outlive the Document. `key` and `expectedKind` behave as in verifyContainer.
 [[nodiscard]] Result<Document> decodeContainer(Bytes file, ReadLimits limits = {},
                                                const IntegrityKey* key = nullptr,
                                                const FourCC* expectedKind = nullptr,
-                                               bool validateValues = true);
+                                               bool validateValues = true,
+                                               const TypeRegistry* types = nullptr);
 
 } // namespace binjson2

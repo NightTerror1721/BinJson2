@@ -79,16 +79,16 @@ Build both configurations. Release compiles out `BINJSON2_ASSERT`, so it can sur
 warning that Debug hides (for example a local variable used only by an assertion); a
 warning-free Debug build is not enough.
 
-Expected current result (2026-12-11): **16/16 passed** on GCC 15.2 (Ninja) and MSVC
+Expected current result (2026-12-11): **17/17 passed** on GCC 15.2 (Ninja) and MSVC
 (Visual Studio 18 2026), in Debug and Release: `binjson2.version`, `binjson2.types`,
 `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`, `binjson2.utf8`,
 `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`, `binjson2.deflate`,
-`binjson2.typed`, `binjson2.writer`, `binjson2.reader`, `binjson2.container`. The vector
-tests load 55 values, 6 containers and 50 invalid cases; the writer encodes 55/55; the reader
-decodes 55/55 and rejects 25/25 covered value-root invalid cases (2 registry cases are
-`PORT-012`); the container test decodes 6/6, encodes 4/4 canonical files byte-exactly and
-matches 23/23 container-root invalid cases (code, limit, offset), including the
-missing-final-block regression.
+`binjson2.typed`, `binjson2.writer`, `binjson2.reader`, `binjson2.container`,
+`binjson2.registry`. The vector tests load 55 values, 6 containers and 50 invalid cases; the
+writer encodes 55/55; the reader decodes 55/55 and rejects 27/27 value-root invalid cases; the
+container test decodes 6/6, encodes 4/4 canonical files byte-exactly and matches 23/23
+container-root invalid cases (code, limit, offset), including the missing-final-block
+regression.
 
 The vendored `binjson2_miniz` target is built with its own upstream-default warning flags;
 all first-party targets use the project warning policy (ADR 0007).

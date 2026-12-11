@@ -10,7 +10,7 @@ Status legend:
 | `in progress` | C++ implementation exists but is not vector-complete |
 | `parity` | C++ passes the same vectors and edge cases as C# |
 
-Last updated: 2026-12-11 (after ADR 0005/0006/0007, the harness, `PORT-000`..`PORT-010` and `QA-002a`..`QA-002c`).
+Last updated: 2026-12-11 (after ADR 0005/0006/0007, the harness, `PORT-000`..`PORT-012` core, `SPEC-001` and `QA-002a`..`QA-002c`).
 
 The C# source and C++ target columns are for orientation only. C++ is not required to copy
 the C# layout; parity means the same format behaviour and the same feature coverage
@@ -18,9 +18,9 @@ the C# layout; parity means the same format behaviour and the same feature cover
 
 | Area | C# source | C++ target | C# | C++ | Evidence / notes |
 |------|-----------|------------|----|-----|------------------|
-| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest 16/16 Debug+Release on GCC 15.2 and MSVC; warning policy in `binjson2_warnings` (miniz follows ADR 0007) |
+| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest 17/17 Debug+Release on GCC 15.2 and MSVC; warning policy in `binjson2_warnings` (miniz follows ADR 0007) |
 | Common types | n/a | `include/binjson2/core/types.hpp` | n/a | `skeleton` | CTest `binjson2.types`; numeric `Byte = std::uint8_t` (`PORT-000`); naming/class rules in `docs/architecture/cpp-style.md` |
-| Conformance harness | n/a | `CPP/tests/support/` | n/a | `in progress` | Values (55/55 both ways), 25/25 value-root invalid and 23/23 container-root invalid; 2 registry invalid cases remain `PORT-012` |
+| Conformance harness | n/a | `CPP/tests/support/` | n/a | `parity` | Values (55/55 both ways), 27/27 value-root invalid and 23/23 container-root invalid; all 50 invalid vectors covered |
 | Error model | `Runtime/Errors/` | `include/binjson2/core/errors.hpp` | `reference` | `in progress` | ADR 0005; 32 `ErrorCode` + 10 `LimitKind` + `Error`/`Result`; `binjson2.errors`; reader/writer check order pending |
 | Performance benchmark | n/a | `CPP/tests/bench/` (planned) | n/a | `not started` | `PERF-001` corpus/budget; `PERF-002` harness |
 | Varint / zigzag | `Runtime/Internal/BJVarint.cs` | `src/internal/varint.hpp` | `reference` | `parity` | `binjson2.varint`: spec §2 table, boundaries, non-minimal forms, truncation, overflow, zigzag; end-to-end coverage arrives with `values.json` |
@@ -30,19 +30,19 @@ the C# layout; parity means the same format behaviour and the same feature cover
 | HMAC-SHA256 | `Runtime/Internal/BJHmac.cs` | `src/internal/sha256.hpp`, `hmac.hpp` | `reference` | `parity` | `binjson2.sha256/hmac`: RFC 4231 cases 1-7, constant-time compare, `hmac`/`all_flags` container MACs; wired into `verifyContainer`/`decodeContainer` |
 | Deflate boundary | `Runtime/Container/BJContainer.cs` | `src/internal/deflate.*`, `third_party/miniz` | `reference` | `parity` | ADR 0007; raw Deflate + levels; both implementations reject a missing final block (`SPEC-001` fixed) |
 | Tags / types / time | `Runtime/Core/` | `include/binjson2/core/`; tag constants in `src/io/` | `reference` | `in progress` | Tags and timestamp values round-trip; public `BJType`/`BJTime` helpers are not ported yet |
-| Writer F1 | `Runtime/Writing/BJWriter.cs` | `include/binjson2/io/writer.hpp`, `src/io/writer.cpp` | `reference` | `parity` | `binjson2.writer`: 55/55 `values.json`; raw struct/block/ext, typed registry wrappers are `PORT-012` |
-| Reader F1 | `Runtime/Reading/BJReader.cs` | `include/binjson2/io/reader.hpp`, `src/io/reader.cpp` | `reference` | `parity` | `binjson2.reader`: 55/55 values decoded, 25/25 covered value-root invalid cases; 151k malformed differential cases, 0 code/limit/offset differences |
+| Writer F1 | `Runtime/Writing/BJWriter.cs` | `include/binjson2/io/writer.hpp`, `src/io/writer.cpp` | `reference` | `parity` | `binjson2.writer`: 55/55 `values.json`; raw struct/block/ext with registry size checks; typed DOM wrappers are `PORT-012b` |
+| Reader F1 | `Runtime/Reading/BJReader.cs` | `include/binjson2/io/reader.hpp`, `src/io/reader.cpp` | `reference` | `parity` | `binjson2.reader`: 55/55 values decoded, 27/27 value-root invalid cases; 151k malformed differential cases, 0 code/limit/offset differences |
 | Read limits | `Runtime/Limits/BJReadLimits.cs` | `include/binjson2/io/read_limits.hpp`, `src/io/read_limits.cpp` | `reference` | `parity` | Save/Pack/Trusted field-for-field; 341 limit-override differential cases, 0 differences |
 | Errors / check order | `Runtime/Errors/` | `include/binjson2/core/errors.hpp` | `reference` | `parity` | Spec sections 9.4 and 12; 151k malformed-input differential cases match code/limit/offset; `validateUtf8=false` has a documented invalid-data boundary (`Q-009`) |
 | Key table / key map | `Runtime/Reading/BJKeyMap.cs` | `src/io/writer.cpp`, `src/io/reader.cpp` | `reference` | `parity` | Both sides: ordered tables, `index<<1` / `(bytes<<1)|1`, duplicate definition and per-object `DuplicateKey` |
 | String table / interning | `Runtime/Internal/BJBuffer.cs`, writer/reader | `src/io/writer.cpp`, `src/io/reader.cpp` | `reference` | `parity` | Writer interning and reader resolution (`0A`/`09`), limits and typed-array non-interning |
 | DOM | `Runtime/Dom/` | `include/binjson2/dom/` | `reference` | `not started` | `DomTests`, `DomBinaryTests` |
 | Text JSON | `Runtime/Json/` | `include/binjson2/json/` | `reference` | `not started` | Spec section 13; `JsonTests` |
-| Typed arrays | `Runtime/Dom/BJTypedArray.cs`, reader/writer | `src/io/writer.cpp`, `src/io/reader.cpp` | `reference` | `parity` | Raw encode/decode for all 6 element types with exact validation; typed registry/DOM wrappers are `PORT-012` |
-| Struct layouts | `Runtime/Types/BJStructLayout.cs` | `include/binjson2/types/layout.hpp` | `reference` | `not started` | Spec section 7.1; registry vectors |
-| Registered structs | `Runtime/Types/BJTypeRegistry.cs`, DOM | `include/binjson2/types/registry.hpp` | `reference` | `not started` | `TypeRegistryTests` |
-| Blocks | `Runtime/Dom/BJBlock.cs`, reader/writer | `src/io/writer.cpp`, `src/io/reader.cpp` | `reference` | `parity` | Raw encode/decode with size/count checks; typed registry wrappers are `PORT-012` |
-| Extensions / converters | `Runtime/Conversion/BJConverter.cs`, reader/writer | `src/io/writer.cpp`, `src/io/reader.cpp` | `reference` | `in progress` | Raw encode/decode done; converter seam and typed wrappers are `PORT-012` |
+| Typed arrays | `Runtime/Dom/BJTypedArray.cs`, reader/writer | `src/io/writer.cpp`, `src/io/reader.cpp` | `reference` | `parity` | Raw encode/decode for all 6 element types with exact validation; typed DOM wrappers are `PORT-012b` |
+| Struct layouts | `Runtime/Types/BJStructLayout.cs` | `include/binjson2/types/field_type.hpp`, `struct_layout.*` | `reference` | `parity` | Field types/sizes, packing, name rules, get/set values; `binjson2.registry` |
+| Registered structs | `Runtime/Types/BJTypeRegistry.cs`, DOM | `include/binjson2/types/registry.*` | `reference` | `parity` | Sealed registry, ids/names, stable lookup, struct/extension kind, size checks; converters/DOM wrappers are `PORT-012b` |
+| Blocks | `Runtime/Dom/BJBlock.cs`, reader/writer | `src/io/writer.cpp`, `src/io/reader.cpp` | `reference` | `parity` | Raw encode/decode with size/count checks and registry record-size checks; typed DOM wrappers are `PORT-012b` |
+| Extensions / converters | `Runtime/Conversion/BJConverter.cs`, reader/writer | `src/io/writer.cpp`, `src/io/reader.cpp`, `types/registry.*` | `reference` | `in progress` | Raw ids/payloads and registry entries done; converter seam and typed wrappers are `PORT-012b` |
 | Container header | `Runtime/Container/BJHeader.cs` | `include/binjson2/container/header.hpp`, `src/container/header.cpp` | `reference` | `parity` | `binjson2.container`; header fields, lengths, hash/MAC order |
 | Container open/encode | `Runtime/Container/BJContainer.cs` | `include/binjson2/container/container.hpp`, `src/container/container.cpp` | `reference` | `parity` | 6/6 decode, 4/4 canonical encode, 23/23 invalid; missing-final-block Deflate covered by both implementations |
 | Sections | `Runtime/Container/BJSectionsWriter.cs` | `container/container.hpp`, `src/container/document.cpp` | `reference` | `parity` | Section list encode/index rules and independent roots |

@@ -12,11 +12,13 @@ The current tree has the library target, the numeric common types (`Byte = std::
 the canonical writer and streaming reader (`io/writer.hpp`, `io/reader.hpp`, `io/read_limits.hpp`
 and `src/io/`), the container layer (`container/header.hpp`, `document.hpp`, `container.hpp`
 and `src/container/`), the raw-Deflate backend (`src/internal/deflate.*`, vendored miniz 2.2.0,
-ADR 0007), a `version.hpp`/`version.cpp` and the test-only conformance harness
-(`tests/support/`, including the typed-notation case model). CTest reports 16/16 on GCC 15.2
-and MSVC, in Debug and Release. The value codec matches all 55 `values.json` cases, the
-container layer decodes 6/6, encodes the 4 canonical files byte-exactly and matches the 22
-container-root invalid cases. The next layer is the typed registry, DOM/text JSON and files.
+ADR 0007), the registered-type core (`types/field_type.hpp`, `struct_layout.*`, `registry.*`),
+a `version.hpp`/`version.cpp` and the test-only conformance harness (`tests/support/`,
+including the typed-notation case model). CTest reports 17/17 on GCC 15.2 and MSVC, in Debug
+and Release. The value codec matches all 55 `values.json` cases, the container layer decodes
+6/6, encodes the 4 canonical files byte-exactly and matches the 23 container-root invalid
+cases, and the registry covers the 2 struct-size invalid cases. The next layers are DOM/text
+JSON, converters and files.
 
 ## Architecture principle
 

@@ -45,7 +45,8 @@ command, a vector or a reviewed file.
 | PORT-009 | Text JSON | cpp-porter | todo | PORT-008 | Section 13 mapping and `JsonTests` equivalents |
 | PORT-010 | Containers | cpp-porter | done | PORT-004, PORT-005, DOC-003 | `binjson2.container`: 6/6 decode, 4/4 canonical encode, 23/23 invalid; `IntegrityKey` 32 bytes, MAC `fixedTimeEquals` |
 | PORT-011 | Files and fallback | cpp-porter | todo | PORT-010, DOC-004 | Memory file system tests match `FileTests` |
-| PORT-012 | Typed arrays and registered types | cpp-porter | todo | PORT-007, PORT-008 | `TypedArrayTests`/`TypeRegistryTests` equivalents |
+| PORT-012 | Typed arrays and registered types (core) | cpp-porter | done | PORT-007, PORT-008 | Field types, layouts, sealed registry, size checks; reader 27/27; `binjson2.registry` |
+| PORT-012b | Typed converters and DOM/JSON wrappers | cpp-porter | todo | PORT-012, PORT-008, PORT-009 | Converter seam and typed struct/block/extension wrappers pass the C# `TypeRegistryTests` equivalents |
 | PORT-013 | Dump, self-test, canonical | cpp-porter | todo | PORT-010 | Embedded vectors and diagnostic output |
 | PORT-014 | Legacy v1 | cpp-porter | todo | PORT-008, PORT-009 | `LegacyV1Tests` equivalents |
 

@@ -81,8 +81,8 @@ it `parity`. A row is about the responsibility, not about copying a C# file.
 |---------|---------------------|-------|
 | `Runtime/Types/BJFieldType.cs` | `include/binjson2/types/field_type.hpp` | Fixed-size field types |
 | `Runtime/Types/BJStructLayout.cs` | `include/binjson2/types/struct_layout.hpp` | Ordered, packed layout |
-| `Runtime/Types/BJRegisteredType.cs` | `include/binjson2/types/registered_type.hpp` | Struct/extension definition |
-| `Runtime/Types/BJTypeRegistry.cs` | `include/binjson2/types/type_registry.hpp` | Register/seal/lookup |
+| `Runtime/Types/BJRegisteredType.cs` | `include/binjson2/types/registry.hpp` | `RegisteredType` (struct/extension definition) |
+| `Runtime/Types/BJTypeRegistry.cs` | `include/binjson2/types/registry.hpp` | Register/seal/lookup |
 | `Runtime/Conversion/BJConverter.cs` | `include/binjson2/types/converter.hpp` | Extension converter contract |
 
 ## Container

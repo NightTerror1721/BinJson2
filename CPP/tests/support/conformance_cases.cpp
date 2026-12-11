@@ -404,4 +404,30 @@ binjson2::ReadLimits limitsFor(const InvalidCase& testCase)
     return limits;
 }
 
+void registerVectorRegistry(binjson2::TypeRegistry& registry, const VectorSet& set)
+{
+    for (const VectorType& type : set.registry)
+    {
+        std::vector<binjson2::FieldSpec> fields;
+        fields.reserve(type.fields.size());
+        for (const VectorField& field : type.fields)
+        {
+            binjson2::FieldType fieldType{};
+            if (!binjson2::tryParseFieldType(field.type, fieldType))
+            {
+                throw std::runtime_error{set.path + " registry " + std::to_string(type.id) +
+                                         ": unknown field type \"" + field.type + "\""};
+            }
+            fields.push_back(binjson2::FieldSpec{field.name, fieldType});
+        }
+        registry.registerStruct(type.id, type.name, binjson2::StructLayout::create(fields));
+    }
+
+    for (const auto& [id, name] : set.extensions)
+    {
+        registry.registerExtension(id, name);
+    }
+    registry.seal();
+}
+
 } // namespace test_support

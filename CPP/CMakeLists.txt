@@ -52,6 +52,8 @@ add_library(binjson2
     src/io/read_limits.cpp
     src/io/reader.cpp
     src/io/writer.cpp
+    src/types/registry.cpp
+    src/types/struct_layout.cpp
 )
 add_library(binjson2::binjson2 ALIAS binjson2)
 

@@ -39,9 +39,9 @@ namespace {
 } // namespace
 
 Document::Document(Header header, Bytes fileBody, ByteVector decodedBody, ReadLimits limits,
-                   std::vector<SectionInfo> sections)
+                   std::vector<SectionInfo> sections, const TypeRegistry* types)
     : _header{header}, _fileBody{fileBody}, _decodedBody{std::move(decodedBody)},
-      _limits{limits}, _sections{std::move(sections)}
+      _limits{limits}, _sections{std::move(sections)}, _types{types}
 {
 }
 
@@ -72,7 +72,7 @@ Bytes Document::sectionValue(StringView name) const noexcept
 Reader Document::reader() const
 {
     BINJSON2_ASSERT(!hasSections());
-    return Reader{body(), _limits, 0};
+    return Reader{body(), _limits, 0, _types};
 }
 
 Reader Document::sectionReader(StringView name) const
@@ -80,7 +80,7 @@ Reader Document::sectionReader(StringView name) const
     const SectionInfo* info = find(name);
     BINJSON2_ASSERT(info != nullptr);
     return Reader{body().subspan(info->offset, info->length), _limits,
-                  static_cast<Int64>(info->offset)};
+                  static_cast<Int64>(info->offset), _types};
 }
 
 namespace detail {
@@ -218,11 +218,11 @@ Result<std::vector<SectionInfo>> indexSections(Bytes body, const ReadLimits& lim
 }
 
 Status validateSectionValues(Bytes body, bool hasSections, std::span<const SectionInfo> sections,
-                             const ReadLimits& limits)
+                             const ReadLimits& limits, const TypeRegistry* types)
 {
     if (!hasSections)
     {
-        Reader reader{body, limits, 0};
+        Reader reader{body, limits, 0, types};
         if (const Status skipped = reader.skipValue(); !skipped)
         {
             return skipped;
@@ -233,7 +233,7 @@ Status validateSectionValues(Bytes body, bool hasSections, std::span<const Secti
     for (const SectionInfo& section : sections)
     {
         Reader reader{body.subspan(section.offset, section.length), limits,
-                      static_cast<Int64>(section.offset)};
+                      static_cast<Int64>(section.offset), types};
         if (const Status skipped = reader.skipValue(); !skipped)
         {
             return skipped;

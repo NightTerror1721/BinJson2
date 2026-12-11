@@ -6,7 +6,7 @@
 // varints and the canonical choices live inside binjson2::Writer. The one thing it builds
 // itself is the data payload of a typed array and the packed record of a struct/block
 // (spec/FORMAT.md, sections 6 and 7.1), because the typed registry-layout wrappers are
-// PORT-012 and do not exist yet.
+// PORT-012b and do not exist yet.
 //
 // A malformed model (a typed-array element of the wrong kind, a struct record that does not
 // match its registry layout, an integer outside the field's signed range) throws

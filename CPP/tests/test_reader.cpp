@@ -118,10 +118,13 @@ BINJSON2_TEST(reader_values_conformance)
     const VectorSet set = test_support::loadVectorSet("values.json");
     const std::vector<ValueCase> cases = test_support::loadValueCases(set);
 
+    binjson2::TypeRegistry registry;
+    test_support::registerVectorRegistry(registry, set);
+
     Size passed = 0;
     for (const ValueCase& testCase : cases)
     {
-        Reader reader{asBytes(testCase.expected)};
+        Reader reader{asBytes(testCase.expected), ReadLimits{}, 0, &registry};
         try
         {
             const TypedValue decoded = test_support::readTypedValue(reader, set);
@@ -159,10 +162,12 @@ BINJSON2_TEST(reader_invalid_conformance)
     const VectorSet set = test_support::loadVectorSet("invalid.json");
     const std::vector<InvalidCase> cases = test_support::loadInvalidCases(set);
 
+    binjson2::TypeRegistry registry;
+    test_support::registerVectorRegistry(registry, set);
+
     Size valueCases = 0;
     Size checked = 0;
     Size passed = 0;
-    std::vector<std::string> pending;
 
     for (const InvalidCase& testCase : cases)
     {
@@ -171,17 +176,10 @@ BINJSON2_TEST(reader_invalid_conformance)
             continue;
         }
         ++valueCases;
-
-        if (testCase.registry)
-        {
-            // These two need a type registry and the typed struct/block wrappers (PORT-012).
-            // There is no skip mechanism: they are counted and named below instead.
-            pending.push_back(testCase.name);
-            continue;
-        }
         ++checked;
 
-        Reader reader{asBytes(testCase.input), test_support::limitsFor(testCase)};
+        Reader reader{asBytes(testCase.input), test_support::limitsFor(testCase), 0,
+                      testCase.registry ? &registry : nullptr};
         const Error actual = firstFailure(reader);
 
         const bool matches = actual.code() == testCase.error &&
@@ -198,21 +196,11 @@ BINJSON2_TEST(reader_invalid_conformance)
                                      ", got " + std::string{actual.to_string()});
     }
 
-    std::printf("invalid.json value roots: %zu/%zu covered cases matched, %zu pending\n", passed,
-                checked, pending.size());
-    for (const std::string& name : pending)
-    {
-        std::printf("  pending PORT-012 (needs the type registry): %s\n", name.c_str());
-    }
+    std::printf("invalid.json value roots: %zu/%zu cases matched\n", passed, checked);
 
     BINJSON2_CHECK_MSG(valueCases == 27, "invalid.json should have 27 value-root cases");
-    BINJSON2_CHECK_MSG(checked == 25 && valueCases - checked == 2,
-                       "25 of the 27 value-root cases must be covered and 2 stay for PORT-012");
-    BINJSON2_CHECK_MSG(passed == checked,
-                       "not every covered value-root invalid case reported the expected error");
-    BINJSON2_CHECK_MSG(pending.size() == 2 && pending[0] == "struct_size_mismatch" &&
-                           pending[1] == "block_size_mismatch",
-                       "the pending cases must be struct_size_mismatch and block_size_mismatch");
+    BINJSON2_CHECK_MSG(checked == 27 && passed == 27,
+                       "every value-root invalid case must report the expected error");
 }
 
 // ---------------------------------------------------------------------------- limits
@@ -858,10 +846,13 @@ BINJSON2_TEST(reader_skip_all_values)
     const VectorSet set = test_support::loadVectorSet("values.json");
     const std::vector<ValueCase> cases = test_support::loadValueCases(set);
 
+    binjson2::TypeRegistry registry;
+    test_support::registerVectorRegistry(registry, set);
+
     Size passed = 0;
     for (const ValueCase& testCase : cases)
     {
-        Reader reader{asBytes(testCase.expected)};
+        Reader reader{asBytes(testCase.expected), ReadLimits{}, 0, &registry};
         const Status skipped = reader.skipValue();
         if (!skipped)
         {
@@ -896,6 +887,9 @@ BINJSON2_TEST(reader_skip_invalid_conformance)
     const VectorSet set = test_support::loadVectorSet("invalid.json");
     const std::vector<InvalidCase> cases = test_support::loadInvalidCases(set);
 
+    binjson2::TypeRegistry registry;
+    test_support::registerVectorRegistry(registry, set);
+
     Size valueCases = 0;
     Size checked = 0;
     Size passed = 0;
@@ -907,15 +901,10 @@ BINJSON2_TEST(reader_skip_invalid_conformance)
             continue;
         }
         ++valueCases;
-
-        if (testCase.registry)
-        {
-            // struct_size_mismatch/block_size_mismatch need PORT-012; skipValue has no registry.
-            continue;
-        }
         ++checked;
 
-        Reader reader{asBytes(testCase.input), test_support::limitsFor(testCase)};
+        Reader reader{asBytes(testCase.input), test_support::limitsFor(testCase), 0,
+                      testCase.registry ? &registry : nullptr};
         const Error actual = firstSkipFailure(reader);
         const bool matches = actual.code() == testCase.error &&
                              (testCase.limit == LimitKind::None ||
@@ -934,9 +923,8 @@ BINJSON2_TEST(reader_skip_invalid_conformance)
     std::printf("invalid.json value roots through skipValue: %zu/%zu matched\n", passed,
                 checked);
     BINJSON2_CHECK_MSG(valueCases == 27, "invalid.json should have 27 value-root cases");
-    BINJSON2_CHECK_MSG(checked == 25, "25 of the 27 value-root cases must be covered");
-    BINJSON2_CHECK_MSG(passed == checked,
-                       "skipValue did not report the expected error for every covered case");
+    BINJSON2_CHECK_MSG(checked == 27 && passed == 27,
+                       "skipValue must report the expected error for every value-root case");
 }
 
 BINJSON2_TEST(reader_skip_nested_containers)

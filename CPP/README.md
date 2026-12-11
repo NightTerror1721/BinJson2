@@ -18,6 +18,11 @@ The current tree is a buildable slice of the port:
   read-only `Unverified` key), `encode_options.hpp` (kind, content version, compression and
   level), `document.hpp` (the decoded body, its sections and section readers) and
   `container.hpp` (`encodeRaw`, `encodeSections`, `verifyContainer`, `decodeContainer`).
+* `include/binjson2/types/` — the registered-type layer (spec §7, `PORT-012`):
+  `field_type.hpp` (the 11 fixed-size field types and their names/sizes), `struct_layout.hpp`
+  (the ordered, packed layout, its validation and the type-erased field get/set of tools) and
+  `registry.hpp` (`RegisteredType`, `RegisteredKind`, the sealed `TypeRegistry`, the raw
+  record-size predicate). Converters and the typed wrappers are `PORT-012b`.
 * `include/binjson2/detail/` — implementation details a public class holds by value.
   `key_set_stack.hpp` is the per-open-object duplicate-key guard used by the writer and the
   reader; `compression_level.hpp` is the Deflate level `EncodeOptions` embeds. They are not
@@ -39,11 +44,14 @@ The current tree is a buildable slice of the port:
   includes it; see [`third_party/miniz/README.md`](third_party/miniz/README.md) and
   [ADR 0007](../docs/decisions/0007-deflate-backend.md).
 * `src/io/writer.cpp` — the writer core: scalars, arrays, objects, the per-root key and
-  string tables, typed arrays, and raw struct/block/extension values (§3–§8, §12.1).
+  string tables, typed arrays, and raw struct/block/extension values (§3–§8, §12.1); a known
+  struct's record size is checked against the registry layout (§7.2).
 * `src/io/reader.cpp` — the reader core: tag dispatch, the ordered value checks, scalar and
   zero-copy string/binary/guid/timestamp views, containers, the per-root key and string
-  tables, typed-array validation, and raw struct/block/extension views (§3–§8, §10, §11).
-  The typed registry wrappers are `PORT-012`.
+  tables, typed-array validation, raw struct/block/extension views and the registry's
+  `StructSizeMismatch` check (§3–§8, §10, §11). The typed wrappers are `PORT-012b`.
+* `src/types/` — the layout factory/validation and the type-erased field codec
+  (`struct_layout.cpp`), and the registry (`registry.cpp`, §7).
 * `src/io/read_limits.cpp` — the three `ReadLimits` presets.
 * `src/container/` — the container codec: `header.cpp` (parse/write and the exact header
   errors), `document.cpp` (the section index and the section-value validation through
@@ -54,16 +62,17 @@ The current tree is a buildable slice of the port:
   `spec/vectors` locator (`vectors.*`), the typed-notation value model (`typed_value.*`),
   the typed conformance cases (`conformance_cases.*`), and the typed-model writer and reader
   bridges (`writer_typed.*`, `reader_typed.*`).
-* `tests/` — sixteen CTest targets: `binjson2.version`, `binjson2.types`,
+* `tests/` — seventeen CTest targets: `binjson2.version`, `binjson2.types`,
   `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
   `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
   `binjson2.deflate` (raw-Deflate round trips, known-answer streams, malformed input and the
   decode-only `deflate`/`all_flags` container vectors), `binjson2.typed`, `binjson2.writer`
   (the 55 `values.json` encoder cases), `binjson2.reader` (the 55 `values.json` decode and
-  skip cases plus the 25 covered value-root `invalid.json` cases; the 2 registry cases stay
-  for `PORT-012`) and `binjson2.container` (the six `containers.json` documents, the four
-  canonical encodes, the two compressed encodes and all 23 container-root `invalid.json`
-  cases with their offsets).
+  skip cases plus all 27 value-root `invalid.json` cases, with the vector registry) and
+  `binjson2.container` (the six `containers.json` documents, the four canonical encodes, the
+  two compressed encodes, all 23 container-root `invalid.json` cases with their offsets, and
+  the registry-aware value checks) and `binjson2.registry` (field types, layout validation and
+  field values, registry rules, the known-size writer/reader checks).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and

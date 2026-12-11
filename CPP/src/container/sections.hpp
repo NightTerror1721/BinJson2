@@ -12,7 +12,11 @@
 #include <span>
 #include <vector>
 
-namespace binjson2::detail {
+namespace binjson2 {
+
+class TypeRegistry;
+
+namespace detail {
 
 // The section list of `body`, or the first C# BJDocument.IndexSections error: count limit at
 // 0, count-fits check at the position after the count, name/version errors at their section
@@ -22,9 +26,13 @@ namespace binjson2::detail {
                                                              const ReadLimits& limits);
 
 // Reads every root once with Reader::skipValue + finish: one root for a body without sections,
-// one root per section otherwise (with the section offset as the reader base offset).
+// one root per section otherwise (with the section offset as the reader base offset). `types`
+// is optional and only tightens raw struct/block size checks.
 [[nodiscard]] Status validateSectionValues(Bytes body, bool hasSections,
                                            std::span<const SectionInfo> sections,
-                                           const ReadLimits& limits);
+                                           const ReadLimits& limits,
+                                           const TypeRegistry* types = nullptr);
 
-} // namespace binjson2::detail
+} // namespace detail
+
+} // namespace binjson2

@@ -1,4 +1,5 @@
 #include <binjson2/io/reader.hpp>
+#include <binjson2/types/registry.hpp>
 
 #include <internal/text_hash.hpp>
 #include <internal/utf8.hpp>
@@ -218,8 +219,8 @@ void appendKey(String& path, StringView key)
 
 // ---------------------------------------------------------------------------- construction
 
-Reader::Reader(Bytes input, ReadLimits limits, Int64 baseOffset)
-    : _input{input}, _position{0}, _baseOffset{baseOffset}, _limits{limits}
+Reader::Reader(Bytes input, ReadLimits limits, Int64 baseOffset, const TypeRegistry* types)
+    : _input{input}, _position{0}, _baseOffset{baseOffset}, _types{types}, _limits{limits}
 {
     BINJSON2_ASSERT(_limits.isValid());
 
@@ -757,9 +758,15 @@ Result<Reader::StructView> Reader::readStruct()
         return failed<StructView>();
     }
 
-    // PORT-012 adds CheckStructSize here (StructSizeMismatch) once a registry exists.
+    // A registry turns a known struct's declared size into a checked property (the C#
+    // ReadRawStruct). Unknown ids stay raw.
+    const Size at = _position;
     Size length = 0;
     if (!readLength(_limits.maxBinaryBytes(), LimitKind::BinaryBytes, "Struct", length))
+    {
+        return failed<StructView>();
+    }
+    if (!checkStructSize(typeId, length, at, false))
     {
         return failed<StructView>();
     }
@@ -1024,10 +1031,14 @@ bool Reader::skipScalar(Byte tag, Size start)
             {
                 return false;
             }
-            // PORT-012 adds CheckStructSize (StructSizeMismatch) here once a registry exists.
+            const Size at = _position;
             Size length = 0;
             if (!readLength(_limits.maxBinaryBytes(), LimitKind::BinaryBytes,
                             tag == TagStruct ? "Struct" : "Extension", length))
+            {
+                return false;
+            }
+            if (tag == TagStruct && !checkStructSize(typeId, length, at, false))
             {
                 return false;
             }
@@ -1300,8 +1311,8 @@ bool Reader::readTypeId(UInt32& typeId)
         return false;
     }
 
-    // The C# id space is a positive int, so 0 and anything above INT32_MAX are BadTag.
-    if (id == 0 || id > static_cast<UInt64>(0x7FFFFFFF))
+    // The C# id space is a positive int, so 0 and anything above TypeRegistry::MaxId are BadTag.
+    if (id == 0 || id > static_cast<UInt64>(TypeRegistry::MaxId))
     {
         fail(ErrorCode::BadTag,
              "Registered type id " + std::to_string(id) + " (valid ids are 1 to 2^31-1).", at);
@@ -1880,10 +1891,37 @@ bool Reader::readBlockHeader(UInt32& typeId, UInt32& recordSize, Size& count, Si
         return false;
     }
 
+    // C# ReadBlockHeader ends with CheckStructSize(id, recordSize, at, true): a known struct's
+    // record size is checked before the records are read.
+    if (!checkStructSize(typeId, static_cast<Size>(size), at, true))
+    {
+        return false;
+    }
+
     recordSize = static_cast<UInt32>(size);
     count = static_cast<Size>(declared);
     total = static_cast<Size>(bytes);
     return true;
+}
+
+bool Reader::checkStructSize(UInt32 typeId, Size size, Size at, bool block)
+{
+    if (_types == nullptr)
+    {
+        return true;
+    }
+    const RegisteredType* type = _types->findStruct(typeId);
+    if (type == nullptr || type->layout().size() == size)
+    {
+        return true;
+    }
+
+    fail(ErrorCode::StructSizeMismatch,
+         String{block ? "Block of " : "Struct "} + type->toString() + " declares " +
+             std::to_string(size) + " bytes per record, the layout has " +
+             std::to_string(type->layout().size()) + ".",
+         at);
+    return false;
 }
 
 } // namespace binjson2

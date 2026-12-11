@@ -18,9 +18,11 @@
 // Writer to reuse its buffer and tables.
 //
 // Registered application types: the raw entry points below take the already-packed record
-// and payload bytes. The typed wrappers that take a registry layout are PORT-012 and are not
-// part of this module yet. Struct fields are packed little-endian without padding
-// (spec/FORMAT.md, section 7.1).
+// and payload bytes. When WriterOptions::types() is set and the id is a known struct, the
+// declared size is checked against its layout; a mismatch is a caller error (asserted), and an
+// unknown id is written unchanged. The typed wrappers that take a pointer to a C++ struct are
+// PORT-012b. Struct fields are packed little-endian without padding (spec/FORMAT.md, section
+// 7.1).
 
 #include <binjson2/core/types.hpp>
 #include <binjson2/detail/key_set_stack.hpp>
@@ -76,11 +78,11 @@ public:
 
     // ------------------------------------------------------------------ registered types (raw)
 
-    // 10 typeId size bytes. typeId must be at least 1.
+    // 10 typeId size bytes. typeId must be 1..2^31-1 (the C# int id space).
     void writeStructRaw(UInt32 typeId, Bytes record);
     // 0F typeId recordSize count bytes; data.size() must be recordSize * count.
     void writeBlockRaw(UInt32 typeId, UInt32 recordSize, Size count, Bytes data);
-    // 11 typeId length payload.
+    // 11 typeId length payload. typeId must be 1..2^31-1.
     void writeExtensionRaw(UInt32 typeId, Bytes payload);
 
     // ------------------------------------------------------------------ containers

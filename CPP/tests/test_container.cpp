@@ -58,6 +58,7 @@ using binjson2::UInt32;
 using binjson2::UInt8;
 using binjson2::UInt64;
 using binjson2::Writer;
+using binjson2::WriterOptions;
 using binjson2::detail::CompressionLevel;
 using test_support::ContainerCase;
 using test_support::ContainerSection;
@@ -1052,6 +1053,69 @@ BINJSON2_TEST(container_fourcc_and_header_types)
     BINJSON2_CHECK(Header::MacSize == 32);
     BINJSON2_CHECK(binjson2::KnownHeaderFlags ==
                    (HeaderFlags::Deflate | HeaderFlags::Hmac | HeaderFlags::Sections));
+}
+
+BINJSON2_TEST(container_registry_value_checks)
+{
+    const VectorSet set = test_support::loadVectorSet("values.json");
+    binjson2::TypeRegistry registry;
+    test_support::registerVectorRegistry(registry, set);
+
+    // A known struct (pt3, 12 bytes) with 8 declared bytes fails during value validation, at
+    // the size varint inside the decoded body.
+    ByteVector mismatched{0x10, 0x01, 0x08};
+    for (Size index = 0; index < 8; ++index)
+    {
+        mismatched.push_back(0);
+    }
+    const ByteVector mismatchedFile =
+        wrapBody(Bytes{mismatched.data(), mismatched.size()}, HeaderFlags::None);
+    {
+        const auto rejected = binjson2::decodeContainer(
+            Bytes{mismatchedFile.data(), mismatchedFile.size()}, ReadLimits{}, nullptr,
+            nullptr, true, &registry);
+        BINJSON2_REQUIRE(!rejected.has_value());
+        BINJSON2_CHECK(rejected.error().code() == ErrorCode::StructSizeMismatch);
+        BINJSON2_CHECK(rejected.error().offset() == 2);
+    }
+
+    // Without the registry the same file opens and the struct stays opaque.
+    {
+        const auto opened = binjson2::decodeContainer(Bytes{mismatchedFile.data(),
+                                                           mismatchedFile.size()});
+        BINJSON2_REQUIRE(opened.has_value());
+        Reader reader = opened->reader();
+        const auto view = reader.readStruct();
+        BINJSON2_REQUIRE(view.has_value());
+        BINJSON2_CHECK(view->record.size() == 8);
+        BINJSON2_CHECK(reader.finish().has_value());
+    }
+
+    // An unknown type is preserved: it decodes with the registry, its id and bytes are
+    // unchanged, and writing it back produces the original body.
+    ByteVector unknown{0x10, 0x63, 0x08};
+    for (Size index = 0; index < 8; ++index)
+    {
+        unknown.push_back(static_cast<Byte>(index + 1));
+    }
+    const ByteVector unknownFile =
+        wrapBody(Bytes{unknown.data(), unknown.size()}, HeaderFlags::None);
+    const auto document = binjson2::decodeContainer(Bytes{unknownFile.data(), unknownFile.size()},
+                                                    ReadLimits{}, nullptr, nullptr, true,
+                                                    &registry);
+    BINJSON2_REQUIRE(document.has_value());
+
+    Reader reader = document->reader();
+    const auto view = reader.readStruct();
+    BINJSON2_REQUIRE(view.has_value());
+    BINJSON2_CHECK(view->typeId == 99);
+    BINJSON2_CHECK(view->record.size() == 8);
+    BINJSON2_CHECK(view->record[0] == 1);
+    BINJSON2_CHECK(reader.finish().has_value());
+
+    Writer writer{WriterOptions{}.withTypes(&registry)};
+    writer.writeStructRaw(view->typeId, view->record);
+    BINJSON2_CHECK(writer.takeBytes() == unknown);
 }
 
 } // namespace
