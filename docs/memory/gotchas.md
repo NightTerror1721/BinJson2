@@ -99,6 +99,11 @@ time; do not turn this into a general tutorial.
 * **A sealed registry is shared by pointer.** `TypeRegistry` is neither copyable nor movable;
   `find()` returns stable references. Read/write with the same registry or the size checks
   differ; an unknown struct/extension id is preserved raw, not an error.
+* **The DOM aliases and freezes like C#.** Copying a `Value` shares its array/object payload, so
+  mutation through one copy is visible through every alias. `freeze()` is recursive and
+  irreversible and marks before visiting (a cycle terminates); `deepClone()` breaks mutable
+  sharing but shares immutable payloads. A self-containing DOM leaks with `shared_ptr`, which
+  is the one documented memory divergence.
 * **HMAC key lengths are not fixed.** The container key is 32 bytes, but HMAC hashes keys
   longer than 64 bytes first and zero-pads shorter ones. Do not hard-code a 32-byte key in the
   primitive; enforce 32 bytes at the `IntegrityKey` boundary.

@@ -19,4 +19,21 @@ enum class ElementType : UInt8 {
     Guid = 0x06,
 };
 
+// The element type's name in the canonical text and diagnostics: "bool", "int", "float32",
+// "float64", "string" or "guid". An out-of-range value returns an empty view, like the other
+// name tables.
+[[nodiscard]] constexpr StringView elementTypeName(ElementType type) noexcept
+{
+    switch (type)
+    {
+        case ElementType::Bool: return "bool";
+        case ElementType::Int: return "int";
+        case ElementType::Float32: return "float32";
+        case ElementType::Float64: return "float64";
+        case ElementType::String: return "string";
+        case ElementType::Guid: return "guid";
+    }
+    return {};
+}
+
 } // namespace binjson2

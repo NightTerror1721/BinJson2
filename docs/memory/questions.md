@@ -7,13 +7,13 @@ section with a link to the ADR or the commit/handoff that answered them.
 
 | ID | Question | Owner | Impact | Next step |
 |----|----------|-------|--------|-----------|
-| Q-003 | Which storage representation should DOM nodes use (tagged value + arena vs `std::variant`)? | `cpp-porter` | DOM API and allocation pressure | Decide in the DOM module ADR; string/binary/number ownership is already fixed by ADR 0006 |
 | Q-005 | What is the C++ file-system seam for atomic writes, backups and fallback reads? | `cpp-porter` | `BJFile` parity and testability | Propose an interface/function table mirroring `IBJFileSystem`; add a memory implementation in tests |
 | Q-006 | How is the C# library distributed to Unity: copy into `Assets` or local UPM package? | coordinator + user | Package root, tests inclusion, docs | Decide before adding a `package.json`; document in `docs/project/unity.md` |
 | Q-007 | Which compilers/CI matrix and sanitizer policy? | `qa-parity` | Portability and verification claims | Propose GCC/Clang/MSVC minimum versions and a sanitizer job. Local MinGW GCC 15.2 lacks `libubsan`/`libasan`, so sanitizer jobs need MSVC or Clang |
 | Q-008 | What benchmark corpus and performance budget define "as fast as possible"? | coordinator + `qa-parity` | Whether the C++ performance goal is verifiable | Propose workloads, metrics and regression thresholds for `PERF-001` |
 | Q-009 | What is the logical value when UTF-8 validation is disabled and the bytes are invalid? | `spec-vectors` + `cpp-porter` | Accept/reject parity: C# replaces invalid sequences with U+FFFD and can see a duplicate key that C++ raw bytes accept | Decide whether the spec trusts the bytes (C++ raw view) or mandates U+FFFD normalization; add a vector/ADR if it must be normative |
 | Q-010 | Should `FORMAT.md` say that the choice to compress (`Auto`) is an encoder policy that may differ across implementations? | `spec-vectors` | Byte-level divergence near the 10 % boundary; the decompressed document is identical | Add one sentence to §9.2 if considered normative; no code change |
+| Q-012 | How much of the .NET `DateTime` convenience surface should the C++ DOM offer (`fromDateTime`/`asDateTime`, range check)? | coordinator + `cpp-porter` | Public API completeness (AGENTS.md §1) vs C++ having no `DateTime`; the logical value is the spec §8 `Int64` timestamp | Decide in `PORT-012b`: a `std::chrono` adapter plus the .NET year 1..9999 range check, or record an explicit not-ported decision |
 
 
 ## Resolved
@@ -25,6 +25,7 @@ section with a link to the ADR or the commit/handoff that answered them.
 | Q-001 | Should the C++ API use exceptions, `std::expected`, or a hybrid? | `std::expected` at the boundary; sticky `Error` inside; programmer misuse is a debug assert plus a documented precondition, never a data error | [ADR 0005](../decisions/0005-cpp-error-model.md) |
 | Q-002 | Compiled library, header-only, or a compiled core with inline helpers? | Compiled library `binjson2`; `Bytes` in, caller buffer or `ByteVector` out; `Byte = std::uint8_t` (landed as `PORT-000`) | [ADR 0006](../decisions/0006-cpp-api-and-ownership.md) |
 | Q-004 | Which Deflate implementation/backend? | Vendored miniz 2.2.0; raw Deflate; compressed bytes are non-canonical; `Auto` is an encoder policy | [ADR 0007](../decisions/0007-deflate-backend.md) |
+| Q-003 | Which storage representation should DOM nodes use? | Tagged 32-byte `Value` with shared mutable `Array`/`Object` and immutable payloads; C# aliasing/freeze/equality semantics preserved | [ADR 0008](../decisions/0008-dom-storage.md) |
 | Q-011 | C# `BJContainer.Inflate` accepted a raw Deflate stream with no final block | Confirmed and fixed: `BJDeflateValidator` scans for `BFINAL=1`; `deflate_no_final_block` vector added; C# and C++ both reject it | `spec/vectors/invalid.json`, `BJDeflateValidator.cs`, `DeflateValidationTests.cs` |
 
 ## How to ask

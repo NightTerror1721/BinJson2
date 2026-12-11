@@ -1,6 +1,7 @@
 #include <binjson2/io/reader.hpp>
 #include <binjson2/types/registry.hpp>
 
+#include <internal/tags.hpp>
 #include <internal/text_hash.hpp>
 #include <internal/utf8.hpp>
 #include <internal/varint.hpp>
@@ -15,38 +16,6 @@ namespace binjson2 {
 
 namespace {
 
-// Tag bytes (spec/FORMAT.md, section 3).
-constexpr Byte TagNull = 0x00;
-constexpr Byte TagFalse = 0x01;
-constexpr Byte TagTrue = 0x02;
-constexpr Byte TagInt = 0x03;
-constexpr Byte TagUIntBig = 0x04;
-constexpr Byte TagFloat32 = 0x05;
-constexpr Byte TagFloat64 = 0x06;
-constexpr Byte TagFloat32Integral = 0x07;
-constexpr Byte TagString = 0x08;
-constexpr Byte TagStringRef = 0x09;
-constexpr Byte TagStringDef = 0x0A;
-constexpr Byte TagBinary = 0x0B;
-constexpr Byte TagArray = 0x0C;
-constexpr Byte TagObject = 0x0D;
-constexpr Byte TagTypedArray = 0x0E;
-constexpr Byte TagBlock = 0x0F;
-constexpr Byte TagStruct = 0x10;
-constexpr Byte TagExtension = 0x11;
-constexpr Byte TagGuid = 0x12;
-constexpr Byte TagTimestamp = 0x13;
-
-constexpr Byte TagFixIntFirst = 0x40;
-constexpr Byte TagFixIntLast = 0x7F;
-constexpr Byte TagFixStrFirst = 0x80;
-constexpr Byte TagFixStrLast = 0x9F;
-constexpr Byte TagFixArrayFirst = 0xA0;
-constexpr Byte TagFixArrayLast = 0xAF;
-constexpr Byte TagFixObjectFirst = 0xB0;
-constexpr Byte TagFixObjectLast = 0xBF;
-constexpr Byte TagFixNegFirst = 0xE0;
-
 // Wire values of the typed-array element byte (spec/FORMAT.md, section 6).
 constexpr Byte ElementTypeBool = 0x01;
 constexpr Byte ElementTypeInt = 0x02;
@@ -56,18 +25,6 @@ constexpr Byte ElementTypeString = 0x05;
 constexpr Byte ElementTypeGuid = 0x06;
 
 constexpr Size GuidBytes = 16;
-
-// 14..3F and C0..DF are reserved (spec/FORMAT.md, section 3).
-[[nodiscard]] constexpr bool isReservedTag(Byte tag) noexcept
-{
-    return (tag >= 0x14 && tag <= 0x3F) || (tag >= 0xC0 && tag <= 0xDF);
-}
-
-[[nodiscard]] constexpr bool isStringTag(Byte tag) noexcept
-{
-    return (tag >= TagFixStrFirst && tag <= TagFixStrLast) || tag == TagString ||
-           tag == TagStringRef || tag == TagStringDef;
-}
 
 // C# BJToken spelling of the value at a tag, for TypeMismatch details only.
 [[nodiscard]] constexpr StringView tokenName(Byte tag) noexcept

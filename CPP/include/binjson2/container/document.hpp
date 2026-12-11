@@ -13,6 +13,7 @@
 
 #include <binjson2/container/header.hpp>
 #include <binjson2/core/types.hpp>
+#include <binjson2/dom/value.hpp>
 #include <binjson2/io/read_limits.hpp>
 #include <binjson2/io/reader.hpp>
 
@@ -83,6 +84,11 @@ public:
     // A reader over section `name`, with absolute body offsets. Precondition: the section
     // exists (asserted). The Document must outlive the reader.
     [[nodiscard]] Reader sectionReader(StringView name) const;
+
+    // The root value as an owning DOM tree. Precondition: the file has no sections (asserted).
+    [[nodiscard]] Result<Value> readRoot() const;
+    // Section `name` as an owning DOM tree. Precondition: the section exists (asserted).
+    [[nodiscard]] Result<Value> readSection(StringView name) const;
 
 private:
     [[nodiscard]] const SectionInfo* find(StringView name) const noexcept;

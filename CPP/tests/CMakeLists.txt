@@ -170,3 +170,13 @@ target_include_directories(binjson2_registry_tests PRIVATE
 )
 target_link_libraries(binjson2_registry_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.registry COMMAND binjson2_registry_tests)
+
+add_executable(binjson2_dom_tests
+    test_dom.cpp
+)
+target_include_directories(binjson2_dom_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_dom_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.dom COMMAND binjson2_dom_tests)

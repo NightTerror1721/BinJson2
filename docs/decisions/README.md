@@ -37,3 +37,4 @@ Do not use an ADR for a routine task or a temporary workaround. Use `memory/back
 | [0005](0005-cpp-error-model.md) | C++ error model: `std::expected` at the boundary, sticky error inside | Accepted |
 | [0006](0006-cpp-api-and-ownership.md) | C++ public API shape and ownership | Accepted |
 | [0007](0007-deflate-backend.md) | Deflate backend: vendored miniz 2.2.0 | Accepted |
+| [0008](0008-dom-storage.md) | DOM storage: tagged `Value`, shared mutable arrays/objects, immutable payloads | Accepted |

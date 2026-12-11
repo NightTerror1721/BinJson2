@@ -13,12 +13,14 @@ the canonical writer and streaming reader (`io/writer.hpp`, `io/reader.hpp`, `io
 and `src/io/`), the container layer (`container/header.hpp`, `document.hpp`, `container.hpp`
 and `src/container/`), the raw-Deflate backend (`src/internal/deflate.*`, vendored miniz 2.2.0,
 ADR 0007), the registered-type core (`types/field_type.hpp`, `struct_layout.*`, `registry.*`),
-a `version.hpp`/`version.cpp` and the test-only conformance harness (`tests/support/`,
-including the typed-notation case model). CTest reports 17/17 on GCC 15.2 and MSVC, in Debug
+the owning DOM (`dom/`, `src/dom/`, ADR 0008), a `version.hpp`/`version.cpp` and the test-only
+conformance harness (`tests/support/`, including the typed-notation case model). CTest reports
+18/18 on GCC 15.2 and MSVC, in Debug
 and Release. The value codec matches all 55 `values.json` cases, the container layer decodes
 6/6, encodes the 4 canonical files byte-exactly and matches the 23 container-root invalid
-cases, and the registry covers the 2 struct-size invalid cases. The next layers are DOM/text
-JSON, converters and files.
+cases, the registry covers the 2 struct-size invalid cases, and the DOM round-trips all 55
+values and the 4 container roots + 4 sections. The next layers are text JSON, converters and
+files.
 
 ## Architecture principle
 
@@ -216,8 +218,8 @@ landed).
 
 * Number payload: `Number(NumberKind, UInt64 bits)` for −2^63 … 2^64−1 (ADR 0006).
 * Strings and binary: non-owning views while reading, owned storage in the DOM (ADR 0006).
-* DOM nodes: owning `std::variant`, tagged union, or a small handle/index arena; still open
-  (`Q-003`) and decided in the DOM module ADR.
+* DOM nodes: a 32-byte tagged `Value` with shared mutable array/object payloads and immutable
+  string/binary/guid/typed-array/struct/block/extension payloads (ADR 0008).
 * String interning and key tables: ordered flat vectors plus a private slot index; never a
   hash map's iteration order (ADR 0006).
 

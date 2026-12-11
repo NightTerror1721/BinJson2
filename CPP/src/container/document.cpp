@@ -1,5 +1,7 @@
 #include <binjson2/container/document.hpp>
 
+#include <binjson2/dom/dom_reader.hpp>
+
 #include <internal/section_name.hpp>
 #include <internal/varint.hpp>
 
@@ -81,6 +83,36 @@ Reader Document::sectionReader(StringView name) const
     BINJSON2_ASSERT(info != nullptr);
     return Reader{body().subspan(info->offset, info->length), _limits,
                   static_cast<Int64>(info->offset), _types};
+}
+
+Result<Value> Document::readRoot() const
+{
+    Reader valueReader = reader();
+    auto value = readValue(valueReader);
+    if (!value)
+    {
+        return std::unexpected(value.error());
+    }
+    if (const Status status = valueReader.finish(); !status)
+    {
+        return std::unexpected(status.error());
+    }
+    return std::move(*value);
+}
+
+Result<Value> Document::readSection(StringView name) const
+{
+    Reader valueReader = sectionReader(name);
+    auto value = readValue(valueReader);
+    if (!value)
+    {
+        return std::unexpected(value.error());
+    }
+    if (const Status status = valueReader.finish(); !status)
+    {
+        return std::unexpected(status.error());
+    }
+    return std::move(*value);
 }
 
 namespace detail {

@@ -224,7 +224,7 @@ void requireOk(binjson2::Result<T> result)
     return TypedValue::structValue(type.id, std::move(names), std::move(values));
 }
 
-[[nodiscard]] std::string elementTypeName(ElementType elementType)
+[[nodiscard]] std::string elementTypeText(ElementType elementType)
 {
     switch (elementType)
     {
@@ -373,7 +373,7 @@ void requireOk(binjson2::Result<T> result)
 [[nodiscard]] TypedValue readTypedArrayValue(Reader& reader)
 {
     const auto view = require(reader.readTypedArray());
-    return TypedValue::typedArray(elementTypeName(view.elementType),
+    return TypedValue::typedArray(elementTypeText(view.elementType),
                                   unpackTypedData(view));
 }
 

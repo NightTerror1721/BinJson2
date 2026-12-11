@@ -48,6 +48,17 @@ add_library(binjson2
     src/container/document.cpp
     src/container/header.cpp
     src/core/errors.cpp
+    src/dom/array.cpp
+    src/dom/block.cpp
+    src/dom/dom_reader.cpp
+    src/dom/dom_writer.cpp
+    src/dom/extension.cpp
+    src/dom/guid.cpp
+    src/dom/object.cpp
+    src/dom/struct_value.cpp
+    src/dom/tree_ops.cpp
+    src/dom/typed_array.cpp
+    src/dom/value.cpp
     src/internal/deflate.cpp
     src/io/read_limits.cpp
     src/io/reader.cpp

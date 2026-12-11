@@ -23,6 +23,13 @@ The current tree is a buildable slice of the port:
   (the ordered, packed layout, its validation and the type-erased field get/set of tools) and
   `registry.hpp` (`RegisteredType`, `RegisteredKind`, the sealed `TypeRegistry`, the raw
   record-size predicate). Converters and the typed wrappers are `PORT-012b`.
+* `include/binjson2/dom/` — the owning DOM (spec §3–8, 10–11, `PORT-008`, ADR 0008):
+  `value.hpp` (the tagged, value-semantics `Value`, its factories and typed accessors),
+  `array.hpp`/`object.hpp` (ordered mutable containers that a `Value` shares, with `freeze`),
+  `typed_array.hpp`, `struct_value.hpp`, `block.hpp`, `extension.hpp` and `guid.hpp` (the
+  immutable payloads), plus `dom_reader.hpp` (`readValue`, `decodeValue`) and `dom_writer.hpp`
+  (`writeValue`, `encodeValue`). `Document::readRoot`/`readSection` compose them with the
+  existing container readers. Text JSON is `PORT-009`.
 * `include/binjson2/detail/` — implementation details a public class holds by value.
   `key_set_stack.hpp` is the per-open-object duplicate-key guard used by the writer and the
   reader; `compression_level.hpp` is the Deflate level `EncodeOptions` embeds. They are not
@@ -52,6 +59,10 @@ The current tree is a buildable slice of the port:
   `StructSizeMismatch` check (§3–§8, §10, §11). The typed wrappers are `PORT-012b`.
 * `src/types/` — the layout factory/validation and the type-erased field codec
   (`struct_layout.cpp`), and the registry (`registry.cpp`, §7).
+* `src/dom/` — the DOM: the factories/accessors (`value.cpp`), the containers
+  (`array.cpp`, `object.cpp`), the payloads (`typed_array.cpp`, `struct_value.cpp`,
+  `block.cpp`, `extension.cpp`, `guid.cpp`), the shared depth-limited tree operations
+  (`tree_ops.*`), and the reader/writer bridge (`dom_reader.cpp`, `dom_writer.cpp`).
 * `src/io/read_limits.cpp` — the three `ReadLimits` presets.
 * `src/container/` — the container codec: `header.cpp` (parse/write and the exact header
   errors), `document.cpp` (the section index and the section-value validation through
@@ -62,17 +73,20 @@ The current tree is a buildable slice of the port:
   `spec/vectors` locator (`vectors.*`), the typed-notation value model (`typed_value.*`),
   the typed conformance cases (`conformance_cases.*`), and the typed-model writer and reader
   bridges (`writer_typed.*`, `reader_typed.*`).
-* `tests/` — seventeen CTest targets: `binjson2.version`, `binjson2.types`,
+* `tests/` — eighteen CTest targets: `binjson2.version`, `binjson2.types`,
   `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
   `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
   `binjson2.deflate` (raw-Deflate round trips, known-answer streams, malformed input and the
   decode-only `deflate`/`all_flags` container vectors), `binjson2.typed`, `binjson2.writer`
   (the 55 `values.json` encoder cases), `binjson2.reader` (the 55 `values.json` decode and
-  skip cases plus all 27 value-root `invalid.json` cases, with the vector registry) and
+  skip cases plus all 27 value-root `invalid.json` cases, with the vector registry),
   `binjson2.container` (the six `containers.json` documents, the four canonical encodes, the
   two compressed encodes, all 23 container-root `invalid.json` cases with their offsets, and
-  the registry-aware value checks) and `binjson2.registry` (field types, layout validation and
-  field values, registry rules, the known-size writer/reader checks).
+  the registry-aware value checks), `binjson2.registry` (field types, layout validation and
+  field values, registry rules, the known-size writer/reader checks) and `binjson2.dom`
+  (factories, bits, deep equality/hash/clone/freeze, typed arrays, registered values, all 55
+  `values.json` round trips with and without the registry, all 27 value-root invalid cases,
+  and the `containers.json` roots/sections through `Document::readRoot`/`readSection`).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and
@@ -85,6 +99,8 @@ format. See:
   design, SOLID, Clean Code and the common types header.
 * [`../docs/decisions/0007-deflate-backend.md`](../docs/decisions/0007-deflate-backend.md) —
   the Deflate backend and the miniz dependency policy.
+* [`../docs/decisions/0008-dom-storage.md`](../docs/decisions/0008-dom-storage.md) — the DOM
+  storage and ownership model.
 * [`../docs/porting/parity-matrix.md`](../docs/porting/parity-matrix.md) — what is ported.
 * [`../AGENTS.md`](../AGENTS.md) — ownership and workflow.
 

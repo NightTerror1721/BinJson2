@@ -23,8 +23,9 @@ and text JSON, then typed converters and file I/O.
 | C++ value codec | Done | Writer 55/55; reader 55/55; limits presets exact |
 | C++ Deflate/container | Done | ADR 0007; `binjson2.deflate`; container 6/6 decode, 4/4 canonical encode, 23/23 invalid |
 | C++ registry core | Done | `types/field_type.hpp`, `struct_layout.*`, `registry.*`; `binjson2.registry`; reader 27/27 |
+| C++ DOM | Done | ADR 0008; `dom/`; `binjson2.dom` 15 tests; 55/55 values, 27/27 invalid, 4+4 container roots/sections |
 | C++ conformance harness | Green | All 50 invalid vectors; values and containers; 2 registry cases now covered |
-| C++ port | Value/container/registry core complete | No DOM/text JSON/converters/files yet; CTest 17/17 Debug+Release on GCC 15.2 and MSVC |
+| C++ port | Value/container/registry/DOM core complete | No text JSON/converters/files yet; CTest 18/18 Debug+Release on GCC 15.2 and MSVC |
 | C++ architecture principle | Done | ADR 0004: behavioural parity, independent design, performance-first |
 | C++ coding standard | Done | `docs/architecture/cpp-style.md`; common types in `CPP/include/binjson2/core/types.hpp` |
 | Build artifacts | Redirected | `CSharp/Directory.Build.props` -> repository `artifacts/` |
@@ -47,7 +48,11 @@ Their compressed bytes depend on the compressor; the decompressed document is st
 * `PORT-012` core: `FieldType`, `StructLayout` with little-endian field access, `FieldValue`,
   sealed `TypeRegistry`, registry-aware writer/reader/container size checks; reader 27/27,
   `binjson2.registry` 7 tests.
-* CTest baseline is 17/17 in Debug and Release, warning-clean on GCC 15.2 and MSVC (miniz
+* `PORT-008`: ADR 0008 accepted; tagged 32-byte DOM `Value`, shared mutable `Array`/`Object`,
+  immutable payloads, typed arrays, struct/block/extension wrappers, `DomReader`/`DomWriter`,
+  `Document::readRoot`/`readSection`; `binjson2.dom` 15 tests; 55/55 values and 27/27 invalid
+  value roots; 1000-tree differential with aliasing/freeze/equality/clone.
+* CTest baseline is 18/18 in Debug and Release, warning-clean on GCC 15.2 and MSVC (miniz
   is third-party with its own flags, ADR 0007).
 * Review caught and fixed: a Release-only unused variable; a vacuous UTF-8 vector test; a
   nested duplicate-key hole; OOB reads on short keys/FourCCs; and the C# Deflate final-block
@@ -55,21 +60,19 @@ Their compressed bytes depend on the compressor; the decompressed document is st
 
 ## Current focus
 
-1. `PORT-008` DOM (ADR for the node storage).
-2. `PORT-009` text JSON.
-3. `PORT-012b` typed converters and DOM/JSON wrappers.
-4. `PORT-011` files and fallback (`Q-005`).
+1. `PORT-009` text JSON.
+2. `PORT-012b` typed converters and DOM/JSON wrappers.
+3. `PORT-011` files and fallback (`Q-005`).
 
 ## Next actions
 
 | Order | Task | Owner | Why now |
 |-------|------|-------|---------|
-| 1 | `PORT-008` DOM | `cpp-porter` | Public tree layer; needed by text JSON and converters |
-| 2 | `PORT-009` text JSON | `cpp-porter` | Spec section 13 mapping |
-| 3 | `PORT-012b` typed converters/JSON wrappers | `cpp-porter` | Completes registered types |
-| 4 | `PORT-011` files and fallback | `cpp-porter` | `BJFile` parity; needs `DOC-004` |
-| 5 | `PORT-013`/`PORT-014` diagnostics and legacy | `cpp-porter` | Self-test/dump and v1 migration |
-| 6 | `PERF-001` benchmark corpus and budget | coordinator + `qa-parity` | Makes the performance goal measurable |
+| 1 | `PORT-009` text JSON | `cpp-porter` | Spec section 13 over the DOM; public round-trip |
+| 2 | `PORT-012b` typed converters/JSON wrappers | `cpp-porter` | Completes registered types |
+| 3 | `PORT-011` files and fallback | `cpp-porter` | `BJFile` parity; needs `DOC-004` |
+| 4 | `PORT-013`/`PORT-014` diagnostics and legacy | `cpp-porter` | Self-test/dump and v1 migration |
+| 5 | `PERF-001` benchmark corpus and budget | coordinator + `qa-parity` | Makes the performance goal measurable |
 
 ## Blockers / decisions needed
 
@@ -81,3 +84,4 @@ Their compressed bytes depend on the compressor; the decompressed document is st
   `libubsan`/`libasan`; sanitizer runs need MSVC or Clang.
 * Benchmark corpus and performance budget (`Q-008`).
 * Validation-disabled invalid UTF-8 semantics (`Q-009`); `Auto` policy sentence (`Q-010`).
+* .NET `DateTime` convenience surface (`Q-012`): decide in `PORT-012b`.

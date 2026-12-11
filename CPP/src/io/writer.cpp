@@ -1,6 +1,7 @@
 #include <binjson2/io/writer.hpp>
 #include <binjson2/types/registry.hpp>
 
+#include <internal/tags.hpp>
 #include <internal/text_hash.hpp>
 #include <internal/utf8.hpp>
 #include <internal/varint.hpp>
@@ -14,34 +15,6 @@
 namespace binjson2 {
 
 namespace {
-
-// Tag bytes (spec/FORMAT.md, section 3). Only the tags the canonical writer emits are named.
-constexpr Byte TagNull = 0x00;
-constexpr Byte TagFalse = 0x01;
-constexpr Byte TagTrue = 0x02;
-constexpr Byte TagInt = 0x03;
-constexpr Byte TagUIntBig = 0x04;
-constexpr Byte TagFloat32 = 0x05;
-constexpr Byte TagFloat64 = 0x06;
-constexpr Byte TagFloat32Integral = 0x07;
-constexpr Byte TagString = 0x08;
-constexpr Byte TagStringRef = 0x09;
-constexpr Byte TagStringDef = 0x0A;
-constexpr Byte TagBinary = 0x0B;
-constexpr Byte TagArray = 0x0C;
-constexpr Byte TagObject = 0x0D;
-constexpr Byte TagTypedArray = 0x0E;
-constexpr Byte TagBlock = 0x0F;
-constexpr Byte TagStruct = 0x10;
-constexpr Byte TagExtension = 0x11;
-constexpr Byte TagGuid = 0x12;
-constexpr Byte TagTimestamp = 0x13;
-
-// FixInt 40..7F, FixStr 80..9F, FixArray A0..AF, FixObject B0..BF, FixNeg E0..FF.
-constexpr Byte TagFixIntFirst = 0x40;
-constexpr Byte TagFixStrFirst = 0x80;
-constexpr Byte TagFixArrayFirst = 0xA0;
-constexpr Byte TagFixObjectFirst = 0xB0;
 
 constexpr Int64 MaxFixInt = 63;
 constexpr Int64 MinFixNeg = -32;
