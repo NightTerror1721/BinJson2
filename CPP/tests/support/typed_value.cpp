@@ -1068,6 +1068,273 @@ void appendTypedValue(std::string& out, const TypedValue& value)
     }
 }
 
+// ---------------------------------------------------------------------------- records
+
+[[nodiscard]] std::int64_t signedValue(const TypedValue& value, std::string_view role)
+{
+    const std::uint64_t magnitude = value.integerMagnitude();
+    if (!value.integerIsNegative())
+    {
+        if (magnitude > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
+        {
+            throw std::runtime_error{std::string{role} + ": " + std::to_string(magnitude) +
+                                     " does not fit in a signed 64-bit value"};
+        }
+        return static_cast<std::int64_t>(magnitude);
+    }
+    if (magnitude > Int64Magnitude)
+    {
+        throw std::runtime_error{std::string{role} + ": -" + std::to_string(magnitude) +
+                                 " does not fit in a signed 64-bit value"};
+    }
+    if (magnitude == Int64Magnitude)
+    {
+        return std::numeric_limits<std::int64_t>::min();
+    }
+    return -static_cast<std::int64_t>(magnitude);
+}
+
+void appendLittleEndian(std::vector<std::uint8_t>& out, std::uint64_t bits,
+                        std::size_t byteCount)
+{
+    for (std::size_t index = 0; index < byteCount; ++index)
+    {
+        out.push_back(static_cast<std::uint8_t>((bits >> (8 * index)) & 0xFF));
+    }
+}
+
+[[nodiscard]] bool isSignedIntegerField(std::string_view type)
+{
+    return type == "int8" || type == "int16" || type == "int32" || type == "int64";
+}
+
+[[nodiscard]] bool isUnsignedIntegerField(std::string_view type)
+{
+    return type == "uint8" || type == "uint16" || type == "uint32" || type == "uint64";
+}
+
+// Little-endian, no padding (spec/FORMAT.md, section 7.1).
+void packField(std::vector<std::uint8_t>& out, const TypedValue& value, const VectorField& field)
+{
+    const std::string role = "field \"" + field.name + "\"";
+    const std::size_t size = fieldSize(field.type);
+
+    if (field.type == "bool8")
+    {
+        if (value.kind() != TypedValue::Kind::Bool)
+        {
+            throw std::runtime_error{role + " is not a bool value"};
+        }
+        out.push_back(value.boolValue() ? static_cast<std::uint8_t>(1)
+                                        : static_cast<std::uint8_t>(0));
+        return;
+    }
+
+    if (isSignedIntegerField(field.type))
+    {
+        if (value.kind() != TypedValue::Kind::Int)
+        {
+            throw std::runtime_error{role + " is not an integer value"};
+        }
+        appendLittleEndian(out, static_cast<std::uint64_t>(signedValue(value, role)), size);
+        return;
+    }
+
+    if (isUnsignedIntegerField(field.type))
+    {
+        if (value.kind() != TypedValue::Kind::Int || value.integerIsNegative())
+        {
+            throw std::runtime_error{role + " is not an unsigned integer value"};
+        }
+        appendLittleEndian(out, value.integerMagnitude(), size);
+        return;
+    }
+
+    if (field.type == "float32")
+    {
+        if (value.kind() != TypedValue::Kind::Float32)
+        {
+            throw std::runtime_error{role + " is not a float32 value"};
+        }
+        appendLittleEndian(out, value.float32Bits(), size);
+        return;
+    }
+
+    if (field.type == "float64")
+    {
+        if (value.kind() != TypedValue::Kind::Float64)
+        {
+            throw std::runtime_error{role + " is not a float64 value"};
+        }
+        appendLittleEndian(out, value.float64Bits(), size);
+        return;
+    }
+
+    throw std::runtime_error{role + " has an unknown type \"" + field.type + "\""};
+}
+
+// ---------------------------------------------------------------------------- canonical text
+
+void appendCanonicalElement(std::string& out, std::string_view elementType, const TypedValue& value)
+{
+    if (elementType == "bool")
+    {
+        out += value.boolValue() ? "true" : "false";
+        return;
+    }
+    if (elementType == "int")
+    {
+        out += "i:";
+        appendInteger(out, value.integerIsNegative(), value.integerMagnitude());
+        return;
+    }
+    if (elementType == "float32")
+    {
+        out += "f:";
+        appendFloat32Hex(out, value.float32Bits());
+        return;
+    }
+    if (elementType == "float64")
+    {
+        out += "d:";
+        appendFloat64Hex(out, value.float64Bits());
+        return;
+    }
+    if (elementType == "string")
+    {
+        out += "s:";
+        appendHexBytes(out, std::vector<std::uint8_t>(value.text().begin(), value.text().end()));
+        return;
+    }
+    if (elementType == "guid")
+    {
+        out += "g:";
+        appendGuidText(out, value.bytes());
+        return;
+    }
+    throw std::logic_error{"unknown typed-array element type \"" + std::string{elementType} + "\""};
+}
+
+void appendCanonical(std::string& out, const TypedValue& value, const VectorSet& set)
+{
+    switch (value.kind())
+    {
+        case TypedValue::Kind::Null:
+            out += "null";
+            return;
+        case TypedValue::Kind::Bool:
+            out += value.boolValue() ? "true" : "false";
+            return;
+        case TypedValue::Kind::Int:
+            out += "i:";
+            appendInteger(out, value.integerIsNegative(), value.integerMagnitude());
+            return;
+        case TypedValue::Kind::Float32:
+            out += "f:";
+            appendFloat32Hex(out, value.float32Bits());
+            return;
+        case TypedValue::Kind::Float64:
+            out += "d:";
+            appendFloat64Hex(out, value.float64Bits());
+            return;
+        case TypedValue::Kind::String:
+            out += "s:";
+            appendHexBytes(out, std::vector<std::uint8_t>(value.text().begin(), value.text().end()));
+            return;
+        case TypedValue::Kind::Binary:
+            out += "b:";
+            appendHexBytes(out, value.bytes());
+            return;
+        case TypedValue::Kind::Guid:
+            out += "g:";
+            appendGuidText(out, value.bytes());
+            return;
+        case TypedValue::Kind::Timestamp:
+            out += "t:";
+            appendInteger(out, value.integerIsNegative(), value.integerMagnitude());
+            return;
+        case TypedValue::Kind::Array:
+        {
+            out.push_back('[');
+            for (std::size_t index = 0; index < value.elements().size(); ++index)
+            {
+                if (index != 0)
+                {
+                    out.push_back(',');
+                }
+                appendCanonical(out, value.elements()[index], set);
+            }
+            out.push_back(']');
+            return;
+        }
+        case TypedValue::Kind::Object:
+        {
+            out.push_back('{');
+            for (std::size_t index = 0; index < value.memberNames().size(); ++index)
+            {
+                if (index != 0)
+                {
+                    out.push_back(',');
+                }
+                const std::string& key = value.memberNames()[index];
+                appendHexBytes(out, std::vector<std::uint8_t>(key.begin(), key.end()));
+                out.push_back('=');
+                appendCanonical(out, value.elements()[index], set);
+            }
+            out.push_back('}');
+            return;
+        }
+        case TypedValue::Kind::TypedArray:
+        {
+            out += "ta:";
+            out += value.text();
+            out.push_back('[');
+            for (std::size_t index = 0; index < value.elements().size(); ++index)
+            {
+                if (index != 0)
+                {
+                    out.push_back(',');
+                }
+                appendCanonicalElement(out, value.text(), value.elements()[index]);
+            }
+            out.push_back(']');
+            return;
+        }
+        case TypedValue::Kind::Struct:
+        {
+            const VectorType& type = requireVectorType(set, value.typeId(), "struct");
+            const std::vector<std::uint8_t> record = packRecord(value, type);
+            out += "st:";
+            out += std::to_string(value.typeId());
+            out.push_back(':');
+            appendHexBytes(out, record);
+            return;
+        }
+        case TypedValue::Kind::Block:
+        {
+            const VectorType& type = requireVectorType(set, value.typeId(), "block");
+            out += "bl:";
+            out += std::to_string(value.typeId());
+            out.push_back(':');
+            out += std::to_string(recordSize(type));
+            out.push_back(':');
+            out += std::to_string(value.elements().size());
+            out.push_back(':');
+            for (const TypedValue& record : value.elements())
+            {
+                appendHexBytes(out, packRecord(record, type));
+            }
+            return;
+        }
+        case TypedValue::Kind::Extension:
+            out += "ex:";
+            out += std::to_string(value.typeId());
+            out.push_back(':');
+            appendHexBytes(out, value.bytes());
+            return;
+    }
+}
+
 } // namespace
 
 TypedValue TypedValue::null()
@@ -1201,6 +1468,71 @@ std::string formatTypedValue(const TypedValue& value)
     std::string text;
     appendTypedValue(text, value);
     return text;
+}
+
+std::string formatCanonicalText(const TypedValue& value, const VectorSet& set)
+{
+    std::string text;
+    appendCanonical(text, value, set);
+    return text;
+}
+
+std::size_t recordSize(const VectorType& type)
+{
+    std::size_t size = 0;
+    for (const VectorField& field : type.fields)
+    {
+        size += fieldSize(field.type);
+    }
+    return size;
+}
+
+std::int64_t typedInt64(const TypedValue& value, std::string_view role)
+{
+    return signedValue(value, role);
+}
+
+const VectorType& requireVectorType(const VectorSet& set, std::uint32_t typeId,
+                                    std::string_view role)
+{
+    for (const VectorType& type : set.registry)
+    {
+        if (type.id == typeId)
+        {
+            return type;
+        }
+    }
+    throw std::runtime_error{std::string{role} + ": type id " + std::to_string(typeId) +
+                             " is not in the vector registry"};
+}
+
+std::vector<std::uint8_t> packRecord(const TypedValue& record, const VectorType& type)
+{
+    if (record.kind() != TypedValue::Kind::Struct)
+    {
+        throw std::runtime_error{"a record of type \"" + type.name + "\" is not a struct value"};
+    }
+
+    const auto& names = record.memberNames();
+    const auto& values = record.elements();
+    if (names.size() != type.fields.size() || values.size() != type.fields.size())
+    {
+        throw std::runtime_error{"a record of type \"" + type.name +
+                                 "\" does not have the registry fields"};
+    }
+
+    std::vector<std::uint8_t> bytes;
+    bytes.reserve(recordSize(type));
+    for (std::size_t index = 0; index < type.fields.size(); ++index)
+    {
+        if (names[index] != type.fields[index].name)
+        {
+            throw std::runtime_error{"a record of type \"" + type.name +
+                                     "\" is out of registry order"};
+        }
+        packField(bytes, values[index], type.fields[index]);
+    }
+    return bytes;
 }
 
 TypedValue parseTypedValue(const JsonValue& node, const VectorSet& set, std::string_view caseName)

@@ -65,6 +65,13 @@ The current tree is a buildable slice of the port:
   and trailing commas, a non-owning sealed registry) and `json.hpp` (`serializeJson`,
   `parseJson`, `tryParseJson`). Input is UTF-8; output is an owning UTF-8 `String`; errors are
   `Result<Value>` with 1-based line/column and a UTF-16 code-unit offset like the C# parser.
+* `include/binjson2/diagnostics/` — read-only diagnostics (`PORT-013a`, ADR 0014):
+  `canonical.hpp` (`canonicalDump`: the canonical text of one value in the typed notation of
+  `tools/gen_selftest.py`, and `transcode`: a value-by-value copy from a `Reader` to a `Writer`
+  with known or unknown counts) and `dump.hpp` (`annotate`: the commented hex dump with the
+  JSON path and an ERROR line instead of a failure; `measure`: `Stats`, the byte/value
+  breakdown with the C# `BJStats` summary). They add no byte, validation rule, limit or error
+  code: a data error is the reader's own.
 * `include/binjson2/detail/` — implementation details a public class holds by value.
   `key_set_stack.hpp` is the per-open-object duplicate-key guard used by the writer and the
   reader; `compression_level.hpp` is the Deflate level `EncodeOptions` embeds. They are not
@@ -107,6 +114,11 @@ The current tree is a buildable slice of the port:
 * `src/json/` — text JSON: the option validation (`json_options.cpp`), the private text
   helpers (`json_text.hpp`, `json_text.cpp`: UTF-8/UTF-16, .NET-compatible float spelling,
   guid/time text, base64), the writer (`json_writer.cpp`) and the parser (`json_parser.cpp`).
+* `src/diagnostics/` — the diagnostics text layer: `canonical.cpp` (the canonical value text,
+  typed-array element rendering and the reader-to-writer transcode) and `dump.cpp` (the
+  annotated line, the value summary with the 60-unit cut, the path stack and the statistics
+  walk). The shared key/path spelling is `src/internal/json_path.hpp`; the tag/token
+  classification is `src/internal/tags.hpp`.
 * `src/io/read_limits.cpp` — the three `ReadLimits` presets.
 * `src/container/` — the container codec: `header.cpp` (parse/write and the exact header
   errors), `document.cpp` (the section index and the section-value validation through
@@ -126,7 +138,7 @@ The current tree is a buildable slice of the port:
   the typed conformance cases (`conformance_cases.*`), the typed-model writer and reader
   bridges (`writer_typed.*`, `reader_typed.*`), and the in-memory `FileSystem`
   (`memory_file_system.*`) with its numbered steps and injected cuts.
-* `tests/` — twenty-three CTest targets: `binjson2.version`, `binjson2.types`,
+* `tests/` — twenty-four CTest targets: `binjson2.version`, `binjson2.types`,
   `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
   `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
   `binjson2.deflate` (raw-Deflate round trips, known-answer streams, malformed input and the
@@ -158,7 +170,13 @@ The current tree is a buildable slice of the port:
   `binjson2.typed_arrays` (the writer's seven `writeArray` element types against the shared
   `tarr_*` vectors, `writeTypedArray` from the DOM, empty/large arrays, the reader family for
   typed and normal arrays, the single/double conversions, the int32 range and wrong-type
-  errors, and the `Into` position/`None` guarantee; ADR 0013).
+  errors, and the `Into` position/`None` guarantee; ADR 0013), and `binjson2.diagnostics` (the
+  canonical text of all 55 values with and without the vector registry against the typed-
+  notation oracle, the container bodies/sections, the 27 value-root invalid cases with the
+  same code/limit/offset, transcode byte identity with known and unknown counts, interned and
+  typed/registered copies, the exact annotated dump and its cut and ERROR lines, and the exact
+  `Stats` summary — including the share-rounding midpoints — plus the per-category invariant;
+  ADR 0014).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and

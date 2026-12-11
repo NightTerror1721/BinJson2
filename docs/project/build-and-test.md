@@ -19,7 +19,7 @@ dotnet build BinJson2.sln
 dotnet test BinJson2.sln
 ```
 
-Expected current result (2026-12-11): **556 passed, 2 skipped, 0 failed**. The two skipped
+Expected current result (2026-12-11): **557 passed, 2 skipped, 0 failed**. The two skipped
 tests are the decode-only `deflate` and `all_flags` container vectors; their compressed bytes
 depend on the compressor.
 
@@ -79,22 +79,23 @@ Build both configurations. Release compiles out `BINJSON2_ASSERT`, so it can sur
 warning that Debug hides (for example a local variable used only by an assertion); a
 warning-free Debug build is not enough.
 
-Expected current result (2026-12-11): **23/23 passed** on GCC 15.2 (Ninja) and MSVC
+Expected current result (2026-12-11): **24/24 passed** on GCC 15.2 (Ninja) and MSVC
 (Visual Studio 18 2026), in Debug and Release: `binjson2.version`, `binjson2.types`,
 `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`, `binjson2.utf8`,
 `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`, `binjson2.deflate`,
 `binjson2.typed`, `binjson2.writer`, `binjson2.reader`, `binjson2.container`,
 `binjson2.registry`, `binjson2.dom`, `binjson2.text_json`, `binjson2.typed_converters`,
-`binjson2.typed_io`, `binjson2.typed_arrays`, `binjson2.files`. The vector tests load 55 values,
-6 containers and 50 invalid cases; the writer encodes 55/55; the reader decodes 55/55 and
-rejects 27/27 value-root invalid cases; the DOM round-trips all 55 values and the 4 container
-roots + 4 sections; text JSON round-trips 54/55 values (NaN is lossy by §13) and the same
-containers; the typed targets cover the registry/converter seam, typed struct/block/extension
-I/O, tolerant object/array reads, JSON converter forms and the typed-array conveniences; the
-file target covers atomic writes, backups, fallback, header-first loading and the
-memory-interruption matrix; the container test decodes 6/6, encodes 4/4 canonical files
-byte-exactly and matches 23/23 container-root invalid cases (code, limit, offset), including
-the missing-final-block regression.
+`binjson2.typed_io`, `binjson2.typed_arrays`, `binjson2.files`, `binjson2.diagnostics`.
+The vector tests load 55 values, 6 containers and 50 invalid cases; the writer encodes 55/55;
+the reader decodes 55/55 and rejects 27/27 value-root invalid cases; the DOM round-trips all 55
+values and the 4 container roots + 4 sections; text JSON round-trips 54/55 values (NaN is lossy
+by §13) and the same containers; the typed targets cover the registry/converter seam, typed
+struct/block/extension I/O, tolerant object/array reads, JSON converter forms and the typed-array
+conveniences; the file target covers atomic writes, backups, fallback, header-first loading and
+the memory-interruption matrix; the diagnostics target covers canonical text, transcode,
+annotated dump and stats; the container test decodes 6/6, encodes 4/4 canonical files
+byte-exactly and matches 23/23 container-root invalid cases (code, limit, offset), including the
+missing-final-block regression.
 
 The vendored `binjson2_miniz` target is built with its own upstream-default warning flags;
 all first-party targets use the project warning policy (ADR 0007).

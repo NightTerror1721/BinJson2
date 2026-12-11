@@ -14,7 +14,7 @@ and text JSON, then typed converters and file I/O.
 | Area | State | Evidence |
 |------|-------|----------|
 | Repository layout | Done | `spec/`, `tools/`, `CSharp/` solution, `CPP/`, `docs/` |
-| C# library | Green | `dotnet test CSharp/BinJson2.sln`: **556 passed, 2 skipped, 0 failed** |
+| C# library | Green | `dotnet test CSharp/BinJson2.sln`: **557 passed, 2 skipped, 0 failed** |
 | C# Unity assembly | Preserved | `BinJson2.asmdef` unchanged; no Unity `.meta` files are tracked |
 | Shared vectors | Regenerated | `python tools/bj2ref.py`: 55 values, 6 containers, 50 invalid |
 | Embedded C# vectors | Regenerated | `python tools/gen_selftest.py`: 55 values, 27 invalid, 6 containers, 23 invalid containers |
@@ -29,8 +29,9 @@ and text JSON, then typed converters and file I/O.
 | C++ typed I/O | Done | ADR 0012; typed `Writer`/`Reader`, tolerant struct reads, JSON converter forms; `binjson2.typed_io` 10 tests; 29/29 differential |
 | C++ files | Done (v2) | ADR 0011; `files/`; `binjson2.files` 27 tests; atomic writes/backups/fallback/header-first; 42-observation differential; legacy `readAny` is `PORT-014` |
 | C++ typed arrays | Done | ADR 0013; 7 `writeArray` overloads, `writeTypedArray`, typed/normal `read*Array` and `Into`; `binjson2.typed_arrays` 9 tests; 37/37 differential |
+| C++ diagnostics | Done (dump/canonical) | ADR 0014; `diagnostics/`; `binjson2.diagnostics` 17 tests; 1,213-input differential; self-test is `PORT-013b` |
 | C++ conformance harness | Green | All 50 invalid vectors; values and containers; 2 registry cases now covered |
-| C++ port | Value/container/registry/DOM/text JSON/typed/files core complete | Legacy v1 and diagnostics remain; CTest 23/23 Debug+Release on GCC 15.2 and MSVC |
+| C++ port | Value/container/registry/DOM/text JSON/typed/files/diagnostics core complete | Legacy v1 and self-test remain; CTest 24/24 Debug+Release on GCC 15.2 and MSVC |
 | C++ architecture principle | Done | ADR 0004: behavioural parity, independent design, performance-first |
 | C++ coding standard | Done | `docs/architecture/cpp-style.md`; common types in `CPP/include/binjson2/core/types.hpp` |
 | Build artifacts | Redirected | `CSharp/Directory.Build.props` -> repository `artifacts/` |
@@ -78,22 +79,22 @@ Their compressed bytes depend on the compressor; the decompressed document is st
 * `PORT-012d`: ADR 0013 accepted; 7 `writeArray` overloads, `writeTypedArray`, typed/normal
   `read*Array`/`Into`; `binjson2.typed_arrays` 9 tests; 37/37 differential; the duplicate DOM
   packer is gone.
-* CTest baseline is 23/23 in Debug and Release, warning-clean on GCC 15.2 and MSVC (miniz
+* CTest baseline is 24/24 in Debug and Release, warning-clean on GCC 15.2 and MSVC (miniz
   is third-party with its own flags, ADR 0007).
 * Review caught and fixed: a Release-only unused variable; a vacuous UTF-8 vector test; a
-  nested duplicate-key hole; OOB reads on short keys/FourCCs; and the C# Deflate final-block
-  bug.
+  nested duplicate-key hole; OOB reads on short keys/FourCCs; the C# Deflate final-block
+  bug; and the C# `BJDump.Measure` truncated-object guard (`BUG-001`).
 
 ## Current focus
 
-1. `PORT-013` diagnostics (dump, canonical, self-test).
+1. `PORT-013b` self-test with embedded generated vectors.
 2. `PORT-014` legacy v1.
 
 ## Next actions
 
 | Order | Task | Owner | Why now |
 |-------|------|-------|---------|
-| 1 | `PORT-013` diagnostics/dump/canonical/self-test | `cpp-porter` | Tools and debugging parity |
+| 1 | `PORT-013b` self-test | `cpp-porter` + `spec-vectors` | Embedded vectors and `SelfTestTests` |
 | 2 | `PORT-014` legacy v1 | `cpp-porter` | Completes `readAny` |
 | 3 | `PERF-001` benchmark corpus and budget | coordinator + `qa-parity` | Makes the performance goal measurable |
 

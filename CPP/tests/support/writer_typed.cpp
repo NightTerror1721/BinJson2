@@ -17,51 +17,9 @@ namespace {
 
 using binjson2::Bytes;
 using binjson2::ElementType;
-using binjson2::Int64;
 using binjson2::MutableBytes;
 using binjson2::UInt32;
-using binjson2::UInt64;
 using binjson2::Writer;
-
-constexpr std::uint64_t Int64Magnitude = std::uint64_t{1} << 63;
-
-[[nodiscard]] const VectorType& requireType(const VectorSet& set, std::uint32_t typeId,
-                                            std::string_view role)
-{
-    for (const VectorType& type : set.registry)
-    {
-        if (type.id == typeId)
-        {
-            return type;
-        }
-    }
-    throw std::runtime_error{std::string{role} + ": type id " + std::to_string(typeId) +
-                             " is not in the vector registry"};
-}
-
-[[nodiscard]] Int64 asSigned(const TypedValue& value, std::string_view role)
-{
-    const std::uint64_t magnitude = value.integerMagnitude();
-    if (!value.integerIsNegative())
-    {
-        if (magnitude > static_cast<std::uint64_t>(std::numeric_limits<Int64>::max()))
-        {
-            throw std::runtime_error{std::string{role} + ": " + std::to_string(magnitude) +
-                                     " does not fit in a signed 64-bit value"};
-        }
-        return static_cast<Int64>(magnitude);
-    }
-    if (magnitude > Int64Magnitude)
-    {
-        throw std::runtime_error{std::string{role} + ": -" + std::to_string(magnitude) +
-                                 " does not fit in a signed 64-bit value"};
-    }
-    if (magnitude == Int64Magnitude)
-    {
-        return std::numeric_limits<Int64>::min();
-    }
-    return -static_cast<Int64>(magnitude);
-}
 
 void appendVarint(std::vector<std::uint8_t>& out, std::uint64_t value)
 {
@@ -77,111 +35,6 @@ void appendLittleEndian(std::vector<std::uint8_t>& out, std::uint64_t bits,
     for (std::size_t index = 0; index < byteCount; ++index)
     {
         out.push_back(static_cast<std::uint8_t>((bits >> (8 * index)) & 0xFF));
-    }
-}
-
-[[nodiscard]] bool isSignedIntegerField(std::string_view type)
-{
-    return type == "int8" || type == "int16" || type == "int32" || type == "int64";
-}
-
-[[nodiscard]] bool isUnsignedIntegerField(std::string_view type)
-{
-    return type == "uint8" || type == "uint16" || type == "uint32" || type == "uint64";
-}
-
-// Little-endian, no padding (spec/FORMAT.md, section 7.1).
-void packField(std::vector<std::uint8_t>& out, const TypedValue& value, const VectorField& field)
-{
-    const std::string role = "field \"" + field.name + "\"";
-    const std::size_t size = fieldSize(field.type);
-
-    if (field.type == "bool8")
-    {
-        if (value.kind() != TypedValue::Kind::Bool)
-        {
-            throw std::runtime_error{role + " is not a bool value"};
-        }
-        out.push_back(value.boolValue() ? static_cast<std::uint8_t>(1)
-                                        : static_cast<std::uint8_t>(0));
-        return;
-    }
-
-    if (isSignedIntegerField(field.type))
-    {
-        if (value.kind() != TypedValue::Kind::Int)
-        {
-            throw std::runtime_error{role + " is not an integer value"};
-        }
-        appendLittleEndian(out, static_cast<std::uint64_t>(asSigned(value, role)), size);
-        return;
-    }
-
-    if (isUnsignedIntegerField(field.type))
-    {
-        if (value.kind() != TypedValue::Kind::Int || value.integerIsNegative())
-        {
-            throw std::runtime_error{role + " is not an unsigned integer value"};
-        }
-        appendLittleEndian(out, value.integerMagnitude(), size);
-        return;
-    }
-
-    if (field.type == "float32")
-    {
-        if (value.kind() != TypedValue::Kind::Float32)
-        {
-            throw std::runtime_error{role + " is not a float32 value"};
-        }
-        appendLittleEndian(out, value.float32Bits(), size);
-        return;
-    }
-
-    if (field.type == "float64")
-    {
-        if (value.kind() != TypedValue::Kind::Float64)
-        {
-            throw std::runtime_error{role + " is not a float64 value"};
-        }
-        appendLittleEndian(out, value.float64Bits(), size);
-        return;
-    }
-
-    throw std::runtime_error{role + " has an unknown type \"" + field.type + "\""};
-}
-
-[[nodiscard]] std::size_t recordSize(const VectorType& type)
-{
-    std::size_t size = 0;
-    for (const VectorField& field : type.fields)
-    {
-        size += fieldSize(field.type);
-    }
-    return size;
-}
-
-void packRecord(std::vector<std::uint8_t>& out, const TypedValue& record, const VectorType& type)
-{
-    if (record.kind() != TypedValue::Kind::Struct)
-    {
-        throw std::runtime_error{"a record of type \"" + type.name + "\" is not a struct value"};
-    }
-
-    const auto& names = record.memberNames();
-    const auto& values = record.elements();
-    if (names.size() != type.fields.size() || values.size() != type.fields.size())
-    {
-        throw std::runtime_error{"a record of type \"" + type.name +
-                                 "\" does not have the registry fields"};
-    }
-
-    for (std::size_t index = 0; index < type.fields.size(); ++index)
-    {
-        if (names[index] != type.fields[index].name)
-        {
-            throw std::runtime_error{"a record of type \"" + type.name + "\" is out of registry order"};
-        }
-        packField(out, values[index], type.fields[index]);
     }
 }
 
@@ -251,7 +104,7 @@ void packRecord(std::vector<std::uint8_t>& out, const TypedValue& record, const 
                     throw std::runtime_error{"an int typed-array element is not an integer value"};
                 }
                 appendVarint(data,
-                             binjson2::detail::zigzag(asSigned(element, "int typed-array element")));
+                             binjson2::detail::zigzag(typedInt64(element, "int typed-array element")));
             }
             return data;
         }
@@ -318,17 +171,15 @@ void packRecord(std::vector<std::uint8_t>& out, const TypedValue& record, const 
 
 void writeStruct(Writer& writer, const TypedValue& value, const VectorSet& set)
 {
-    const VectorType& type = requireType(set, value.typeId(), "struct");
-    std::vector<std::uint8_t> record;
-    record.reserve(recordSize(type));
-    packRecord(record, value, type);
+    const VectorType& type = requireVectorType(set, value.typeId(), "struct");
+    const std::vector<std::uint8_t> record = packRecord(value, type);
     writer.writeStructRaw(static_cast<UInt32>(value.typeId()),
                           Bytes{record.data(), record.size()});
 }
 
 void writeBlock(Writer& writer, const TypedValue& value, const VectorSet& set)
 {
-    const VectorType& type = requireType(set, value.typeId(), "block");
+    const VectorType& type = requireVectorType(set, value.typeId(), "block");
     const std::size_t size = recordSize(type);
     const auto& records = value.elements();
 
@@ -336,7 +187,8 @@ void writeBlock(Writer& writer, const TypedValue& value, const VectorSet& set)
     data.reserve(size * records.size());
     for (const TypedValue& record : records)
     {
-        packRecord(data, record, type);
+        const std::vector<std::uint8_t> bytes = packRecord(record, type);
+        data.insert(data.end(), bytes.begin(), bytes.end());
     }
 
     writer.writeBlockRaw(static_cast<UInt32>(value.typeId()), static_cast<UInt32>(size),
@@ -358,7 +210,7 @@ void writeTypedValue(Writer& writer, const TypedValue& value, const VectorSet& s
         case TypedValue::Kind::Int:
             if (value.integerIsNegative())
             {
-                writer.writeInt64(asSigned(value, "integer"));
+                writer.writeInt64(typedInt64(value, "integer"));
             }
             else
             {
@@ -420,7 +272,7 @@ void writeTypedValue(Writer& writer, const TypedValue& value, const VectorSet& s
             writer.writeGuid(Bytes{value.bytes().data(), value.bytes().size()});
             return;
         case TypedValue::Kind::Timestamp:
-            writer.writeTimestamp(asSigned(value, "timestamp"));
+            writer.writeTimestamp(typedInt64(value, "timestamp"));
             return;
     }
 }

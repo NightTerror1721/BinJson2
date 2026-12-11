@@ -64,15 +64,28 @@ inline constexpr char Digits[] = "0123456789abcdef";
     return bytes;
 }
 
+// Appends two lower-case hex digits.
+inline void appendHexByte(String& text, Byte value)
+{
+    text.push_back(hexdetail::Digits[value >> 4]);
+    text.push_back(hexdetail::Digits[value & 0x0F]);
+}
+
+// Appends the lower-case hex of every byte; empty input appends nothing.
+inline void appendHex(String& text, Bytes data)
+{
+    for (const Byte value : data)
+    {
+        appendHexByte(text, value);
+    }
+}
+
 // Lower-case, two digits per byte; empty input is an empty string.
 [[nodiscard]] inline String encodeHex(Bytes data)
 {
-    String text(data.size() * 2, '\0');
-    for (Size index = 0; index < data.size(); ++index)
-    {
-        text[2 * index] = hexdetail::Digits[data[index] >> 4];
-        text[2 * index + 1] = hexdetail::Digits[data[index] & 0x0F];
-    }
+    String text;
+    text.reserve(data.size() * 2);
+    appendHex(text, data);
     return text;
 }
 

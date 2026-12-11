@@ -21,7 +21,7 @@ session actually did.
 | Text JSON | `Json/BJJson.cs`, `BJJsonParser.cs`, `BJJsonWriter.cs` | `json/*`, `src/json/*` | done | ADR 0009; 21 tests; 54/55 lossless, 4+4 containers; 607k-line differential; `Q-013` subset |
 | Container/files | `Container/`, `Files/` | `include/binjson2/container/`, `files/` | done (v2) | Container complete; files complete for v2; legacy `readAny` is `PORT-014` |
 | Types | `Types/`, `Conversion/` | `include/binjson2/types/` | not started | |
-| Diagnostics/legacy | `Diagnostics/`, `Legacy/` | `include/binjson2/diagnostics/`, `legacy/` | not started | |
+| Diagnostics/legacy | `Diagnostics/`, `Legacy/` | `include/binjson2/diagnostics/`, `legacy/` | in progress | Dump/stats/canonical done; self-test (`PORT-013b`) and legacy v1 (`PORT-014`) remain |
 
 **Next:** ADR 0004 is the architecture principle (behavioural parity, independent C++
 design). Then ADR 0005 (error model), ADR 0006 (API shape), `PORT-001` (varint/zigzag) and
@@ -41,7 +41,7 @@ container codec yet.
 | Byte alias | `Internal/` | `include/binjson2/core/types.hpp` | done | `PORT-000`: `Byte = std::uint8_t`; no `std::byte`/`std::to_integer` remains |
 | Test JSON reader | n/a (Python vectors) | `tests/support/json.*` | done | Exact integers to 2^64−1, surrogate pairs, order-preserving objects |
 | Vector locator | n/a | `tests/support/vectors.*` | done | `BINJSON2_VECTORS` then `BINJSON2_REPO_ROOT` |
-| Conformance harness | n/a | `tests/support/test_support.hpp` | done | 23/23 CTest Debug+Release on GCC 15.2 and MSVC (VS 18 2026); values, containers, DOM, text JSON, typed surface, files and all 50 invalid cases |
+| Conformance harness | n/a | `tests/support/test_support.hpp` | done | 24/24 CTest Debug+Release on GCC 15.2 and MSVC (VS 18 2026); values, containers, DOM, text JSON, typed surface, files, diagnostics and all 50 invalid cases |
 | Varint/zigzag | `BJVarint.cs` | `src/internal/varint.hpp` | done | `PORT-001`: spec §2 table, boundaries, non-minimal forms, truncation, overflow, zigzag; `binjson2.varint` |
 | UTF-8 validation | `BJUtf8.cs` | `src/internal/utf8.hpp` | done | `PORT-002`: .NET strict semantics; `binjson2.utf8`; 4.6M differential cases, 0 mismatches |
 | Hex | `BJHex.cs` | `src/internal/hex.hpp` | done | Lowercase encode, optional decode; shared with the test support; `binjson2.hex` |

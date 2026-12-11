@@ -242,3 +242,15 @@ target_include_directories(binjson2_typed_arrays_tests PRIVATE
 )
 target_link_libraries(binjson2_typed_arrays_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.typed_arrays COMMAND binjson2_typed_arrays_tests)
+
+# Diagnostics (PORT-013a, ADR 0014): the canonical text, the reader-to-writer transcode, the
+# annotated dump and the statistics. Read-only text; no format change.
+add_executable(binjson2_diagnostics_tests
+    test_diagnostics.cpp
+)
+target_include_directories(binjson2_diagnostics_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_diagnostics_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.diagnostics COMMAND binjson2_diagnostics_tests)

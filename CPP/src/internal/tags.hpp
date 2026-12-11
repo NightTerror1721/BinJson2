@@ -50,6 +50,104 @@ inline constexpr Byte TagFixNegLast = 0xFF;
     return (tag >= 0x14 && tag <= 0x3F) || (tag >= 0xC0 && tag <= 0xDF);
 }
 
+// What a tag byte is, without consuming it (the C# BJToken and TokenOf). EndOfData means a
+// reserved tag, exactly like the C# classifier; a peek of such a value is a ReservedTag error.
+enum class Token : UInt8 {
+    EndOfData = 0,
+    Null,
+    Bool,
+    Integer,
+    Float,
+    String,
+    Binary,
+    Array,
+    Object,
+    TypedArray,
+    Struct,
+    Block,
+    Extension,
+    Guid,
+    Timestamp,
+};
+
+[[nodiscard]] constexpr Token tokenOf(Byte tag) noexcept
+{
+    if (tag >= TagFixIntFirst)
+    {
+        if (tag <= TagFixIntLast || tag >= TagFixNegFirst)
+        {
+            return Token::Integer;
+        }
+        if (tag <= TagFixStrLast)
+        {
+            return Token::String;
+        }
+        if (tag <= TagFixArrayLast)
+        {
+            return Token::Array;
+        }
+        if (tag <= TagFixObjectLast)
+        {
+            return Token::Object;
+        }
+        return Token::EndOfData;
+    }
+
+    switch (tag)
+    {
+        case TagNull: return Token::Null;
+        case TagFalse:
+        case TagTrue: return Token::Bool;
+        case TagInt:
+        case TagUIntBig: return Token::Integer;
+        case TagFloat32:
+        case TagFloat64:
+        case TagFloat32Integral: return Token::Float;
+        case TagString:
+        case TagStringRef:
+        case TagStringDef: return Token::String;
+        case TagBinary: return Token::Binary;
+        case TagArray: return Token::Array;
+        case TagObject: return Token::Object;
+        case TagTypedArray: return Token::TypedArray;
+        case TagBlock: return Token::Block;
+        case TagStruct: return Token::Struct;
+        case TagExtension: return Token::Extension;
+        case TagGuid: return Token::Guid;
+        case TagTimestamp: return Token::Timestamp;
+        default: return Token::EndOfData;
+    }
+}
+
+// C# BJToken spelling, for TypeMismatch details and diagnostics labels.
+[[nodiscard]] constexpr StringView tokenName(Token token) noexcept
+{
+    switch (token)
+    {
+        case Token::EndOfData: return "EndOfData";
+        case Token::Null: return "Null";
+        case Token::Bool: return "Bool";
+        case Token::Integer: return "Integer";
+        case Token::Float: return "Float";
+        case Token::String: return "String";
+        case Token::Binary: return "Binary";
+        case Token::Array: return "Array";
+        case Token::Object: return "Object";
+        case Token::TypedArray: return "TypedArray";
+        case Token::Struct: return "Struct";
+        case Token::Block: return "Block";
+        case Token::Extension: return "Extension";
+        case Token::Guid: return "Guid";
+        case Token::Timestamp: return "Timestamp";
+    }
+    return {};
+}
+
+[[nodiscard]] constexpr StringView tokenName(Byte tag) noexcept
+{
+    return tokenName(tokenOf(tag));
+}
+
 [[nodiscard]] constexpr bool isStringTag(Byte tag) noexcept
 {
     return (tag >= TagFixStrFirst && tag <= TagFixStrLast) || tag == TagString ||

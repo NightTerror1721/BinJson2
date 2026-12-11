@@ -49,7 +49,8 @@ command, a vector or a reviewed file.
 | PORT-012b | Typed converters and DOM wrappers | cpp-porter | done | PORT-012, PORT-008, PORT-009 | ADR 0010; converter seam, type-keyed registry, typed struct/block/extension access, chrono; `binjson2.typed_converters` 17 tests |
 | PORT-012c | Typed Writer/Reader and JSON converter forms | cpp-porter | done | PORT-012b | ADR 0012; typed `writeStruct`/`readStruct`/`readBlock`/`readExtension`/`read(converter)`, JSON `{"$name":…}` converter payloads, tolerant `asStruct<T>`; `binjson2.typed_io` |
 | PORT-012d | Typed-array convenience overloads | cpp-porter | done | PORT-012 | ADR 0013; 7 `writeArray` overloads, `writeTypedArray`, typed/normal `read*Array`/`Into`; `binjson2.typed_arrays` |
-| PORT-013 | Dump, self-test, canonical | cpp-porter | todo | PORT-010 | Embedded vectors and diagnostic output |
+| PORT-013a | Dump, stats and canonical text | cpp-porter | done | PORT-010 | ADR 0014; `binjson2.diagnostics` 17 tests; canonical/transcode/annotate/measure; 495-input differential |
+| PORT-013b | Self-test with embedded vectors | cpp-porter + spec-vectors | todo | PORT-013a | Generated C++ vector source, `BJSelfTest` equivalents, `SelfTestTests` |
 | PORT-014 | Legacy v1 | cpp-porter | todo | PORT-008, PORT-009 | `LegacyV1Tests` equivalents |
 
 ## Specification and reference
@@ -58,6 +59,7 @@ command, a vector or a reviewed file.
 |----|------|-------|--------|---------|------------|
 | SPEC-001 | C# Deflate must reject a stream without a final block; add the missing vector | csharp-keeper + spec-vectors | done | - | `deflate_no_final_block` in `invalid.json`; C# `Decode` returns `DecompressionFailed` at 32; C# 556/2, C++ 16/16, 23/23 container invalid |
 | SPEC-002 | §8 said "truncate" for sub-millisecond timestamps; the reference floors towards the past | spec-vectors | done | - | Wording only: §8 now states floor (`epoch - 1 tick = -1 ms`); vectors byte-identical; C#/C++ unit tests already covered it |
+| BUG-001 | `BJDump.Measure` threw `IndexOutOfRangeException` on a truncated object instead of `Truncated` | csharp-keeper | done | - | Key-bit guard + `DumpTests`; C# 557/2; C++ `measure` already hardened |
 
 ## Verification, parity and performance
 

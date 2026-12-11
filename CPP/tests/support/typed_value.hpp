@@ -144,10 +144,34 @@ private:
 // an equal model; f32/f64 use the little-endian hex string so every bit pattern survives.
 [[nodiscard]] std::string formatTypedValue(const TypedValue& value);
 
+// The canonical text (the C# BJCanonical.Dump / tools/gen_selftest.py notation) of a
+// typed-notation value, written from this model rather than from the library: the independent
+// oracle of the diagnostics and vector tests. `set` supplies the registry layout, so a struct's
+// and a block's record bytes are packed here (not read back from an encoder).
+[[nodiscard]] std::string formatCanonicalText(const TypedValue& value, const VectorSet& set);
+
+// The registry entry of `typeId`, or std::runtime_error (`role` names the caller). The vector
+// files always list the types a value refers to, so a missing id is a vector-support error.
+[[nodiscard]] const VectorType& requireVectorType(const VectorSet& set, std::uint32_t typeId,
+                                                  std::string_view role);
+
 // Bytes of one registry field type (spec/FORMAT.md, section 7.1): int8/uint8/bool8 are 1,
 // int16/uint16 2, int32/uint32/float32 4, int64/uint64/float64 8. Shared by the writer and
 // reader bridges. Throws std::runtime_error for an unknown type name.
 [[nodiscard]] std::size_t fieldSize(std::string_view type);
+
+// Byte size of one record of `type`: the sum of its field sizes, little-endian, no padding.
+[[nodiscard]] std::size_t recordSize(const VectorType& type);
+
+// The signed 64-bit value of an Int or Timestamp model value (the vector notation's
+// sign + magnitude). Throws std::runtime_error when the magnitude does not fit; `role` names the
+// value in the message.
+[[nodiscard]] std::int64_t typedInt64(const TypedValue& value, std::string_view role);
+
+// The packed record of a struct value against its registry layout. Throws std::runtime_error
+// (or TypedValueError from the notation parser) when the model does not match the layout.
+[[nodiscard]] std::vector<std::uint8_t> packRecord(const TypedValue& record,
+                                                   const VectorType& type);
 
 // Parses one typed-notation node. `set` supplies the registry and extension ids; `caseName`
 // appears in TypedValueError so a malformed vector names the case and the tag.

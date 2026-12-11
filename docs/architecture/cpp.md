@@ -16,17 +16,19 @@ ADR 0007), the registered-type core (`types/field_type.hpp`, `struct_layout.*`, 
 the owning DOM (`dom/`, `src/dom/`, ADR 0008), text JSON (`json/`, `src/json/`, ADR 0009),
 the typed-converter seam (`conversion/converter.hpp`, `types/registry.*`, ADR 0010), the typed
 I/O and JSON converter forms (`io/{writer,reader}_types.hpp`, `dom/typed_dom.hpp`, ADR 0012),
-the file layer (`files/`, `src/files/`, ADR 0011), a
+the file layer (`files/`, `src/files/`, ADR 0011), diagnostics (`diagnostics/`, `src/diagnostics/`,
+ADR 0014), a
 `version.hpp`/`version.cpp` and the test-only
 conformance harness (`tests/support/`, including the typed-notation case model). CTest reports
-23/23 on GCC 15.2 and MSVC, in Debug
+24/24 on GCC 15.2 and MSVC, in Debug
 and Release. The value codec matches all 55 `values.json` cases, the container layer decodes
 6/6, encodes the 4 canonical files byte-exactly and matches the 23 container-root invalid
 cases, the registry covers the 2 struct-size invalid cases, the DOM round-trips all 55
 values and the 4 container roots + 4 sections, text JSON round-trips 54/55 values (NaN is
 lossy by section 13) and the same containers, the typed suites cover the full C# typed
-surface including the typed-array conveniences, and the file layer covers atomic writes,
-backups, fallback and header-first loading. The next layers are diagnostics and legacy v1.
+surface including the typed-array conveniences, the file layer covers atomic writes, backups,
+fallback and header-first loading, and the diagnostics layer covers canonical text, transcode,
+annotated dump and stats. The next layers are the self-test and legacy v1.
 
 ## Architecture principle
 

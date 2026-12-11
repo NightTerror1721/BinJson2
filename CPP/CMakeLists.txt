@@ -48,6 +48,8 @@ add_library(binjson2
     src/container/document.cpp
     src/container/header.cpp
     src/core/errors.cpp
+    src/diagnostics/canonical.cpp
+    src/diagnostics/dump.cpp
     src/dom/array.cpp
     src/dom/block.cpp
     src/dom/dom_reader.cpp

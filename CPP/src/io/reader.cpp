@@ -1,6 +1,7 @@
 #include <binjson2/io/reader.hpp>
 #include <binjson2/types/registry.hpp>
 
+#include <internal/json_path.hpp>
 #include <internal/tags.hpp>
 #include <internal/text_hash.hpp>
 #include <internal/utf8.hpp>
@@ -27,56 +28,6 @@ constexpr Byte ElementTypeString = 0x05;
 constexpr Byte ElementTypeGuid = 0x06;
 
 constexpr Size GuidBytes = 16;
-
-// C# BJToken spelling of the value at a tag, for TypeMismatch details only.
-[[nodiscard]] constexpr StringView tokenName(Byte tag) noexcept
-{
-    if (tag >= TagFixIntFirst)
-    {
-        if (tag <= TagFixIntLast || tag >= TagFixNegFirst)
-        {
-            return "Integer";
-        }
-        if (tag <= TagFixStrLast)
-        {
-            return "String";
-        }
-        if (tag <= TagFixArrayLast)
-        {
-            return "Array";
-        }
-        if (tag <= TagFixObjectLast)
-        {
-            return "Object";
-        }
-        return "EndOfData";
-    }
-
-    switch (tag)
-    {
-        case TagNull: return "Null";
-        case TagFalse:
-        case TagTrue: return "Bool";
-        case TagInt:
-        case TagUIntBig: return "Integer";
-        case TagFloat32:
-        case TagFloat64:
-        case TagFloat32Integral: return "Float";
-        case TagString:
-        case TagStringRef:
-        case TagStringDef: return "String";
-        case TagBinary: return "Binary";
-        case TagArray: return "Array";
-        case TagObject: return "Object";
-        case TagTypedArray: return "TypedArray";
-        case TagBlock: return "Block";
-        case TagStruct: return "Struct";
-        case TagExtension: return "Extension";
-        case TagGuid: return "Guid";
-        case TagTimestamp: return "Timestamp";
-        default: return "EndOfData";
-    }
-}
 
 [[nodiscard]] String hexByte(Byte value)
 {
@@ -128,58 +79,6 @@ constexpr Size GuidBytes = 16;
 {
     return (tag >= TagFixIntFirst && tag <= TagFixIntLast) || tag >= TagFixNegFirst ||
            tag == TagInt || tag == TagUIntBig;
-}
-
-[[nodiscard]] constexpr bool isAsciiLetter(UInt8 value) noexcept
-{
-    return (value >= 'A' && value <= 'Z') || (value >= 'a' && value <= 'z');
-}
-
-[[nodiscard]] constexpr bool isAsciiDigit(UInt8 value) noexcept
-{
-    return value >= '0' && value <= '9';
-}
-
-// JSON-style path segment for one object key, like the C# AppendKey.
-void appendKey(String& path, StringView key)
-{
-    const auto size = key.size();
-    bool identifier = size > 0 && (isAsciiLetter(static_cast<UInt8>(key[0])) || key[0] == '_');
-    for (Size index = 1; identifier && index < size; ++index)
-    {
-        const auto character = static_cast<UInt8>(key[index]);
-        identifier = isAsciiLetter(character) || isAsciiDigit(character) || character == '_';
-    }
-
-    if (identifier)
-    {
-        path.push_back('.');
-        path.append(key);
-        return;
-    }
-
-    constexpr char Digits[] = "0123456789abcdef";
-    path += "[\"";
-    for (const char raw : key)
-    {
-        const auto character = static_cast<UInt8>(raw);
-        if (character == '"' || character == '\\')
-        {
-            path.push_back('\\');
-            path.push_back(static_cast<char>(character));
-        }
-        else if (character < 0x20)
-        {
-            path += "\\u00";
-            path.push_back(Digits[character >> 4]);
-            path.push_back(Digits[character & 0x0F]);
-        }
-        else
-        {
-            path.push_back(raw);
-        }
-    }
-    path += "\"]";
 }
 
 } // namespace
@@ -2450,7 +2349,7 @@ String Reader::buildPath() const
         }
         else if (!frame.expectingKey && frame.keyIndex >= 0)
         {
-            appendKey(path, _keys[static_cast<Size>(frame.keyIndex)]);
+            detail::appendPathKey(path, _keys[static_cast<Size>(frame.keyIndex)]);
         }
     }
     return path;

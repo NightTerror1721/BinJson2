@@ -273,7 +273,9 @@ namespace BinJson2
                     for (int i = 0; i < count; i++)
                     {
                         int keyStart = (int)r.Position;
-                        if ((data[keyStart] & 1) != 0)
+                        // A count that overruns the data leaves no key byte; let ReadKey() report Truncated
+                        // with the reader's code, offset and path instead of faulting on the index.
+                        if (keyStart < data.Length && (data[keyStart] & 1) != 0)
                             stats.KeyDefinitions++;
                         else
                             stats.KeyReferences++;
