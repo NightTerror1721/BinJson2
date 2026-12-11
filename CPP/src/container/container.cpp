@@ -2,6 +2,7 @@
 
 #include <binjson2/version.hpp>
 
+#include <container/header_check.hpp>
 #include <container/sections.hpp>
 #include <internal/deflate.hpp>
 #include <internal/hmac.hpp>
@@ -121,61 +122,13 @@ ByteVector encodeCore(Bytes prefix, Bytes body, HeaderFlags flags, const EncodeO
     return Error{code, std::move(detail), offset, "$", limit};
 }
 
-// Steps 1 to 4 of spec/FORMAT.md, section 9.4.
+// Steps 1 to 4 of spec/FORMAT.md, section 9.4, for a complete buffer. `checkFileHeader` is the
+// shared implementation; see src/container/header_check.hpp.
 [[nodiscard]] Result<Header> checkHeader(Bytes file, const ReadLimits& limits,
                                          const FourCC* expectedKind)
 {
-    auto parsed = Header::tryRead(file);
-    if (!parsed)
-    {
-        return std::unexpected(parsed.error());
-    }
-    const Header header = *parsed;
-
-    if (expectedKind != nullptr && header.kind() != *expectedKind)
-    {
-        return std::unexpected(pathError(
-            ErrorCode::KindMismatch,
-            "File of kind " + header.kind().toString() + ", expected " +
-                expectedKind->toString() + ".",
-            8));
-    }
-
-    if (file.size() != header.fileLength())
-    {
-        return std::unexpected(pathError(
-            ErrorCode::LengthMismatch,
-            "Header declares " + std::to_string(header.fileLength()) + " bytes, the file has " +
-                std::to_string(file.size()) + ".",
-            16));
-    }
-
-    if (!header.isCompressed() && header.storedLength() != header.decodedLength())
-    {
-        return std::unexpected(pathError(
-            ErrorCode::LengthMismatch,
-            "Uncompressed body with stored length " +
-                std::to_string(header.storedLength()) + " and decoded length " +
-                std::to_string(header.decodedLength()) + ".",
-            20));
-    }
-
-    const bool overLimit =
-        header.decodedLength() > limits.maxDecodedBytes() ||
-        header.storedLength() > limits.maxDecodedBytes() ||
-        header.decodedLength() >
-            static_cast<UInt64>(std::numeric_limits<Int32>::max() - 64);
-    if (overLimit)
-    {
-        const UInt32 largest = std::max(header.decodedLength(), header.storedLength());
-        return std::unexpected(pathError(
-            ErrorCode::LimitExceeded,
-            "Body of " + std::to_string(largest) + " bytes over the limit of " +
-                std::to_string(limits.maxDecodedBytes()) + ".",
-            20, LimitKind::DecodedBytes));
-    }
-
-    return header;
+    return detail::checkFileHeader(file, static_cast<UInt64>(file.size()), limits,
+                                   expectedKind);
 }
 
 // Steps 5 and 6 of spec/FORMAT.md, section 9.4.
@@ -248,6 +201,66 @@ ByteVector encodeCore(Bytes prefix, Bytes body, HeaderFlags flags, const EncodeO
 
 } // namespace
 
+namespace detail {
+
+Result<Header> checkFileHeader(Bytes head, UInt64 fileLength, const ReadLimits& limits,
+                               const FourCC* expectedKind)
+{
+    auto parsed = Header::tryRead(head);
+    if (!parsed)
+    {
+        return std::unexpected(parsed.error());
+    }
+    const Header header = *parsed;
+
+    if (expectedKind != nullptr && header.kind() != *expectedKind)
+    {
+        return std::unexpected(pathError(
+            ErrorCode::KindMismatch,
+            "File of kind " + header.kind().toString() + ", expected " +
+                expectedKind->toString() + ".",
+            8));
+    }
+
+    if (fileLength != header.fileLength())
+    {
+        return std::unexpected(pathError(
+            ErrorCode::LengthMismatch,
+            "Header declares " + std::to_string(header.fileLength()) + " bytes, the file has " +
+                std::to_string(fileLength) + ".",
+            16));
+    }
+
+    if (!header.isCompressed() && header.storedLength() != header.decodedLength())
+    {
+        return std::unexpected(pathError(
+            ErrorCode::LengthMismatch,
+            "Uncompressed body with stored length " +
+                std::to_string(header.storedLength()) + " and decoded length " +
+                std::to_string(header.decodedLength()) + ".",
+            20));
+    }
+
+    const bool overLimit =
+        header.decodedLength() > limits.maxDecodedBytes() ||
+        header.storedLength() > limits.maxDecodedBytes() ||
+        header.decodedLength() >
+            static_cast<UInt64>(std::numeric_limits<Int32>::max() - 64);
+    if (overLimit)
+    {
+        const UInt32 largest = std::max(header.decodedLength(), header.storedLength());
+        return std::unexpected(pathError(
+            ErrorCode::LimitExceeded,
+            "Body of " + std::to_string(largest) + " bytes over the limit of " +
+                std::to_string(limits.maxDecodedBytes()) + ".",
+            20, LimitKind::DecodedBytes));
+    }
+
+    return header;
+}
+
+} // namespace detail
+
 ByteVector encodeRaw(Bytes body, const EncodeOptions& options)
 {
     BINJSON2_ASSERT(!body.empty());
@@ -297,6 +310,23 @@ ByteVector encodeSections(std::span<const Section> sections, const EncodeOptions
 
     return encodeCore(Bytes{prefix.data(), prefix.size()}, Bytes{}, HeaderFlags::Sections,
                       options);
+}
+
+FormatKind detectFormat(Bytes head) noexcept
+{
+    if (Header::hasMagic(head))
+    {
+        return FormatKind::Container;
+    }
+    // The v1 type tags of the legacy format (spec/FORMAT.md, section 14): the highest is 0x10
+    // (Binary). PORT-014 owns the v1 table; this single comparison is the detection rule until
+    // then, exactly like the C# BJLegacyV1.IsLegacy.
+    constexpr Byte LegacyV1LastTag = 0x10;
+    if (!head.empty() && head[0] <= LegacyV1LastTag)
+    {
+        return FormatKind::LegacyV1;
+    }
+    return FormatKind::Unknown;
 }
 
 Result<Header> verifyContainer(Bytes file, ReadLimits limits, const IntegrityKey* key,

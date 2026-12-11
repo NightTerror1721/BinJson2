@@ -19,7 +19,7 @@ session actually did.
 | Writer/reader core | `Writing/`, `Reading/` | `include/binjson2/io/` | not started | Depends on error model (Q-001) |
 | DOM | `Dom/BJValue.cs`, `BJArray.cs`, `BJObject.cs`, `BJTypedArray.cs`, `BJStruct.cs`, `BJBlock.cs`, `BJExtension.cs`, `BJDomReader.cs` | `dom/*`, `src/dom/*` | done | ADR 0008; 15 tests; 55/55 values, 27/27 invalid, 4+4 container roots/sections; aliasing/freeze/equality differential |
 | Text JSON | `Json/BJJson.cs`, `BJJsonParser.cs`, `BJJsonWriter.cs` | `json/*`, `src/json/*` | done | ADR 0009; 21 tests; 54/55 lossless, 4+4 containers; 607k-line differential; `Q-013` subset |
-| Container/files | `Container/`, `Files/` | `include/binjson2/container/`, `files/` | not started | |
+| Container/files | `Container/`, `Files/` | `include/binjson2/container/`, `files/` | done (v2) | Container complete; files complete for v2; legacy `readAny` is `PORT-014` |
 | Types | `Types/`, `Conversion/` | `include/binjson2/types/` | not started | |
 | Diagnostics/legacy | `Diagnostics/`, `Legacy/` | `include/binjson2/diagnostics/`, `legacy/` | not started | |
 
@@ -41,7 +41,7 @@ container codec yet.
 | Byte alias | `Internal/` | `include/binjson2/core/types.hpp` | done | `PORT-000`: `Byte = std::uint8_t`; no `std::byte`/`std::to_integer` remains |
 | Test JSON reader | n/a (Python vectors) | `tests/support/json.*` | done | Exact integers to 2^64−1, surrogate pairs, order-preserving objects |
 | Vector locator | n/a | `tests/support/vectors.*` | done | `BINJSON2_VECTORS` then `BINJSON2_REPO_ROOT` |
-| Conformance harness | n/a | `tests/support/test_support.hpp` | done | 21/21 CTest Debug+Release on GCC 15.2 and MSVC (VS 18 2026); values, containers, DOM, text JSON, typed conversion and all 50 invalid cases |
+| Conformance harness | n/a | `tests/support/test_support.hpp` | done | 22/22 CTest Debug+Release on GCC 15.2 and MSVC (VS 18 2026); values, containers, DOM, text JSON, typed surface, files and all 50 invalid cases |
 | Varint/zigzag | `BJVarint.cs` | `src/internal/varint.hpp` | done | `PORT-001`: spec §2 table, boundaries, non-minimal forms, truncation, overflow, zigzag; `binjson2.varint` |
 | UTF-8 validation | `BJUtf8.cs` | `src/internal/utf8.hpp` | done | `PORT-002`: .NET strict semantics; `binjson2.utf8`; 4.6M differential cases, 0 mismatches |
 | Hex | `BJHex.cs` | `src/internal/hex.hpp` | done | Lowercase encode, optional decode; shared with the test support; `binjson2.hex` |
@@ -61,6 +61,6 @@ container codec yet.
 | Typed I/O | `BJReader.Types.cs`, `BJWriter.Types.cs`, `BJStructLayout.FromValue` | `io/{writer,reader}_types.hpp`, `dom/{typed_dom,struct_conversion}.hpp` | done | Typed Writer/Reader, tolerant struct reads, writable/conditional, JSON converter payloads; `binjson2.typed_io` |
 | Typed case model | n/a | `tests/support/typed_value.*`, `conformance_cases.*` | done | `QA-002a`: 55/6/50 parse and round-trip; guid order and NaN/±inf struct fields are bit-exact; `QA-002b`/`QA-002c` done |
 
-**Next:** `PORT-011` (files, ADR 0011), then `PORT-013`/`PORT-014` (diagnostics/legacy). A
-Release build exposed an unused local hidden by `NDEBUG`; the fix makes `BINJSON2_ASSERT` the
+**Next:** `PORT-012d` (typed-array conveniences), then `PORT-013`/`PORT-014` (diagnostics/legacy).
+A Release build exposed an unused local hidden by `NDEBUG`; the fix makes `BINJSON2_ASSERT` the
 only consumer of `varintSize` in the writer, so the release fast path is a single pass.

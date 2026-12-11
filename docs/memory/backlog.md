@@ -22,7 +22,7 @@ command, a vector or a reviewed file.
 | DOC-001 | ADR: C++ error model | cpp-porter + coordinator | done | - | [ADR 0005](../decisions/0005-cpp-error-model.md) accepted; `errors.hpp` + `binjson2.errors` |
 | DOC-002 | ADR: C++ public API shape and ownership | cpp-porter | done | DOC-001 | [ADR 0006](../decisions/0006-cpp-api-and-ownership.md) accepted; reader/writer examples compile |
 | DOC-003 | ADR: Deflate backend/dependency | cpp-porter | done | DOC-002 | [ADR 0007](../decisions/0007-deflate-backend.md) accepted; vendored miniz 2.2.0; `binjson2.deflate` |
-| DOC-004 | ADR: C++ file-system seam | cpp-porter | todo | DOC-002 | ADR accepted; memory file system in tests |
+| DOC-004 | ADR: C++ file-system seam | cpp-porter | done | DOC-002 | ADR 0011 accepted; memory file system in tests (`PORT-011`) |
 | DOC-005 | ADR: CI compiler matrix and sanitizers | qa-parity | todo | - | ADR accepted; CI commands listed |
 
 ## C++ port
@@ -44,7 +44,7 @@ command, a vector or a reviewed file.
 | PORT-008 | DOM | cpp-porter | done | PORT-005 | ADR 0008; `binjson2.dom`; 55/55 round-trip, aliasing/freeze/equality differential |
 | PORT-009 | Text JSON | cpp-porter | done | PORT-008 | ADR 0009; `binjson2.text_json`; §13 mapping, 54/55 lossless, 4+4 containers |
 | PORT-010 | Containers | cpp-porter | done | PORT-004, PORT-005, DOC-003 | `binjson2.container`: 6/6 decode, 4/4 canonical encode, 23/23 invalid; `IntegrityKey` 32 bytes, MAC `fixedTimeEquals` |
-| PORT-011 | Files and fallback | cpp-porter | todo | PORT-010, DOC-004 | Memory file system tests match `FileTests` |
+| PORT-011 | Files and fallback | cpp-porter | done | PORT-010, DOC-004 | ADR 0011; `binjson2.files` 27 tests; atomic writes/backups/fallback/header-first; v1 `readAny` is `PORT-014` |
 | PORT-012 | Typed arrays and registered types (core) | cpp-porter | done | PORT-007, PORT-008 | Field types, layouts, sealed registry, size checks; reader 27/27; `binjson2.registry` |
 | PORT-012b | Typed converters and DOM wrappers | cpp-porter | done | PORT-012, PORT-008, PORT-009 | ADR 0010; converter seam, type-keyed registry, typed struct/block/extension access, chrono; `binjson2.typed_converters` 17 tests |
 | PORT-012c | Typed Writer/Reader and JSON converter forms | cpp-porter | done | PORT-012b | ADR 0012; typed `writeStruct`/`readStruct`/`readBlock`/`readExtension`/`read(converter)`, JSON `{"$name":…}` converter payloads, tolerant `asStruct<T>`; `binjson2.typed_io` |

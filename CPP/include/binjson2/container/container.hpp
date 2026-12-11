@@ -18,6 +18,7 @@
 #include <binjson2/container/header.hpp>
 #include <binjson2/container/integrity_key.hpp>
 #include <binjson2/core/errors.hpp>
+#include <binjson2/core/format_kind.hpp>
 #include <binjson2/core/types.hpp>
 #include <binjson2/io/read_limits.hpp>
 
@@ -26,6 +27,11 @@
 namespace binjson2 {
 
 class TypeRegistry;
+
+// What `head` looks like from its first bytes: a container ("BJ2\0"), a legacy v1 document
+// (first byte 0x00..0x10) or neither. `head` may be empty or shorter than four bytes, so a
+// caller can pass the bytes it has. Never fails; the C# BJContainer.Detect.
+[[nodiscard]] FormatKind detectFormat(Bytes head) noexcept;
 
 // One named section of encodeSections. `value` is one complete bare value; the caller keeps it
 // alive for the encode call.

@@ -59,6 +59,11 @@ add_library(binjson2
     src/dom/tree_ops.cpp
     src/dom/typed_array.cpp
     src/dom/value.cpp
+    src/files/file.cpp
+    src/files/file_error.cpp
+    src/files/file_types.cpp
+    src/files/path_text.cpp
+    src/files/physical_file_system.cpp
     src/internal/deflate.cpp
     src/io/read_limits.cpp
     src/io/reader.cpp

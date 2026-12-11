@@ -3,6 +3,7 @@
 # is test-only and never linked into the library.
 add_library(binjson2_test_support STATIC
     support/json.cpp
+    support/memory_file_system.cpp
     support/vectors.cpp
     support/typed_value.cpp
     support/conformance_cases.cpp
@@ -217,3 +218,15 @@ target_include_directories(binjson2_typed_io_tests PRIVATE
 )
 target_link_libraries(binjson2_typed_io_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.typed_io COMMAND binjson2_typed_io_tests)
+
+# The file layer (spec/FORMAT.md sections 9 and 14, PORT-011, ADR 0011): atomic writes with
+# backups, fallback reads, header-first loading and the in-memory file system.
+add_executable(binjson2_files_tests
+    test_files.cpp
+)
+target_include_directories(binjson2_files_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_files_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.files COMMAND binjson2_files_tests)

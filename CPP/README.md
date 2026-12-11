@@ -34,6 +34,15 @@ The current tree is a buildable slice of the port:
   `BJConverter<T>`): `write`/`read` for exactly one value, the default `toValue`/`fromValue`
   DOM mapping, a non-owning converter stored in the registry (ADR 0010). The typed
   `Writer`/`Reader` overloads are in `io/writer_types.hpp`/`io/reader_types.hpp` (ADR 0012).
+* `include/binjson2/files/` — the file layer (spec §9 and §14, `PORT-011`, ADR 0011):
+  `file_error.hpp` (`FileError` with its `Kind`, `FileResult<T>`, `FileStatus`),
+  `file_system.hpp` (the injectable `FileSystem` seam, `PhysicalFileSystem` and the
+  process-wide `physicalFileSystem()`), `file_types.hpp` (`BackupPolicy` with its `Default`
+  and `Fast` presets, `FileSource`, `FileAttempt`, `FileDocument` and `FileReadResult`, the
+  `.tmp`/`.bak1`/`.bak2` companions) and `file.hpp` (`detect`, `read`, `readWithFallback`,
+  `writeAtomic`, `readAny`). Data failures stay `Error` values and I/O failures are
+  `FileError` values, so a read returns `std::expected<T, std::variant<Error, FileError>>`.
+  There is no asynchronous variant: run the synchronous calls on a thread pool.
 * `include/binjson2/dom/` — the owning DOM (spec §3–8, 10–11, `PORT-008`, ADR 0008):
   `value.hpp` (the tagged, value-semantics `Value`, its factories and typed accessors, the
   `.NET` timestamp range constants, the canonical `TimePoint`
@@ -96,14 +105,23 @@ The current tree is a buildable slice of the port:
 * `src/io/read_limits.cpp` — the three `ReadLimits` presets.
 * `src/container/` — the container codec: `header.cpp` (parse/write and the exact header
   errors), `document.cpp` (the section index and the section-value validation through
-  `Reader::skipValue`) and `container.cpp` (encode with Deflate/HMAC/sections, and the
-  section 9.4 verification order with the reference offsets).
+  `Reader::skipValue`) and `container.cpp` (encode with Deflate/HMAC/sections, the section 9.4
+  verification order with the reference offsets, `detectFormat` and the shared
+  `detail::checkFileHeader` declared in the private `header_check.hpp`).
+* `src/files/` — the file layer: `file.cpp` (header-first load, atomic write with backup
+  rotation, verification and the two-move fallback, the four-copy fallback read and
+  `readAny`), `file_types.cpp` (the policy presets, companion paths and result members),
+  `file_error.cpp`, `physical_file_system.cpp` (the platform replace and flush, the
+  `std::filesystem` operations, the regular-file `exists` and the error-code mapping) and the
+  private `path_text.{hpp,cpp}` (UTF-8 path text for messages that cannot throw, since
+  `path::string()` and `path::u8string()` do on MSVC).
 * `tests/support/` — the test-only harness: a dependency-free registry
   (`test_support.hpp`), a strict JSON reader for the vector files (`json.*`), the
   `spec/vectors` locator (`vectors.*`), the typed-notation value model (`typed_value.*`),
-  the typed conformance cases (`conformance_cases.*`), and the typed-model writer and reader
-  bridges (`writer_typed.*`, `reader_typed.*`).
-* `tests/` — twenty-one CTest targets: `binjson2.version`, `binjson2.types`,
+  the typed conformance cases (`conformance_cases.*`), the typed-model writer and reader
+  bridges (`writer_typed.*`, `reader_typed.*`), and the in-memory `FileSystem`
+  (`memory_file_system.*`) with its numbered steps and injected cuts.
+* `tests/` — twenty-two CTest targets: `binjson2.version`, `binjson2.types`,
   `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
   `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
   `binjson2.deflate` (raw-Deflate round trips, known-answer streams, malformed input and the
@@ -126,7 +144,12 @@ The current tree is a buildable slice of the port:
   and `binjson2.typed_io` (the typed `Writer`/`Reader` overloads, tolerant object/array struct
   reads, the JSON `$name`/`$bin`/`$ext` converter forms, `readBlockInto`'s position
   guarantee, the extension-depth boundary, the `struct_pt3` vector regression,
-  converters/`Writable` and the typed DOM conveniences; ADR 0012).
+  converters/`Writable` and the typed DOM conveniences; ADR 0012) and `binjson2.files` (the
+  C# `FileTests` equivalents: backup rotation, the policies, the two-move fallback,
+  verification, the attempt list, key and kind through the fallback, the full interruption
+  matrix, the `generations = 0` cut-after-remove case, `readAny`, header-first rejection,
+  `detect`, damaged-`.bak1`/`.bak2`/`.tmp` recovery, non-ASCII path rendering, the
+  directory-as-missing-copy rule and the real-disk smoke test; ADR 0011).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and
@@ -145,6 +168,9 @@ format. See:
   text-JSON API and encoding decisions.
 * [`../docs/decisions/0010-typed-conversion.md`](../docs/decisions/0010-typed-conversion.md) —
   the typed converter seam, type-keyed registration and the chrono adapter.
+* [`../docs/decisions/0011-file-system-seam.md`](../docs/decisions/0011-file-system-seam.md) —
+  the file-system seam, atomic writes, backups and fallback reads (accepted; the
+  implementation review and the path-text rules are in it).
 * [`../docs/decisions/0012-typed-io.md`](../docs/decisions/0012-typed-io.md) — the typed
   `Writer`/`Reader` overloads, tolerant struct reads and the JSON converter payload forms.
 * [`../docs/porting/parity-matrix.md`](../docs/porting/parity-matrix.md) — what is ported.

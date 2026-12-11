@@ -115,6 +115,11 @@ time; do not turn this into a general tutorial.
   layout.size()` on a little-endian host; that is a registration precondition, not a data
   check. Use `Value::TimePoint` (`sys_time<milliseconds>`) for the full .NET timestamp range;
   `asSystemClock` is bounded by the platform clock.
+* **A file read result owns the bytes its Document views.** `FileDocument` holds the file
+  buffer and the `Document` together; moving it is safe because the vector buffer keeps its
+  address. Keep the `FileDocument` alive while using the document. The atomic write invariant is
+  "one good copy survives" (`x`, `.bak1`, `.bak2` or `.tmp`), not lock-based mutual exclusion:
+  one file must have one writer, exactly like C#.
 * **HMAC key lengths are not fixed.** The container key is 32 bytes, but HMAC hashes keys
   longer than 64 bytes first and zero-pads shorter ones. Do not hard-code a 32-byte key in the
   primitive; enforce 32 bytes at the `IntegrityKey` boundary.
