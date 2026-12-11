@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <string>
 #include <utility>
 
@@ -694,6 +695,840 @@ Result<Reader::TypedArrayView> Reader::readTypedArray()
         return failed<TypedArrayView>();
     }
     return TypedArrayView{elementType, count, _input.subspan(dataStart, dataLength)};
+}
+
+// ---------------------------------------------------------------------------- typed-array conveniences
+
+Result<Reader::TypedArrayPlan> Reader::typedArrayPlan()
+{
+    if (_error.has_value())
+    {
+        return failed<TypedArrayPlan>();
+    }
+
+    // The caller verified the tag is 0E; consume it and validate the rest.
+    const Size start = _position;
+    ++_position;
+    ElementType elementType = ElementType::Bool;
+    Size count = 0;
+    Size dataStart = 0;
+    if (!validateTypedArray(elementType, count, dataStart))
+    {
+        return failed<TypedArrayPlan>();
+    }
+    return TypedArrayPlan{elementType, count, start, dataStart, _position};
+}
+
+Result<Reader::TypedArrayPlan> Reader::typedArrayPlan(ElementType expected)
+{
+    const Result<TypedArrayPlan> plan = typedArrayPlan();
+    if (!plan)
+    {
+        return plan;
+    }
+    if (plan->elementType != expected)
+    {
+        // The C# TypedData: reset to the tag and report the mismatch at the value start.
+        _position = plan->start;
+        fail(ErrorCode::TypeMismatch,
+             "Expected a typed " + String{elementTypeName(expected)} + " array, found " +
+                 String{elementTypeName(plan->elementType)} + ".",
+             plan->start);
+        return failed<TypedArrayPlan>();
+    }
+    return plan;
+}
+
+Result<Size> Reader::peekTypedArrayCount()
+{
+    if (_error.has_value())
+    {
+        return failed<Size>();
+    }
+
+    // The caller verified the tag is 0E. Validate and restore, like the C# PeekTypedCount.
+    const Size start = _position;
+    ++_position;
+    ElementType elementType = ElementType::Bool;
+    Size count = 0;
+    Size dataStart = 0;
+    const bool ok = validateTypedArray(elementType, count, dataStart);
+    _position = start;
+    if (!ok)
+    {
+        return failed<Size>();
+    }
+    return count;
+}
+
+Result<Size> Reader::peekArrayCount(Byte tag)
+{
+    if (_error.has_value())
+    {
+        return failed<Size>();
+    }
+
+    if (tag >= TagFixArrayFirst && tag <= TagFixArrayLast)
+    {
+        return static_cast<Size>(tag - TagFixArrayFirst);
+    }
+    if (tag != TagArray)
+    {
+        mismatch("an array", tag, _position);
+        return failed<Size>();
+    }
+
+    const Size start = _position;
+    ++_position;
+    const Size at = _position;
+    UInt64 declared = 0;
+    if (!readVarint(declared))
+    {
+        _position = start;
+        return failed<Size>();
+    }
+    Size count = 0;
+    const bool ok = checkCount(declared, at, count);
+    _position = start;
+    if (!ok)
+    {
+        return failed<Size>();
+    }
+    return count;
+}
+
+Status Reader::decodeInt32Elements(const TypedArrayPlan& plan, std::span<Int32> destination)
+{
+    BINJSON2_ASSERT(destination.size() == plan.count);
+    const Bytes data = _input.subspan(plan.dataStart, plan.end - plan.dataStart);
+    Size position = 0;
+    for (Size index = 0; index < plan.count; ++index)
+    {
+        UInt64 raw = 0;
+        const auto status = detail::tryReadVarint(data, position, raw);
+        BINJSON2_ASSERT(status == detail::VarintStatus::Ok);
+        (void)status;
+
+        const Int64 value = detail::unZigzag(raw);
+        if (value < std::numeric_limits<Int32>::min() ||
+            value > std::numeric_limits<Int32>::max())
+        {
+            _position = plan.start;
+            fail(ErrorCode::NumberOutOfRange,
+                 std::to_string(value) + " (element " + std::to_string(index) +
+                     ") does not fit in an int.",
+                 plan.start);
+            return failedStatus();
+        }
+        destination[index] = static_cast<Int32>(value);
+    }
+    return {};
+}
+
+Status Reader::decodeInt64Elements(const TypedArrayPlan& plan, std::span<Int64> destination)
+{
+    BINJSON2_ASSERT(destination.size() == plan.count);
+    const Bytes data = _input.subspan(plan.dataStart, plan.end - plan.dataStart);
+    Size position = 0;
+    for (Size index = 0; index < plan.count; ++index)
+    {
+        UInt64 raw = 0;
+        const auto status = detail::tryReadVarint(data, position, raw);
+        BINJSON2_ASSERT(status == detail::VarintStatus::Ok);
+        (void)status;
+        destination[index] = detail::unZigzag(raw);
+    }
+    return {};
+}
+
+Status Reader::decodeSingleElements(const TypedArrayPlan& plan, std::span<Float32> destination)
+{
+    BINJSON2_ASSERT(destination.size() == plan.count);
+    const Bytes data = _input.subspan(plan.dataStart, plan.end - plan.dataStart);
+    switch (plan.elementType)
+    {
+        case ElementType::Float32:
+            for (Size index = 0; index < plan.count; ++index)
+            {
+                destination[index] = std::bit_cast<Float32>(
+                    static_cast<UInt32>(loadLittleEndian(data.subspan(index * 4, 4))));
+            }
+            return {};
+        case ElementType::Float64:
+            for (Size index = 0; index < plan.count; ++index)
+            {
+                destination[index] = static_cast<Float32>(std::bit_cast<Float64>(
+                    loadLittleEndian(data.subspan(index * 8, 8))));
+            }
+            return {};
+        case ElementType::Int:
+        {
+            Size position = 0;
+            for (Size index = 0; index < plan.count; ++index)
+            {
+                UInt64 raw = 0;
+                const auto status = detail::tryReadVarint(data, position, raw);
+                BINJSON2_ASSERT(status == detail::VarintStatus::Ok);
+                (void)status;
+                destination[index] = static_cast<Float32>(detail::unZigzag(raw));
+            }
+            return {};
+        }
+        default:
+            _position = plan.start;
+            fail(ErrorCode::TypeMismatch,
+                 "Expected numbers, found a typed " +
+                     String{elementTypeName(plan.elementType)} + " array.",
+                 plan.start);
+            return failedStatus();
+    }
+}
+
+Status Reader::decodeDoubleElements(const TypedArrayPlan& plan, std::span<Float64> destination)
+{
+    BINJSON2_ASSERT(destination.size() == plan.count);
+    const Bytes data = _input.subspan(plan.dataStart, plan.end - plan.dataStart);
+    switch (plan.elementType)
+    {
+        case ElementType::Float64:
+            for (Size index = 0; index < plan.count; ++index)
+            {
+                destination[index] = std::bit_cast<Float64>(
+                    loadLittleEndian(data.subspan(index * 8, 8)));
+            }
+            return {};
+        case ElementType::Float32:
+            for (Size index = 0; index < plan.count; ++index)
+            {
+                destination[index] = static_cast<Float64>(std::bit_cast<Float32>(
+                    static_cast<UInt32>(loadLittleEndian(data.subspan(index * 4, 4)))));
+            }
+            return {};
+        case ElementType::Int:
+        {
+            Size position = 0;
+            for (Size index = 0; index < plan.count; ++index)
+            {
+                UInt64 raw = 0;
+                const auto status = detail::tryReadVarint(data, position, raw);
+                BINJSON2_ASSERT(status == detail::VarintStatus::Ok);
+                (void)status;
+                destination[index] = static_cast<Float64>(detail::unZigzag(raw));
+            }
+            return {};
+        }
+        default:
+            _position = plan.start;
+            fail(ErrorCode::TypeMismatch,
+                 "Expected numbers, found a typed " +
+                     String{elementTypeName(plan.elementType)} + " array.",
+                 plan.start);
+            return failedStatus();
+    }
+}
+
+Status Reader::decodeBoolElements(const TypedArrayPlan& plan, std::vector<bool>& destination)
+{
+    BINJSON2_ASSERT(destination.size() == plan.count);
+    const Bytes data = _input.subspan(plan.dataStart, plan.end - plan.dataStart);
+    for (Size index = 0; index < plan.count; ++index)
+    {
+        destination[index] = (data[index >> 3] & static_cast<Byte>(1u << (index & 7))) != 0;
+    }
+    return {};
+}
+
+bool Reader::readInt32Element(Int32& value)
+{
+    const Size at = _position;
+    Int64 small = 0;
+    UInt64 big = 0;
+    const IntegerResult read = readIntegerCore(small, big);
+    if (read == IntegerResult::Failed)
+    {
+        return false;
+    }
+    if (read == IntegerResult::Big || small < std::numeric_limits<Int32>::min() ||
+        small > std::numeric_limits<Int32>::max())
+    {
+        // The C# ReadRanged: range-check before the value is counted.
+        _position = at;
+        fail(ErrorCode::NumberOutOfRange,
+             (read == IntegerResult::Big ? std::to_string(big) : std::to_string(small)) +
+                 " does not fit in an int.",
+             at);
+        return false;
+    }
+    value = static_cast<Int32>(small);
+    return endScalarAt(at);
+}
+
+Error Reader::arrayDestinationTooSmall(Size count, Size room) const
+{
+    return Error{ErrorCode::None,
+                 "The array has " + std::to_string(count) +
+                     " elements, the destination room for " + std::to_string(room) + ".",
+                 position(), buildPath()};
+}
+
+Result<std::vector<Int32>> Reader::readInt32Array()
+{
+    if (_error.has_value())
+    {
+        return failed<std::vector<Int32>>();
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failed<std::vector<Int32>>();
+    }
+
+    if (tag == TagTypedArray)
+    {
+        const Result<TypedArrayPlan> plan = typedArrayPlan(ElementType::Int);
+        if (!plan)
+        {
+            return failed<std::vector<Int32>>();
+        }
+        std::vector<Int32> result(plan->count);
+        const Status decoded = decodeInt32Elements(
+            *plan, std::span<Int32>{result.data(), result.size()});
+        if (!decoded)
+        {
+            return std::unexpected(decoded.error());
+        }
+        if (!endScalarAt(start))
+        {
+            return failed<std::vector<Int32>>();
+        }
+        return result;
+    }
+
+    const Result<Size> count = beginArray();
+    if (!count)
+    {
+        return failed<std::vector<Int32>>();
+    }
+    std::vector<Int32> result(*count);
+    for (Size index = 0; index < result.size(); ++index)
+    {
+        if (!readInt32Element(result[index]))
+        {
+            return failed<std::vector<Int32>>();
+        }
+    }
+    if (const Status status = endArray(); !status)
+    {
+        return std::unexpected(status.error());
+    }
+    return result;
+}
+
+Result<Size> Reader::readInt32ArrayInto(std::span<Int32> destination)
+{
+    if (_error.has_value())
+    {
+        return failed<Size>();
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failed<Size>();
+    }
+
+    if (tag == TagTypedArray)
+    {
+        // The C# TypedData checks the element type before the destination room.
+        const Result<TypedArrayPlan> plan = typedArrayPlan(ElementType::Int);
+        if (!plan)
+        {
+            return failed<Size>();
+        }
+        if (plan->count > destination.size())
+        {
+            _position = start;
+            return std::unexpected(arrayDestinationTooSmall(plan->count, destination.size()));
+        }
+        const Status decoded = decodeInt32Elements(*plan, destination.first(plan->count));
+        if (!decoded)
+        {
+            return std::unexpected(decoded.error());
+        }
+        if (!endScalarAt(start))
+        {
+            return failed<Size>();
+        }
+        return plan->count;
+    }
+
+    // A normal array: peek the count before beginArray, so a too-small destination consumes
+    // nothing (the C# PeekArrayCount).
+    const Result<Size> peeked = peekArrayCount(tag);
+    if (!peeked)
+    {
+        return failed<Size>();
+    }
+    if (*peeked > destination.size())
+    {
+        return std::unexpected(arrayDestinationTooSmall(*peeked, destination.size()));
+    }
+    const Result<Size> count = beginArray();
+    if (!count)
+    {
+        return failed<Size>();
+    }
+    BINJSON2_ASSERT(*count == *peeked);
+    for (Size index = 0; index < *count; ++index)
+    {
+        if (!readInt32Element(destination[index]))
+        {
+            return failed<Size>();
+        }
+    }
+    if (const Status status = endArray(); !status)
+    {
+        return std::unexpected(status.error());
+    }
+    return *count;
+}
+
+Result<std::vector<Int64>> Reader::readInt64Array()
+{
+    if (_error.has_value())
+    {
+        return failed<std::vector<Int64>>();
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failed<std::vector<Int64>>();
+    }
+
+    if (tag == TagTypedArray)
+    {
+        const Result<TypedArrayPlan> plan = typedArrayPlan(ElementType::Int);
+        if (!plan)
+        {
+            return failed<std::vector<Int64>>();
+        }
+        std::vector<Int64> result(plan->count);
+        const Status decoded = decodeInt64Elements(
+            *plan, std::span<Int64>{result.data(), result.size()});
+        if (!decoded)
+        {
+            return std::unexpected(decoded.error());
+        }
+        if (!endScalarAt(start))
+        {
+            return failed<std::vector<Int64>>();
+        }
+        return result;
+    }
+
+    const Result<Size> count = beginArray();
+    if (!count)
+    {
+        return failed<std::vector<Int64>>();
+    }
+    std::vector<Int64> result(*count);
+    for (Size index = 0; index < result.size(); ++index)
+    {
+        const Result<Int64> value = readInt64();
+        if (!value)
+        {
+            return failed<std::vector<Int64>>();
+        }
+        result[index] = *value;
+    }
+    if (const Status status = endArray(); !status)
+    {
+        return std::unexpected(status.error());
+    }
+    return result;
+}
+
+Result<std::vector<Float32>> Reader::readSingleArray()
+{
+    if (_error.has_value())
+    {
+        return failed<std::vector<Float32>>();
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failed<std::vector<Float32>>();
+    }
+
+    if (tag == TagTypedArray)
+    {
+        const Result<TypedArrayPlan> plan = typedArrayPlan();
+        if (!plan)
+        {
+            // The C# ReadSingleArray sizes with PeekTypedCount, whose finally restores the
+            // position to the value start even when the header is malformed. The error and its
+            // offset are already recorded; only the position differs, so restore it.
+            _position = start;
+            return failed<std::vector<Float32>>();
+        }
+        std::vector<Float32> result(plan->count);
+        const Status decoded = decodeSingleElements(
+            *plan, std::span<Float32>{result.data(), result.size()});
+        if (!decoded)
+        {
+            return std::unexpected(decoded.error());
+        }
+        if (!endScalarAt(start))
+        {
+            return failed<std::vector<Float32>>();
+        }
+        return result;
+    }
+
+    const Result<Size> count = beginArray();
+    if (!count)
+    {
+        return failed<std::vector<Float32>>();
+    }
+    std::vector<Float32> result(*count);
+    for (Size index = 0; index < result.size(); ++index)
+    {
+        Float32 value = 0;
+        if (!readNumberAsSingle(value))
+        {
+            return failed<std::vector<Float32>>();
+        }
+        result[index] = value;
+    }
+    if (const Status status = endArray(); !status)
+    {
+        return std::unexpected(status.error());
+    }
+    return result;
+}
+
+Result<Size> Reader::readSingleArrayInto(std::span<Float32> destination)
+{
+    if (_error.has_value())
+    {
+        return failed<Size>();
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failed<Size>();
+    }
+
+    // The C# ReadSingleArrayInto peeks the count before checking the numeric element type, so a
+    // too-small destination wins over a wrong typed element type.
+    Size count = 0;
+    if (tag == TagTypedArray)
+    {
+        const Result<Size> peeked = peekTypedArrayCount();
+        if (!peeked)
+        {
+            return failed<Size>();
+        }
+        count = *peeked;
+    }
+    else
+    {
+        const Result<Size> peeked = peekArrayCount(tag);
+        if (!peeked)
+        {
+            return failed<Size>();
+        }
+        count = *peeked;
+    }
+    if (count > destination.size())
+    {
+        return std::unexpected(arrayDestinationTooSmall(count, destination.size()));
+    }
+
+    if (tag == TagTypedArray)
+    {
+        const Result<TypedArrayPlan> plan = typedArrayPlan();
+        if (!plan)
+        {
+            return failed<Size>();
+        }
+        BINJSON2_ASSERT(plan->count == count);
+        const Status decoded = decodeSingleElements(*plan, destination.first(count));
+        if (!decoded)
+        {
+            return std::unexpected(decoded.error());
+        }
+        if (!endScalarAt(start))
+        {
+            return failed<Size>();
+        }
+        return count;
+    }
+
+    const Result<Size> opened = beginArray();
+    if (!opened)
+    {
+        return failed<Size>();
+    }
+    BINJSON2_ASSERT(*opened == count);
+    for (Size index = 0; index < count; ++index)
+    {
+        Float32 value = 0;
+        if (!readNumberAsSingle(value))
+        {
+            return failed<Size>();
+        }
+        destination[index] = value;
+    }
+    if (const Status status = endArray(); !status)
+    {
+        return std::unexpected(status.error());
+    }
+    return count;
+}
+
+Result<std::vector<Float64>> Reader::readDoubleArray()
+{
+    if (_error.has_value())
+    {
+        return failed<std::vector<Float64>>();
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failed<std::vector<Float64>>();
+    }
+
+    if (tag == TagTypedArray)
+    {
+        const Result<TypedArrayPlan> plan = typedArrayPlan();
+        if (!plan)
+        {
+            return failed<std::vector<Float64>>();
+        }
+        std::vector<Float64> result(plan->count);
+        const Status decoded = decodeDoubleElements(
+            *plan, std::span<Float64>{result.data(), result.size()});
+        if (!decoded)
+        {
+            return std::unexpected(decoded.error());
+        }
+        if (!endScalarAt(start))
+        {
+            return failed<std::vector<Float64>>();
+        }
+        return result;
+    }
+
+    const Result<Size> count = beginArray();
+    if (!count)
+    {
+        return failed<std::vector<Float64>>();
+    }
+    std::vector<Float64> result(*count);
+    for (Size index = 0; index < result.size(); ++index)
+    {
+        Float64 value = 0;
+        if (!readNumberAsDouble(value))
+        {
+            return failed<std::vector<Float64>>();
+        }
+        result[index] = value;
+    }
+    if (const Status status = endArray(); !status)
+    {
+        return std::unexpected(status.error());
+    }
+    return result;
+}
+
+Result<std::vector<bool>> Reader::readBoolArray()
+{
+    if (_error.has_value())
+    {
+        return failed<std::vector<bool>>();
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failed<std::vector<bool>>();
+    }
+
+    if (tag == TagTypedArray)
+    {
+        const Result<TypedArrayPlan> plan = typedArrayPlan(ElementType::Bool);
+        if (!plan)
+        {
+            return failed<std::vector<bool>>();
+        }
+        std::vector<bool> result(plan->count);
+        const Status decoded = decodeBoolElements(*plan, result);
+        if (!decoded)
+        {
+            return std::unexpected(decoded.error());
+        }
+        if (!endScalarAt(start))
+        {
+            return failed<std::vector<bool>>();
+        }
+        return result;
+    }
+
+    const Result<Size> count = beginArray();
+    if (!count)
+    {
+        return failed<std::vector<bool>>();
+    }
+    std::vector<bool> result(*count);
+    for (Size index = 0; index < result.size(); ++index)
+    {
+        const Result<bool> value = readBool();
+        if (!value)
+        {
+            return failed<std::vector<bool>>();
+        }
+        result[index] = *value;
+    }
+    if (const Status status = endArray(); !status)
+    {
+        return std::unexpected(status.error());
+    }
+    return result;
+}
+
+Result<std::vector<String>> Reader::readStringArray()
+{
+    if (_error.has_value())
+    {
+        return failed<std::vector<String>>();
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failed<std::vector<String>>();
+    }
+
+    if (tag == TagTypedArray)
+    {
+        const Result<TypedArrayPlan> plan = typedArrayPlan(ElementType::String);
+        if (!plan)
+        {
+            return failed<std::vector<String>>();
+        }
+        const Bytes data = _input.subspan(plan->dataStart, plan->end - plan->dataStart);
+        std::vector<String> result(plan->count);
+        Size position = 0;
+        for (Size index = 0; index < plan->count; ++index)
+        {
+            UInt64 length = 0;
+            const auto status = detail::tryReadVarint(data, position, length);
+            BINJSON2_ASSERT(status == detail::VarintStatus::Ok);
+            (void)status;
+            const auto byteCount = static_cast<Size>(length);
+            result[index].assign(reinterpret_cast<const char*>(data.data() + position),
+                                 byteCount);
+            position += byteCount;
+        }
+        BINJSON2_ASSERT(position == data.size());
+        if (!endScalarAt(start))
+        {
+            return failed<std::vector<String>>();
+        }
+        return result;
+    }
+
+    const Result<Size> count = beginArray();
+    if (!count)
+    {
+        return failed<std::vector<String>>();
+    }
+    std::vector<String> result(*count);
+    for (Size index = 0; index < result.size(); ++index)
+    {
+        const Result<StringView> text = readStringView();
+        if (!text)
+        {
+            return failed<std::vector<String>>();
+        }
+        result[index].assign(*text);
+    }
+    if (const Status status = endArray(); !status)
+    {
+        return std::unexpected(status.error());
+    }
+    return result;
+}
+
+Result<std::vector<Guid>> Reader::readGuidArray()
+{
+    if (_error.has_value())
+    {
+        return failed<std::vector<Guid>>();
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failed<std::vector<Guid>>();
+    }
+
+    if (tag == TagTypedArray)
+    {
+        const Result<TypedArrayPlan> plan = typedArrayPlan(ElementType::Guid);
+        if (!plan)
+        {
+            return failed<std::vector<Guid>>();
+        }
+        const Bytes data = _input.subspan(plan->dataStart, plan->end - plan->dataStart);
+        std::vector<Guid> result(plan->count);
+        for (Size index = 0; index < plan->count; ++index)
+        {
+            result[index] = Guid::fromBytes(data.subspan(index * Guid::ByteCount,
+                                                         Guid::ByteCount));
+        }
+        if (!endScalarAt(start))
+        {
+            return failed<std::vector<Guid>>();
+        }
+        return result;
+    }
+
+    const Result<Size> count = beginArray();
+    if (!count)
+    {
+        return failed<std::vector<Guid>>();
+    }
+    std::vector<Guid> result(*count);
+    for (Size index = 0; index < result.size(); ++index)
+    {
+        const Result<std::array<Byte, 16>> bytes = readGuid();
+        if (!bytes)
+        {
+            return failed<std::vector<Guid>>();
+        }
+        result[index] = Guid{*bytes};
+    }
+    if (const Status status = endArray(); !status)
+    {
+        return std::unexpected(status.error());
+    }
+    return result;
 }
 
 // ---------------------------------------------------------------------------- registered types

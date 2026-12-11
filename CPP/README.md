@@ -17,7 +17,10 @@ The current tree is a buildable slice of the port:
   type shared by both codecs. `io/writer_types.hpp` and `io/reader_types.hpp` define the typed
   registered-type overloads (`writeStruct<T>`, `readStruct<T>`, `readBlockInto<T>`, the
   `Writable`/`ConditionalWritable` concepts, converters), declared in the core headers and
-  defined beside them so the headers stay acyclic (ADR 0012).
+  defined beside them so the headers stay acyclic (ADR 0012). The typed-array convenience
+  overloads (`writeArray(span<T>)`, `writeTypedArray(const TypedArray&)`, `readInt32Array`,
+  `readSingleArrayInto`, ...) are declared in the core `io/writer.hpp`/`io/reader.hpp` and
+  defined in `src/io/` beside the raw typed-array encoder/validator (ADR 0013).
 * `include/binjson2/container/` — the container layer (spec §9, `PORT-010`):
   `header.hpp` (the 32-byte header and its flags), `integrity_key.hpp` (the HMAC key and the
   read-only `Unverified` key), `encode_options.hpp` (kind, content version, compression and
@@ -83,11 +86,13 @@ The current tree is a buildable slice of the port:
   includes it; see [`third_party/miniz/README.md`](third_party/miniz/README.md) and
   [ADR 0007](../docs/decisions/0007-deflate-backend.md).
 * `src/io/writer.cpp` — the writer core: scalars, arrays, objects, the per-root key and
-  string tables, typed arrays, and raw struct/block/extension values (§3–§8, §12.1); a known
+  string tables, typed arrays (including the typed-array convenience packing of ADR 0013), and
+  raw struct/block/extension values (§3–§8, §12.1); a known
   struct's record size is checked against the registry layout (§7.2).
 * `src/io/reader.cpp` — the reader core: tag dispatch, the ordered value checks, scalar and
   zero-copy string/binary/guid/timestamp views, containers, the per-root key and string
-  tables, typed-array validation, raw struct/block/extension views and the registry's
+  tables, typed-array validation and the typed-array convenience readers (ADR 0013), raw
+  struct/block/extension views and the registry's
   `StructSizeMismatch` check (§3–§8, §10, §11), plus the private format checks of the typed
   overloads (tolerant struct record, block plan/copy, extension plan, number reads) declared
   in `io/reader.hpp` and used by `io/reader_types.hpp` (ADR 0012).
@@ -121,7 +126,7 @@ The current tree is a buildable slice of the port:
   the typed conformance cases (`conformance_cases.*`), the typed-model writer and reader
   bridges (`writer_typed.*`, `reader_typed.*`), and the in-memory `FileSystem`
   (`memory_file_system.*`) with its numbered steps and injected cuts.
-* `tests/` — twenty-two CTest targets: `binjson2.version`, `binjson2.types`,
+* `tests/` — twenty-three CTest targets: `binjson2.version`, `binjson2.types`,
   `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
   `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
   `binjson2.deflate` (raw-Deflate round trips, known-answer streams, malformed input and the
@@ -149,7 +154,11 @@ The current tree is a buildable slice of the port:
   verification, the attempt list, key and kind through the fallback, the full interruption
   matrix, the `generations = 0` cut-after-remove case, `readAny`, header-first rejection,
   `detect`, damaged-`.bak1`/`.bak2`/`.tmp` recovery, non-ASCII path rendering, the
-  directory-as-missing-copy rule and the real-disk smoke test; ADR 0011).
+  directory-as-missing-copy rule and the real-disk smoke test; ADR 0011), and
+  `binjson2.typed_arrays` (the writer's seven `writeArray` element types against the shared
+  `tarr_*` vectors, `writeTypedArray` from the DOM, empty/large arrays, the reader family for
+  typed and normal arrays, the single/double conversions, the int32 range and wrong-type
+  errors, and the `Into` position/`None` guarantee; ADR 0013).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and
@@ -173,6 +182,8 @@ format. See:
   implementation review and the path-text rules are in it).
 * [`../docs/decisions/0012-typed-io.md`](../docs/decisions/0012-typed-io.md) — the typed
   `Writer`/`Reader` overloads, tolerant struct reads and the JSON converter payload forms.
+* [`../docs/decisions/0013-typed-array-conveniences.md`](../docs/decisions/0013-typed-array-conveniences.md) —
+  the typed-array convenience overloads for `Writer` and `Reader`.
 * [`../docs/porting/parity-matrix.md`](../docs/porting/parity-matrix.md) — what is ported.
 * [`../AGENTS.md`](../AGENTS.md) — ownership and workflow.
 

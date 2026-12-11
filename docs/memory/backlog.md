@@ -48,7 +48,7 @@ command, a vector or a reviewed file.
 | PORT-012 | Typed arrays and registered types (core) | cpp-porter | done | PORT-007, PORT-008 | Field types, layouts, sealed registry, size checks; reader 27/27; `binjson2.registry` |
 | PORT-012b | Typed converters and DOM wrappers | cpp-porter | done | PORT-012, PORT-008, PORT-009 | ADR 0010; converter seam, type-keyed registry, typed struct/block/extension access, chrono; `binjson2.typed_converters` 17 tests |
 | PORT-012c | Typed Writer/Reader and JSON converter forms | cpp-porter | done | PORT-012b | ADR 0012; typed `writeStruct`/`readStruct`/`readBlock`/`readExtension`/`read(converter)`, JSON `{"$name":…}` converter payloads, tolerant `asStruct<T>`; `binjson2.typed_io` |
-| PORT-012d | Typed-array convenience overloads | cpp-porter | todo | PORT-012 | C# `ReadInt32Array`/`ReadSingleArrayInto`/`WriteArray(span<int>)`-style overloads over the validated typed-array path; no format change |
+| PORT-012d | Typed-array convenience overloads | cpp-porter | done | PORT-012 | ADR 0013; 7 `writeArray` overloads, `writeTypedArray`, typed/normal `read*Array`/`Into`; `binjson2.typed_arrays` |
 | PORT-013 | Dump, self-test, canonical | cpp-porter | todo | PORT-010 | Embedded vectors and diagnostic output |
 | PORT-014 | Legacy v1 | cpp-porter | todo | PORT-008, PORT-009 | `LegacyV1Tests` equivalents |
 

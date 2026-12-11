@@ -37,6 +37,7 @@
 #include <binjson2/core/errors.hpp>
 #include <binjson2/core/types.hpp>
 #include <binjson2/detail/key_set_stack.hpp>
+#include <binjson2/dom/guid.hpp>
 #include <binjson2/io/element_type.hpp>
 #include <binjson2/io/read_limits.hpp>
 
@@ -155,6 +156,36 @@ public:
     // element-count and byte-length limits, the fixed-size lengths, bool padding bits, exact
     // varint and string consumption, and UTF-8. The returned data is a view of the input.
     [[nodiscard]] Result<TypedArrayView> readTypedArray();
+
+    // Typed-array convenience readers (the C# BJReader.Read*Array family, section 6). Each
+    // accepts a typed array of the corresponding element type OR a normal array of the
+    // corresponding logical elements, exactly like C#. The element-type conversions are:
+    //   readInt32Array  typed Int only; normal integers range-checked to int32;
+    //   readInt64Array  typed Int only; normal integers;
+    //   readSingleArray typed Float32/Float64/Int and normal numbers;
+    //   readDoubleArray typed Float64/Float32/Int and normal numbers;
+    //   readBoolArray   typed Bool; normal bools;
+    //   readStringArray typed String; normal strings (the result owns its UTF-8 text);
+    //   readGuidArray   typed Guid; normal guids.
+    // A wrong typed element type is TypeMismatch at the value start; an int32 out of range is
+    // NumberOutOfRange; a normal array element of the wrong kind is TypeMismatch. Allocation
+    // happens only after the typed header or the array count has been validated.
+    [[nodiscard]] Result<std::vector<Int32>> readInt32Array();
+    [[nodiscard]] Result<std::vector<Int64>> readInt64Array();
+    [[nodiscard]] Result<std::vector<Float32>> readSingleArray();
+    [[nodiscard]] Result<std::vector<Float64>> readDoubleArray();
+    [[nodiscard]] Result<std::vector<bool>> readBoolArray();
+    [[nodiscard]] Result<std::vector<String>> readStringArray();
+    [[nodiscard]] Result<std::vector<Guid>> readGuidArray();
+
+    // The allocating read into a caller buffer. Returns the element count. When the destination
+    // is too small, consumes nothing (the position is unchanged) and returns a failure with
+    // ErrorCode::None: a caller-buffer condition, not a format error, so the reader stays
+    // usable (the C# ArgumentException plus its position guarantee). The typed header and, for
+    // a normal array, the count are checked before BeginArray, so nothing is allocated or
+    // consumed on the too-small path.
+    [[nodiscard]] Result<Size> readInt32ArrayInto(std::span<Int32> destination);
+    [[nodiscard]] Result<Size> readSingleArrayInto(std::span<Float32> destination);
 
     // ------------------------------------------------------------------ registered types (raw)
 
@@ -293,6 +324,49 @@ private:
     // The C# CheckStructSize: a known struct of another size is StructSizeMismatch at `at`.
     // False records the error; unknown ids and extensions pass.
     [[nodiscard]] bool checkStructSize(UInt32 typeId, Size size, Size at, bool block);
+
+    // ---- typed-array convenience support (io/reader.cpp). One validated view feeds every
+    // element conversion; no format check is duplicated.
+
+    // Where a validated typed array's element bytes are. `start` is its tag; the position is
+    // after the data when the plan succeeds.
+    struct TypedArrayPlan final {
+        ElementType elementType = ElementType::Bool;
+        Size count = 0;
+        Size start = 0;
+        Size dataStart = 0;
+        Size end = 0;
+    };
+
+    // Consumes the tag (already known to be 0E) and validates the array; the position ends after
+    // the data. A wrong element type is the caller's to report (typedArrayPlan(expected) does it).
+    [[nodiscard]] Result<TypedArrayPlan> typedArrayPlan();
+    // The same, checking the element type first (the C# TypedData); a mismatch resets to the tag
+    // and fails TypeMismatch at the value start.
+    [[nodiscard]] Result<TypedArrayPlan> typedArrayPlan(ElementType expected);
+    // Validates the typed array at the position and restores it (the C# PeekTypedCount).
+    [[nodiscard]] Result<Size> peekTypedArrayCount();
+    // The element count of an array tag without consuming it (the C# PeekArrayCount).
+    [[nodiscard]] Result<Size> peekArrayCount(Byte tag);
+
+    // Decodes the already-validated element bytes. The destination has exactly plan.count
+    // elements. Integer decode mirrors the C# DecodeInt32 range check and position; the numeric
+    // decoders implement the C# Float32/Float64/Int conversions.
+    [[nodiscard]] Status decodeInt32Elements(const TypedArrayPlan& plan,
+                                             std::span<Int32> destination);
+    [[nodiscard]] Status decodeInt64Elements(const TypedArrayPlan& plan,
+                                             std::span<Int64> destination);
+    [[nodiscard]] Status decodeSingleElements(const TypedArrayPlan& plan,
+                                              std::span<Float32> destination);
+    [[nodiscard]] Status decodeDoubleElements(const TypedArrayPlan& plan,
+                                              std::span<Float64> destination);
+    [[nodiscard]] Status decodeBoolElements(const TypedArrayPlan& plan,
+                                            std::vector<bool>& destination);
+    // A normal-array integer with the C# ReadInt32 (ReadRanged) check: range-check before the
+    // value is counted, so a failure restores the position to the value start.
+    [[nodiscard]] bool readInt32Element(Int32& value);
+    // The caller-buffer condition of the typed-array Into readers (ErrorCode::None).
+    [[nodiscard]] Error arrayDestinationTooSmall(Size count, Size room) const;
 
     // One value: opens a container (the caller walks it) or consumes a whole scalar.
     [[nodiscard]] bool skipOne();

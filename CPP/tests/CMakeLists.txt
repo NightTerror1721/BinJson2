@@ -230,3 +230,15 @@ target_include_directories(binjson2_files_tests PRIVATE
 )
 target_link_libraries(binjson2_files_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.files COMMAND binjson2_files_tests)
+
+# Typed-array convenience overloads (spec/FORMAT.md section 6, PORT-012d, ADR 0013): the
+# Writer writeArray/writeTypedArray family and the Reader read*Array family.
+add_executable(binjson2_typed_arrays_tests
+    test_typed_arrays.cpp
+)
+target_include_directories(binjson2_typed_arrays_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_typed_arrays_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.typed_arrays COMMAND binjson2_typed_arrays_tests)

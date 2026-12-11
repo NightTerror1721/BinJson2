@@ -3,10 +3,9 @@
 // Typed Reader overloads for registered types (the C# BJReader.Types.cs): structs (including the
 // tolerant object/array forms), blocks, block-into, extensions and converters.
 //
-// The C# typed-array convenience overloads (`ReadInt32Array`, `ReadSingleArrayInto`,
-// `ReadDoubleArray`, ...) are not here: they are `PORT-012d`. `readTypedArray` and the DOM
-// `TypedArray` already cover the format; the typed layer in this header is the registered-type
-// surface only.
+// The typed-array convenience readers (`readInt32Array`, `readSingleArrayInto`, `readGuidArray`,
+// ...) are declared in io/reader.hpp and defined in src/io/reader.cpp next to the typed-array
+// validation; they are not registered-type operations.
 //
 // These definitions live here rather than in reader.hpp because they need the complete
 // RegisteredType and Converter<T>, while conversion/converter.hpp needs a complete Reader.

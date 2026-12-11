@@ -1,6 +1,8 @@
 #include <binjson2/io/writer.hpp>
+#include <binjson2/dom/typed_array.hpp>
 #include <binjson2/types/registry.hpp>
 
+#include <internal/little_endian.hpp>
 #include <internal/tags.hpp>
 #include <internal/text_hash.hpp>
 #include <internal/utf8.hpp>
@@ -163,6 +165,107 @@ void placeSlot(const std::vector<String>& texts, std::vector<UInt32>& slots, Siz
     return index;
 }
 
+// ---- typed-array element packing (section 6). The raw writer takes the already-encoded
+// element stream, so the packing lives here and nowhere else; the DOM writer and the span
+// overloads below both go through these helpers and then through writeTypedArrayRaw.
+
+void appendVarint(ByteVector& out, UInt64 value)
+{
+    const Size size = detail::varintSize(value);
+    const Size start = out.size();
+    out.resize(start + size);
+    detail::writeVarint(MutableBytes{out.data() + start, size}, value);
+}
+
+void appendBytes(ByteVector& out, Bytes data)
+{
+    out.insert(out.end(), data.begin(), data.end());
+}
+
+// Element i is bit i mod 8 of byte i / 8; unused high bits stay zero. bool and UInt8 both
+// convert to a truth test, so the DOM's stored-byte view and a bool span share one packer.
+template <class T>
+[[nodiscard]] ByteVector packBoolBits(std::span<const T> values)
+{
+    BINJSON2_ASSERT(typedArrayLengthFits((values.size() + 7) / 8));
+    ByteVector packed((values.size() + 7) / 8, 0);
+    for (Size index = 0; index < values.size(); ++index)
+    {
+        if (values[index] != 0)
+        {
+            packed[index >> 3] |= static_cast<Byte>(1u << (index & 7));
+        }
+    }
+    return packed;
+}
+
+template <class T>
+[[nodiscard]] ByteVector encodeIntElements(std::span<const T> values)
+{
+    ByteVector data;
+    data.reserve(values.size());
+    for (const T value : values)
+    {
+        appendVarint(data, detail::zigzag(static_cast<Int64>(value)));
+    }
+    BINJSON2_ASSERT(typedArrayLengthFits(data.size()));
+    return data;
+}
+
+[[nodiscard]] ByteVector encodeFloat32Elements(std::span<const Float32> values)
+{
+    BINJSON2_ASSERT(typedArrayLengthFits(static_cast<UInt64>(values.size()) * 4));
+    ByteVector data;
+    data.reserve(values.size() * 4);
+    for (const Float32 value : values)
+    {
+        detail::appendLittleEndian(data, std::bit_cast<UInt32>(value), 4);
+    }
+    return data;
+}
+
+[[nodiscard]] ByteVector encodeFloat64Elements(std::span<const Float64> values)
+{
+    BINJSON2_ASSERT(typedArrayLengthFits(static_cast<UInt64>(values.size()) * 8));
+    ByteVector data;
+    data.reserve(values.size() * 8);
+    for (const Float64 value : values)
+    {
+        detail::appendLittleEndian(data, std::bit_cast<UInt64>(value), 8);
+    }
+    return data;
+}
+
+// String and StringView both expose data()/size(); the caller has checked UTF-8.
+template <class T>
+[[nodiscard]] ByteVector encodeStringElements(std::span<const T> values)
+{
+    ByteVector data;
+    for (const T& value : values)
+    {
+        appendVarint(data, value.size());
+        if (!value.empty())
+        {
+            appendBytes(data, Bytes{reinterpret_cast<const Byte*>(value.data()), value.size()});
+        }
+    }
+    BINJSON2_ASSERT(typedArrayLengthFits(data.size()));
+    return data;
+}
+
+[[nodiscard]] ByteVector encodeGuidElements(std::span<const Guid> values)
+{
+    BINJSON2_ASSERT(typedArrayLengthFits(static_cast<UInt64>(values.size()) * Guid::ByteCount));
+    ByteVector data;
+    data.reserve(values.size() * Guid::ByteCount);
+    for (const Guid& value : values)
+    {
+        const auto bytes = value.bytes();
+        appendBytes(data, Bytes{bytes.data(), bytes.size()});
+    }
+    return data;
+}
+
 } // namespace
 
 Writer::Writer(WriterOptions options) : _options{options}
@@ -304,6 +407,9 @@ void Writer::writeTimestamp(Int64 unixMilliseconds)
 
 void Writer::writeTypedArrayRaw(ElementType elementType, Size count, Bytes data)
 {
+    // The C# CheckedLength bound: the caller (or the packer above) must not build a typed array
+    // of more than INT32_MAX - 64 element bytes. A caller error, not a data error.
+    BINJSON2_ASSERT(typedArrayLengthFits(data.size()));
     switch (elementType)
     {
         case ElementType::Bool:
@@ -349,6 +455,108 @@ void Writer::writeBoolArray(Bytes packedBits, Size count)
 {
     BINJSON2_ASSERT(packedBits.size() == (count + 7) / 8);
     writeTypedArrayRaw(ElementType::Bool, count, packedBits);
+}
+
+void Writer::writeArray(std::span<const bool> values)
+{
+    const ByteVector packed = packBoolBits(values);
+    writeBoolArray(Bytes{packed.data(), packed.size()}, values.size());
+}
+
+void Writer::writeArray(std::span<const Int32> values)
+{
+    const ByteVector data = encodeIntElements(values);
+    writeTypedArrayRaw(ElementType::Int, values.size(), Bytes{data.data(), data.size()});
+}
+
+void Writer::writeArray(std::span<const Int64> values)
+{
+    const ByteVector data = encodeIntElements(values);
+    writeTypedArrayRaw(ElementType::Int, values.size(), Bytes{data.data(), data.size()});
+}
+
+void Writer::writeArray(std::span<const Float32> values)
+{
+    const ByteVector data = encodeFloat32Elements(values);
+    writeTypedArrayRaw(ElementType::Float32, values.size(), Bytes{data.data(), data.size()});
+}
+
+void Writer::writeArray(std::span<const Float64> values)
+{
+    const ByteVector data = encodeFloat64Elements(values);
+    writeTypedArrayRaw(ElementType::Float64, values.size(), Bytes{data.data(), data.size()});
+}
+
+void Writer::writeArray(std::span<const StringView> values)
+{
+    // The writer's writeString contract: text is UTF-8. An empty string is valid; there is no
+    // null element to reject because a StringView cannot be null (size 0 is the empty string).
+    BINJSON2_ASSERT(std::all_of(values.begin(), values.end(),
+                                [](StringView value) noexcept { return isValidText(value); }));
+    const ByteVector data = encodeStringElements(values);
+    writeTypedArrayRaw(ElementType::String, values.size(), Bytes{data.data(), data.size()});
+}
+
+void Writer::writeArray(std::span<const Guid> values)
+{
+    const ByteVector data = encodeGuidElements(values);
+    writeTypedArrayRaw(ElementType::Guid, values.size(), Bytes{data.data(), data.size()});
+}
+
+void Writer::writeTypedArray(const TypedArray& array)
+{
+    const Size count = array.size();
+    switch (array.elementType())
+    {
+        case ElementType::Bool:
+        {
+            const Result<std::span<const UInt8>> values = array.boolValues();
+            BINJSON2_ASSERT(values.has_value());
+            const ByteVector packed = packBoolBits(*values);
+            writeBoolArray(Bytes{packed.data(), packed.size()}, count);
+            return;
+        }
+        case ElementType::Int:
+        {
+            const Result<std::span<const Int64>> values = array.int64Values();
+            BINJSON2_ASSERT(values.has_value());
+            writeArray(*values);
+            return;
+        }
+        case ElementType::Float32:
+        {
+            const Result<std::span<const Float32>> values = array.float32Values();
+            BINJSON2_ASSERT(values.has_value());
+            writeArray(*values);
+            return;
+        }
+        case ElementType::Float64:
+        {
+            const Result<std::span<const Float64>> values = array.float64Values();
+            BINJSON2_ASSERT(values.has_value());
+            writeArray(*values);
+            return;
+        }
+        case ElementType::String:
+        {
+            const Result<std::span<const String>> values = array.stringValues();
+            BINJSON2_ASSERT(values.has_value());
+            BINJSON2_ASSERT(std::all_of(values->begin(), values->end(),
+                                        [](const String& value) noexcept {
+                                            return isValidText(StringView{value});
+                                        }));
+            const ByteVector data = encodeStringElements(*values);
+            writeTypedArrayRaw(ElementType::String, count, Bytes{data.data(), data.size()});
+            return;
+        }
+        case ElementType::Guid:
+        {
+            const Result<std::span<const Guid>> values = array.guidValues();
+            BINJSON2_ASSERT(values.has_value());
+            writeArray(*values);
+            return;
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------- registered types

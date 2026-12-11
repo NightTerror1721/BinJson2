@@ -42,3 +42,4 @@ Do not use an ADR for a routine task or a temporary workaround. Use `memory/back
 | [0010](0010-typed-conversion.md) | Typed converters, type identity and the chrono adapter | Accepted |
 | [0011](0011-file-system-seam.md) | C++ file-system seam, atomic writes and fallback reads | Accepted |
 | [0012](0012-typed-io.md) | Typed I/O, tolerant struct reads and JSON converter payloads | Accepted |
+| [0013](0013-typed-array-conveniences.md) | Typed-array convenience overloads for Writer and Reader | Accepted |

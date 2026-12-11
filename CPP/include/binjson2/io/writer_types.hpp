@@ -3,9 +3,10 @@
 // Typed Writer overloads for registered types (the C# BJWriter.Types.cs): structs, blocks,
 // extensions, converters and the Writable concepts of io/writer.hpp.
 //
-// The C# typed-array convenience overloads (the `WriteArray(span<T>)` family) are not here:
-// they are `PORT-012d`. The raw writer entry points and the DOM `TypedArray` already cover the
-// format; the typed layer in this header is the registered-type surface only.
+// The typed-array convenience overloads (the `writeArray(span<T>)` family and
+// `writeTypedArray(const TypedArray&)`) are declared in io/writer.hpp and defined in
+// src/io/writer.cpp next to the raw typed-array encoder; they are not registered-type
+// operations, so they do not need this header's registry/converter includes.
 //
 // These definitions live here rather than in writer.hpp because they need the complete
 // RegisteredType and Converter<T>, while conversion/converter.hpp needs a complete Writer (it

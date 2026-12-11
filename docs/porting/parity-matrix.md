@@ -10,7 +10,7 @@ Status legend:
 | `in progress` | C++ implementation exists but is not vector-complete |
 | `parity` | C++ passes the same vectors and edge cases as C# |
 
-Last updated: 2026-12-11 (after ADR 0005/0006/0007/0008/0009/0010/0011/0012, the harness, `PORT-000`..`PORT-012` core, `PORT-008`/`PORT-009`/`PORT-011`/`PORT-012b`/`PORT-012c`, `SPEC-001`/`SPEC-002` and `QA-002a`..`QA-002c`).
+Last updated: 2026-12-11 (after ADR 0005/0006/0007/0008/0009/0010/0011/0012/0013, the harness, `PORT-000`..`PORT-012` core, `PORT-008`/`PORT-009`/`PORT-011`/`PORT-012b`..`PORT-012d`, `SPEC-001`/`SPEC-002` and `QA-002a`..`QA-002c`).
 
 The C# source and C++ target columns are for orientation only. C++ is not required to copy
 the C# layout; parity means the same format behaviour and the same feature coverage
@@ -18,7 +18,7 @@ the C# layout; parity means the same format behaviour and the same feature cover
 
 | Area | C# source | C++ target | C# | C++ | Evidence / notes |
 |------|-----------|------------|----|-----|------------------|
-| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest 22/22 Debug+Release on GCC 15.2 and MSVC; warning policy in `binjson2_warnings` (miniz follows ADR 0007) |
+| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest 23/23 Debug+Release on GCC 15.2 and MSVC; warning policy in `binjson2_warnings` (miniz follows ADR 0007) |
 | Common types | n/a | `include/binjson2/core/types.hpp` | n/a | `skeleton` | CTest `binjson2.types`; numeric `Byte = std::uint8_t` (`PORT-000`); naming/class rules in `docs/architecture/cpp-style.md` |
 | Conformance harness | n/a | `CPP/tests/support/` | n/a | `parity` | Values (55/55 both ways), 27/27 value-root invalid and 23/23 container-root invalid; all 50 invalid vectors covered |
 | Error model | `Runtime/Errors/` | `include/binjson2/core/errors.hpp` | `reference` | `in progress` | ADR 0005; 32 `ErrorCode` + 10 `LimitKind` + `Error`/`Result`; `binjson2.errors`; reader/writer check order pending |
@@ -38,7 +38,7 @@ the C# layout; parity means the same format behaviour and the same feature cover
 | String table / interning | `Runtime/Internal/BJBuffer.cs`, writer/reader | `src/io/writer.cpp`, `src/io/reader.cpp` | `reference` | `parity` | Writer interning and reader resolution (`0A`/`09`), limits and typed-array non-interning |
 | DOM | `Runtime/Dom/` | `include/binjson2/dom/`, `src/dom/` | `reference` | `parity` | ADR 0008; `binjson2.dom` 15 tests; 55/55 values and 27/27 invalid value roots; 4 roots + 4 sections re-encode; 1000-tree differential (aliasing/freeze/equality/clone) |
 | Text JSON | `Runtime/Json/` | `include/binjson2/json/`, `src/json/` | `reference` | `parity` | ADR 0009; `binjson2.text_json` 21 tests; 54/55 values lossless (NaN lossy by §13), 4+4 containers; 607k-line differential; only the documented `Q-013` input subset differs |
-| Typed arrays | `Runtime/Dom/BJTypedArray.cs`, reader/writer | `src/io/writer.cpp`, `src/io/reader.cpp`, `dom/typed_array.*` | `reference` | `in progress` | Raw encode/decode for all 6 element types with exact validation; DOM typed arrays and accessors; the C# typed-array convenience overloads (`ReadInt32Array`, `WriteArray(span<int>)`, ...) are `PORT-012d` |
+| Typed arrays | `Runtime/Dom/BJTypedArray.cs`, reader/writer | `src/io/writer.cpp`, `src/io/reader.cpp`, `dom/typed_array.*` | `reference` | `parity` | Raw encode/decode for all 6 element types, the 7 `writeArray` overloads, `writeTypedArray`, the typed/normal `read*Array` family and `Into`; `binjson2.typed_arrays` 9 tests; 37/37 differential |
 | Struct layouts | `Runtime/Types/BJStructLayout.cs` | `include/binjson2/types/field_type.hpp`, `struct_layout.*` | `reference` | `parity` | Field types/sizes, packing, name rules, get/set values; `binjson2.registry` |
 | Registered structs | `Runtime/Types/BJTypeRegistry.cs`, DOM | `include/binjson2/types/registry.*`, `dom/struct_value.*` | `reference` | `parity` | Sealed registry, ids/names, stable lookup, struct/extension kind, size checks, type-keyed registration, typed I/O and tolerant object/array reads |
 | Blocks | `Runtime/Dom/BJBlock.cs`, reader/writer | `src/io/writer.cpp`, `src/io/reader.cpp`, `dom/block.*`, `io/*_types.hpp` | `reference` | `parity` | Raw and typed encode/decode, registry record-size checks, DOM `get`/`toArray`/`copyTo`/`toObjects`, `readBlockInto` position guarantee |

@@ -28,6 +28,7 @@
 
 #include <binjson2/core/types.hpp>
 #include <binjson2/detail/key_set_stack.hpp>
+#include <binjson2/dom/guid.hpp>
 #include <binjson2/io/element_type.hpp>
 #include <binjson2/io/writer_options.hpp>
 
@@ -38,6 +39,8 @@
 namespace binjson2 {
 
 class RegisteredType;
+
+class TypedArray;
 
 class Writer;
 
@@ -97,10 +100,34 @@ public:
     // Bool it must be ceil(count/8) with zero padding bits, for Float32/Float64/Guid it must
     // be 4/8/16 bytes per element, and for Int/String the element stream must consume exactly
     // data (checked by a debug-only walk). A mismatch is a caller bug and asserts.
+    // The data length must fit the C# CheckedLength bound, INT32_MAX - 64 bytes
+    // (typedArrayLengthFits); exceeding it is a caller precondition and asserts.
     void writeTypedArrayRaw(ElementType elementType, Size count, Bytes data);
 
     // Packed bool bits: element i is bit i mod 8 of byte i / 8, unused high bits zero.
     void writeBoolArray(Bytes packedBits, Size count);
+
+    // Typed-array convenience overloads (the C# BJWriter.WriteArray family, section 6). Each
+    // packs the elements and writes 0E elementType count byteLength data through the one raw
+    // entry point. Int uses one zigzag varint per element, Float32/Float64/Guid are
+    // little-endian, a String is a varint byte length plus UTF-8 (never interned, and no null:
+    // an empty string is valid), and bools are packed into bits. Precondition, asserted in
+    // debug builds: every string is valid UTF-8 (writeString's contract). Use key() +
+    // writeArray for a keyed field; there is no WriteArray(key, span<T>) overload. An encoded
+    // element stream over MaxTypedArrayByteLength (INT32_MAX - 64 bytes, the C# CheckedLength
+    // bound) is a caller error and asserts (typedArrayLengthFits).
+    void writeArray(std::span<const bool> values);
+    void writeArray(std::span<const Int32> values);
+    void writeArray(std::span<const Int64> values);
+    void writeArray(std::span<const Float32> values);
+    void writeArray(std::span<const Float64> values);
+    void writeArray(std::span<const StringView> values);
+    void writeArray(std::span<const Guid> values);
+
+    // A DOM typed array (the C# BJWriter.WriteTypedArray): dispatches on its element type and
+    // uses the same writeArray overloads, so there is one encoded-stream implementation. The
+    // typed array owns its strings; they are not interned.
+    void writeTypedArray(const TypedArray& array);
 
     // ------------------------------------------------------------------ registered types (raw)
 
