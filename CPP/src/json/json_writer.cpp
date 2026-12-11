@@ -84,6 +84,9 @@ private:
 
     String& _output;
     const JsonOptions& _options;
+    // Decoded extension payload levels currently open. Each one costs ExtensionDepthCost tree
+    // levels, so a chain of extensions is bounded like the C# writer.
+    Size _extensionNesting = 0;
 };
 
 void JsonWriter::write(const Value& value, Size depth)
@@ -448,19 +451,48 @@ void JsonWriter::writeExtension(const Extension& value, Size depth)
     const bool tagged = _options.taggedExtendedTypes();
     if (type != nullptr)
     {
-        // Extension converters exist (PORT-012b); their JSON payload form is PORT-012c, so a
-        // registered extension still shows its raw payload here.
-        if (tagged)
+        if (type->payloadIsValue())
         {
-            const String tag = "$" + String{type->name()};
-            openTag(tag, depth);
+            // A converter payload is shown as the bare value it decodes to (section 13). A
+            // payload that is not a value falls back to the raw $ext form, like the C# writer.
+            const Result<Value> payload = value.payloadAsValue();
+            if (payload)
+            {
+                // One payload level costs ExtensionDepthCost tree levels (the C# CheckDepth).
+                // The counter is restored below on every normal exit; a failed allocation
+                // aborts the whole serialization, so no observer sees it.
+                ++_extensionNesting;
+                BINJSON2_ASSERT(depth + detail::ExtensionDepthCost * _extensionNesting <=
+                                detail::MaxTreeDepth);
+
+                if (tagged)
+                {
+                    const String tag = "$" + String{type->name()};
+                    openTag(tag, depth);
+                }
+                write(*payload, tagged ? depth + 1 : depth);
+                if (tagged)
+                {
+                    closeTag(depth);
+                }
+                --_extensionNesting;
+                return;
+            }
         }
-        writeTagged("$bin", detail::encodeBase64(value.payload()));
-        if (tagged)
+        else
         {
-            closeTag(depth);
+            if (tagged)
+            {
+                const String tag = "$" + String{type->name()};
+                openTag(tag, depth);
+            }
+            writeTagged("$bin", detail::encodeBase64(value.payload()));
+            if (tagged)
+            {
+                closeTag(depth);
+            }
+            return;
         }
-        return;
     }
 
     if (!tagged)

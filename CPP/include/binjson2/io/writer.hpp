@@ -20,19 +20,44 @@
 // Registered application types: the raw entry points below take the already-packed record
 // and payload bytes. When WriterOptions::types() is set and the id is a known struct, the
 // declared size is checked against its layout; a mismatch is a caller error (asserted), and an
-// unknown id is written unchanged. The typed wrappers that take a pointer to a C++ struct are
-// PORT-012c; the typed DOM access is in dom/struct_value.hpp, dom/block.hpp and
-// dom/extension.hpp. Struct fields are packed little-endian without padding (spec/FORMAT.md,
-// section 7.1).
+// unknown id is written unchanged. The typed wrappers (writeStruct<T>, writeBlock<T>,
+// writeExtension<T>, writeWithConverter and the Writable concepts) are declared here and
+// defined in io/writer_types.hpp, which needs the complete registered-type and converter types;
+// the typed DOM access is in dom/struct_value.hpp, dom/block.hpp and dom/extension.hpp. Struct
+// fields are packed little-endian without padding (spec/FORMAT.md, section 7.1).
 
 #include <binjson2/core/types.hpp>
 #include <binjson2/detail/key_set_stack.hpp>
 #include <binjson2/io/element_type.hpp>
 #include <binjson2/io/writer_options.hpp>
 
+#include <concepts>
+#include <span>
 #include <vector>
 
 namespace binjson2 {
+
+class RegisteredType;
+
+class Writer;
+
+template <class T>
+class Converter;
+
+// A type that writes itself as one complete value (the C# IBJWritable): it has a
+// `void writeTo(Writer&) const`. The writer checks that the call wrote exactly one complete
+// value, like the C# BJWriter.Write(IBJWritable).
+template <class T>
+concept Writable = requires(const T& value, Writer& writer) {
+    { value.writeTo(writer) } -> std::same_as<void>;
+};
+
+// A Writable that may decline to be written (the C# IBJConditionalWritable): a false
+// shouldWrite() makes writeField skip the key and the value.
+template <class T>
+concept ConditionalWritable = Writable<T> && requires(const T& value) {
+    { value.shouldWrite() } -> std::convertible_to<bool>;
+};
 
 class Writer final {
 public:
@@ -86,6 +111,72 @@ public:
     // 11 typeId length payload. typeId must be 1..2^31-1.
     void writeExtensionRaw(UInt32 typeId, Bytes payload);
 
+    // ------------------------------------------------------------------ typed values (io/writer_types.hpp)
+
+    // Writes `value` with `converter`, which must write exactly one complete value
+    // (precondition, asserted; the C# BJWriter.Write<T>(in T, BJConverter<T>)).
+    template <class T>
+    void writeWithConverter(const T& value, const Converter<T>& converter);
+
+    // A struct of an already resolved type. Preconditions, asserted in debug builds: `type` is
+    // the registered struct bound to T and its record is exactly sizeof(T) bytes (the C#
+    // BJWriter.WriteStruct<T>(BJStructType<T>, in T)).
+    template <class T>
+    void writeStruct(const RegisteredType& type, const T& value);
+
+    // A struct of the type options().types() has registered for T. Precondition, asserted: the
+    // writer has a registry with that struct (the C# Registry()); use the resolved form when it
+    // does not.
+    template <class T>
+    void writeStruct(const T& value);
+
+    // A block of an already resolved type (one copy, no lookup per record).
+    template <class T>
+    void writeBlock(const RegisteredType& type, std::span<const T> records);
+    template <class T>
+    void writeBlock(std::span<const T> records);
+
+    // An extension of an already resolved type: its converter writes the payload into a nested,
+    // registry-aware canonical writer (an independent root with its own key and string tables,
+    // spec/FORMAT.md section 7.3).
+    template <class T>
+    void writeExtension(const RegisteredType& type, const T& value);
+    template <class T>
+    void writeExtension(const T& value);
+
+    // Key, then `value` with `converter` (the C# Write(string, in T, BJConverter<T>)).
+    template <class T>
+    void writeField(StringView keyText, const T& value, const Converter<T>& converter);
+
+    // A type that writes itself as one complete value. Precondition, asserted: it writes exactly
+    // one complete value (the C# IBJWritable).
+    template <class T>
+        requires Writable<T>
+    void writeWritable(const T& value)
+    {
+        [[maybe_unused]] const Size depthBefore = depth();
+        [[maybe_unused]] const Size markBefore = valueMark();
+        value.writeTo(*this);
+        BINJSON2_ASSERT(depth() == depthBefore && valueMark() == markBefore + 1);
+    }
+
+    // Key and value; a ConditionalWritable whose shouldWrite() is false writes neither (the C#
+    // Write(string, IBJWritable?)).
+    template <class T>
+        requires Writable<T>
+    void writeField(StringView keyText, const T& value)
+    {
+        if constexpr (ConditionalWritable<T>)
+        {
+            if (!value.shouldWrite())
+            {
+                return;
+            }
+        }
+        key(keyText);
+        writeWritable(value);
+    }
+
     // ------------------------------------------------------------------ containers
 
     // A known count writes its header once; the value must then write exactly that many
@@ -138,6 +229,13 @@ private:
 
     void beforeValue();
     void afterValue();
+
+    // Values written at the current level, the root counting as one (the C# ValueMark). This is
+    // how writeWithConverter/writeWritable check that a writer wrote exactly one value.
+    [[nodiscard]] Size valueMark() const noexcept
+    {
+        return _frames.empty() ? (_rootWritten ? Size{1} : Size{0}) : _frames.back().written;
+    }
 
     void writeIntegerBody(Int64 value);
     void writeText(Byte tag, StringView text, Size byteCount);

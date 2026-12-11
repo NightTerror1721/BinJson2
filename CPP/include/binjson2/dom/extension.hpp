@@ -54,7 +54,7 @@ public:
         BINJSON2_ASSERT(type.converter() != nullptr);
         BINJSON2_ASSERT(type.registry() != nullptr);
 
-        Writer writer{WriterOptions{}.withTypes(type.registry())};
+        Writer writer{WriterOptions::forPayload(type.registry())};
         static_cast<const Converter<T>*>(type.converter())->write(writer, value);
         BINJSON2_ASSERT(writer.isComplete());
         return Extension{type.id(), writer.takeBytes(), &type};

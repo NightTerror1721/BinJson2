@@ -26,6 +26,8 @@ public:
     static constexpr bool DefaultCompactIntegralFloats = true;
     static constexpr Size DefaultInitialCapacity = 4096;
     static constexpr Size DefaultMaxDepth = 128;
+    // First buffer of an extension payload writer (the C# ForPayload initialCapacity).
+    static constexpr Size PayloadInitialCapacity = 256;
 
     // Preconditions, asserted in debug builds: internMinBytes >= 0,
     // internMaxBytes >= internMinBytes, maxDepth > 0.
@@ -78,6 +80,21 @@ public:
         WriterOptions copy{*this};
         copy._types = types;
         return copy;
+    }
+
+    // Options of the nested writer of an extension payload (the C# BJWriterOptions.ForPayload):
+    // canonical, never interned, a small first buffer, the registry that owns the type. The
+    // payload is an independent root with its own key and string tables (spec/FORMAT.md,
+    // section 7.3).
+    [[nodiscard]] static WriterOptions forPayload(const TypeRegistry* types) noexcept
+    {
+        return WriterOptions{DefaultInternStrings,
+                             DefaultInternMinBytes,
+                             DefaultInternMaxBytes,
+                             DefaultCompactIntegralFloats,
+                             PayloadInitialCapacity,
+                             DefaultMaxDepth,
+                             types};
     }
 
 private:

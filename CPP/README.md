@@ -14,12 +14,16 @@ The current tree is a buildable slice of the port:
   `io/writer.hpp` plus its immutable `io/writer_options.hpp`, the streaming reader in
   `io/reader.hpp`, and the read limits in `io/read_limits.hpp` (spec §11: `Save`, `Pack`,
   `Trusted`, `ReadLimits{}` = `Pack`). `io/element_type.hpp` holds the typed-array element
-  type shared by both codecs.
+  type shared by both codecs. `io/writer_types.hpp` and `io/reader_types.hpp` define the typed
+  registered-type overloads (`writeStruct<T>`, `readStruct<T>`, `readBlockInto<T>`, the
+  `Writable`/`ConditionalWritable` concepts, converters), declared in the core headers and
+  defined beside them so the headers stay acyclic (ADR 0012).
 * `include/binjson2/container/` — the container layer (spec §9, `PORT-010`):
   `header.hpp` (the 32-byte header and its flags), `integrity_key.hpp` (the HMAC key and the
   read-only `Unverified` key), `encode_options.hpp` (kind, content version, compression and
-  level), `document.hpp` (the decoded body, its sections and section readers) and
-  `container.hpp` (`encodeRaw`, `encodeSections`, `verifyContainer`, `decodeContainer`).
+  level), `document.hpp` (the decoded body, its sections and section readers, and the registry
+  its readers and typed root access use) and `container.hpp` (`encodeRaw`, `encodeSections`,
+  `verifyContainer`, `decodeContainer`).
 * `include/binjson2/types/` — the registered-type layer (spec §7, `PORT-012`/`PORT-012b`):
   `field_type.hpp` (the 11 fixed-size field types and their names/sizes), `struct_layout.hpp`
   (the ordered, packed layout, its validation and the type-erased field get/set of tools) and
@@ -29,7 +33,7 @@ The current tree is a buildable slice of the port:
 * `include/binjson2/conversion/` — `converter.hpp`, the typed converter seam (the C#
   `BJConverter<T>`): `write`/`read` for exactly one value, the default `toValue`/`fromValue`
   DOM mapping, a non-owning converter stored in the registry (ADR 0010). The typed
-  `Writer`/`Reader` overloads and JSON converter payloads are `PORT-012c`.
+  `Writer`/`Reader` overloads are in `io/writer_types.hpp`/`io/reader_types.hpp` (ADR 0012).
 * `include/binjson2/dom/` — the owning DOM (spec §3–8, 10–11, `PORT-008`, ADR 0008):
   `value.hpp` (the tagged, value-semantics `Value`, its factories and typed accessors, the
   `.NET` timestamp range constants, the canonical `TimePoint`
@@ -38,7 +42,10 @@ The current tree is a buildable slice of the port:
   `array.hpp`/`object.hpp` (ordered mutable containers that a `Value` shares, with `freeze`),
   `typed_array.hpp`, `struct_value.hpp`/`block.hpp`/`extension.hpp` (typed `fromTyped<T>`,
   `as<T>`/`as<T>(registry)`, `get<T>`/`toArray<T>`/`copyTo<T>` and the converter-backed
-  `payloadAsValue`) and `guid.hpp` (the immutable payloads), plus `dom_reader.hpp` (`readValue`,
+  `payloadAsValue`), `typed_dom.hpp` (`Value::fromStruct/fromBlock/fromExtension<T>`,
+  `Value::asStruct<T>`/`tryGetStruct<T>`, `Object::getStruct<T>`/`tryGetStruct<T>`) and
+  `struct_conversion.hpp` (the shared value → record `fillRecord`), plus `guid.hpp` (the
+  immutable payloads), `dom_reader.hpp` (`readValue`,
   `decodeValue`) and `dom_writer.hpp` (`writeValue`, `encodeValue`). `Document::readRoot`/
   `readSection` compose them with the existing container readers.
 * `include/binjson2/json/` — text JSON (spec §13, `PORT-009`, ADR 0009): `json_options.hpp`
@@ -72,14 +79,17 @@ The current tree is a buildable slice of the port:
 * `src/io/reader.cpp` — the reader core: tag dispatch, the ordered value checks, scalar and
   zero-copy string/binary/guid/timestamp views, containers, the per-root key and string
   tables, typed-array validation, raw struct/block/extension views and the registry's
-  `StructSizeMismatch` check (§3–§8, §10, §11). The typed wrappers are `PORT-012c`.
+  `StructSizeMismatch` check (§3–§8, §10, §11), plus the private format checks of the typed
+  overloads (tolerant struct record, block plan/copy, extension plan, number reads) declared
+  in `io/reader.hpp` and used by `io/reader_types.hpp` (ADR 0012).
 * `src/types/` — the layout factory/validation and the type-erased field codec
   (`struct_layout.cpp`), and the registry (`registry.cpp`, §7).
 * `src/dom/` — the DOM: the factories/accessors (`value.cpp`), the containers
   (`array.cpp`, `object.cpp`), the payloads (`typed_array.cpp`, `struct_value.cpp`,
   `block.cpp`, `extension.cpp`, `guid.cpp`), the shared depth-limited tree operations
-  (`tree_ops.*`), the shared record-to-object conversion (`struct_fields.hpp`) and the
-  reader/writer bridge (`dom_reader.cpp`, `dom_writer.cpp`).
+  (`tree_ops.*`), the shared record-to-object conversion and value → record `fillRecord`
+  (`struct_fields.hpp`, `struct_value.cpp`) and the reader/writer bridge (`dom_reader.cpp`,
+  `dom_writer.cpp`).
 * `src/json/` — text JSON: the option validation (`json_options.cpp`), the private text
   helpers (`json_text.hpp`, `json_text.cpp`: UTF-8/UTF-16, .NET-compatible float spelling,
   guid/time text, base64), the writer (`json_writer.cpp`) and the parser (`json_parser.cpp`).
@@ -93,7 +103,7 @@ The current tree is a buildable slice of the port:
   `spec/vectors` locator (`vectors.*`), the typed-notation value model (`typed_value.*`),
   the typed conformance cases (`conformance_cases.*`), and the typed-model writer and reader
   bridges (`writer_typed.*`, `reader_typed.*`).
-* `tests/` — twenty CTest targets: `binjson2.version`, `binjson2.types`,
+* `tests/` — twenty-one CTest targets: `binjson2.version`, `binjson2.types`,
   `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
   `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
   `binjson2.deflate` (raw-Deflate round trips, known-answer streams, malformed input and the
@@ -109,10 +119,14 @@ The current tree is a buildable slice of the port:
   and the `containers.json` roots/sections through `Document::readRoot`/`readSection`),
   `binjson2.text_json` (every C# `JsonTests` case, the section 13 edges, float/guid/time/base64
   text, typed arrays, registered types, 300 random trees, and all 55 values plus the container
-  roots/sections through JSON; `binjson2.json` remains the test-support reader) and
+  roots/sections through JSON; `binjson2.json` remains the test-support reader),
   `binjson2.typed_converters` (the converter seam, type-keyed registration, `Vec3` struct,
   block and converter-backed extension DOM access, `UnknownType`/`CustomTypeMismatch`/
-  `StructSizeMismatch`, nested/empty/large payloads and the `std::chrono` timestamp adapter).
+  `StructSizeMismatch`, nested/empty/large payloads and the `std::chrono` timestamp adapter)
+  and `binjson2.typed_io` (the typed `Writer`/`Reader` overloads, tolerant object/array struct
+  reads, the JSON `$name`/`$bin`/`$ext` converter forms, `readBlockInto`'s position
+  guarantee, the extension-depth boundary, the `struct_pt3` vector regression,
+  converters/`Writable` and the typed DOM conveniences; ADR 0012).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and
@@ -131,6 +145,8 @@ format. See:
   text-JSON API and encoding decisions.
 * [`../docs/decisions/0010-typed-conversion.md`](../docs/decisions/0010-typed-conversion.md) —
   the typed converter seam, type-keyed registration and the chrono adapter.
+* [`../docs/decisions/0012-typed-io.md`](../docs/decisions/0012-typed-io.md) — the typed
+  `Writer`/`Reader` overloads, tolerant struct reads and the JSON converter payload forms.
 * [`../docs/porting/parity-matrix.md`](../docs/porting/parity-matrix.md) — what is ported.
 * [`../AGENTS.md`](../AGENTS.md) — ownership and workflow.
 

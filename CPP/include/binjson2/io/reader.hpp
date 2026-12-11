@@ -29,7 +29,9 @@
 // block's record size) is checked against its layout and a mismatch is StructSizeMismatch at
 // the size varint, exactly like the C# CheckStructSize. An unknown id is preserved raw; a
 // known type is never required and no UnknownType comes from a raw read (that is a DOM/access
-// error). The typed wrappers and converters are PORT-012c; the typed DOM access is in
+// error). The typed wrappers (readStruct<T>, readBlock<T>, readBlockInto<T>, readExtension<T>,
+// readWithConverter) are declared here and defined in io/reader_types.hpp, which needs the
+// complete registered-type and converter types; the typed DOM access is in
 // dom/struct_value.hpp, dom/block.hpp and dom/extension.hpp.
 
 #include <binjson2/core/errors.hpp>
@@ -40,11 +42,19 @@
 
 #include <array>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace binjson2 {
 
+class RegisteredType;
+
+class StructLayout;
+
 class TypeRegistry;
+
+template <class T>
+class Converter;
 
 class Reader final {
 public:
@@ -156,6 +166,49 @@ public:
     // 11 typeId length payload.
     [[nodiscard]] Result<ExtensionView> readExtension();
 
+    // ------------------------------------------------------------------ typed values (reader_types.hpp)
+
+    // A struct of the type this reader's registry has for T. Precondition, asserted: the reader
+    // carries that registry and T is registered as a struct (the C# Registry().GetStruct<T>).
+    // Also accepts an object with exactly the layout fields (any order) or an array with one
+    // value per field, as hand-written JSON gives: another id or shape is CustomTypeMismatch,
+    // another declared size StructSizeMismatch, and a field conversion TypeMismatch or
+    // NumberOutOfRange.
+    template <class T>
+    [[nodiscard]] Result<T> readStruct();
+
+    // The same for an already resolved type (no lookup); it does not need this reader's registry.
+    template <class T>
+    [[nodiscard]] Result<T> readStruct(const RegisteredType& type);
+
+    // A block of the registered struct T, one copy, no lookup per record.
+    template <class T>
+    [[nodiscard]] Result<std::vector<T>> readBlock();
+    template <class T>
+    [[nodiscard]] Result<std::vector<T>> readBlock(const RegisteredType& type);
+
+    // A block into `destination` without allocating. Returns the record count. When the
+    // destination cannot hold the block, consumes nothing (the position is unchanged) and
+    // returns a failure with ErrorCode::None: a caller-buffer condition, not a format error, so
+    // the reader stays usable (the C# ArgumentException plus its position guarantee).
+    template <class T>
+    [[nodiscard]] Result<Size> readBlockInto(std::span<T> destination);
+    template <class T>
+    [[nodiscard]] Result<Size> readBlockInto(const RegisteredType& type,
+                                             std::span<T> destination);
+
+    // An extension of the type this reader's registry has for T: its converter decodes the
+    // payload with a nested reader that carries the type's registry, and finish() is applied.
+    template <class T>
+    [[nodiscard]] Result<T> readExtension();
+    template <class T>
+    [[nodiscard]] Result<T> readExtension(const RegisteredType& type);
+
+    // One value read by `converter`, which must read exactly one complete value (precondition,
+    // asserted; the C# BJReader.Read<T>(BJConverter<T>)).
+    template <class T>
+    [[nodiscard]] Result<T> readWithConverter(const Converter<T>& converter);
+
     // ------------------------------------------------------------------ skipping
 
     // Consumes exactly one complete value, validating it as a typed read would: containers
@@ -244,6 +297,55 @@ private:
     // One value: opens a container (the caller walks it) or consumes a whole scalar.
     [[nodiscard]] bool skipOne();
     [[nodiscard]] bool skipScalar(Byte tag, Size start);
+
+    // ---- typed read support (io/reader_types.hpp). The format checks live here; the header
+    // templates only copy T out of the record. Nothing here duplicates a field rule:
+    // readFieldInto builds a FieldValue and StructLayout::setField owns the type and range
+    // checks, exactly like the DOM value -> record conversion.
+
+    // Where a validated block's records are. planBlock leaves the position at the block's tag
+    // (the C# BlockOf), so a caller that cannot take the records consumes nothing.
+    struct BlockPlan final {
+        UInt32 recordSize = 0;
+        Size count = 0;
+        Size start = 0;
+        Size dataStart = 0;
+        Size total = 0;
+    };
+
+    // Where a validated extension's payload is.
+    struct ExtensionPlan final {
+        Bytes payload{};
+        Size start = 0;
+        Size payloadStart = 0;
+        Size end = 0;
+    };
+
+    [[nodiscard]] Status readStructInto(const RegisteredType& type, MutableBytes record);
+    [[nodiscard]] Status readRecordInto(const StructLayout& layout, MutableBytes record,
+                                        bool isArray, Size start);
+    [[nodiscard]] bool readFieldInto(const StructLayout& layout, MutableBytes record, Size index);
+    [[nodiscard]] Result<BlockPlan> planBlock(const RegisteredType& type);
+    [[nodiscard]] Status copyBlockRecords(const BlockPlan& plan, MutableBytes destination);
+    [[nodiscard]] Result<ExtensionPlan> planExtension(const RegisteredType& type);
+    [[nodiscard]] Status finishExtension(const ExtensionPlan& plan);
+    // The caller-buffer condition of readBlockInto (ErrorCode::None, no sticky reader error).
+    [[nodiscard]] Error destinationTooSmall(Size count, Size room) const;
+
+    // C# ReadSingle/ReadDouble: any number as a float32/float64 (a wider value is rounded).
+    [[nodiscard]] bool readNumberAsSingle(Float32& value);
+    [[nodiscard]] bool readNumberAsDouble(Float64& value);
+
+    // Values still expected at the current level, the root counting as one (the C# Read<T>
+    // check of readWithConverter).
+    [[nodiscard]] Size remainingValues() const noexcept
+    {
+        if (_frames.empty())
+        {
+            return _rootRead ? Size{0} : Size{1};
+        }
+        return _frames.back().remaining;
+    }
 
     // Non-owning. The caller keeps the buffer alive while a view is used.
     Bytes _input{};

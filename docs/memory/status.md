@@ -26,8 +26,9 @@ and text JSON, then typed converters and file I/O.
 | C++ DOM | Done | ADR 0008; `dom/`; `binjson2.dom` 15 tests; 55/55 values, 27/27 invalid, 4+4 container roots/sections |
 | C++ text JSON | Done | ADR 0009; `json/`; `binjson2.text_json` 21 tests; 54/55 lossless (NaN lossy), 4+4 containers; 607k-line differential |
 | C++ typed conversion | Done | ADR 0010; `conversion/converter.hpp`, type-keyed registry, typed DOM access, chrono; `binjson2.typed_converters` 17 tests; 14,394-line differential |
+| C++ typed I/O | Done | ADR 0012; typed `Writer`/`Reader`, tolerant struct reads, JSON converter forms; `binjson2.typed_io` 10 tests; 29/29 differential |
 | C++ conformance harness | Green | All 50 invalid vectors; values and containers; 2 registry cases now covered |
-| C++ port | Value/container/registry/DOM/text JSON/typed conversion complete | No typed Writer/Reader overloads or files yet; CTest 20/20 Debug+Release on GCC 15.2 and MSVC |
+| C++ port | Value/container/registry/DOM/text JSON/typed surface complete | No files/diagnostics/legacy yet; CTest 21/21 Debug+Release on GCC 15.2 and MSVC |
 | C++ architecture principle | Done | ADR 0004: behavioural parity, independent design, performance-first |
 | C++ coding standard | Done | `docs/architecture/cpp-style.md`; common types in `CPP/include/binjson2/core/types.hpp` |
 | Build artifacts | Redirected | `CSharp/Directory.Build.props` -> repository `artifacts/` |
@@ -65,7 +66,11 @@ Their compressed bytes depend on the compressor; the decompressed document is st
   struct/block/extension DOM access, `TimePoint = sys_time<milliseconds>` chrono adapter;
   `binjson2.typed_converters` 17 tests; 14,394-line differential, 0 mismatches; MSVC ASan and
   GCC `-fno-rtti` 20/20.
-* CTest baseline is 20/20 in Debug and Release, warning-clean on GCC 15.2 and MSVC (miniz
+* `PORT-012c`: ADR 0012 accepted; typed `Writer`/`Reader` overloads, tolerant object/array
+  struct reads, `Value::asStruct<T>`/`fromStruct/fromBlock/fromExtension<T>`, writable/
+  conditional concepts, JSON converter payloads and the extension-depth guard;
+  `binjson2.typed_io` 10 tests; 29/29 differential; MSVC ASan and GCC `-fno-rtti` 21/21.
+* CTest baseline is 21/21 in Debug and Release, warning-clean on GCC 15.2 and MSVC (miniz
   is third-party with its own flags, ADR 0007).
 * Review caught and fixed: a Release-only unused variable; a vacuous UTF-8 vector test; a
   nested duplicate-key hole; OOB reads on short keys/FourCCs; and the C# Deflate final-block
@@ -73,17 +78,16 @@ Their compressed bytes depend on the compressor; the decompressed document is st
 
 ## Current focus
 
-1. `PORT-012c` typed `Writer`/`Reader` overloads, JSON converter payloads and tolerant `asStruct<T>`.
-2. `PORT-011` files and fallback (`Q-005`, ADR 0011).
+1. `PORT-011` files and fallback (`Q-005`, ADR 0011).
+2. `PORT-013`/`PORT-014` diagnostics and legacy.
 
 ## Next actions
 
 | Order | Task | Owner | Why now |
 |-------|------|-------|---------|
-| 1 | `PORT-012c` typed I/O and JSON converter forms | `cpp-porter` | Completes the typed surface |
-| 2 | `PORT-011` files and fallback | `cpp-porter` | `BJFile` parity; ADR 0011 |
-| 3 | `PORT-013`/`PORT-014` diagnostics and legacy | `cpp-porter` | Self-test/dump and v1 migration |
-| 4 | `PERF-001` benchmark corpus and budget | coordinator + `qa-parity` | Makes the performance goal measurable |
+| 1 | `PORT-011` files and fallback | `cpp-porter` | `BJFile` parity; ADR 0011 |
+| 2 | `PORT-013`/`PORT-014` diagnostics and legacy | `cpp-porter` | Self-test/dump and v1 migration |
+| 3 | `PERF-001` benchmark corpus and budget | coordinator + `qa-parity` | Makes the performance goal measurable |
 
 ## Blockers / decisions needed
 

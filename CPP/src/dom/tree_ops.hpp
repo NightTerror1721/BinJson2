@@ -23,6 +23,11 @@ namespace binjson2::detail {
 
 inline constexpr Size MaxTreeDepth = 1000;
 
+// Depth cost of one nested extension payload, so a crafted chain of extensions cannot recurse
+// without bound (the C# BJValueComparer.ExtensionDepthCost = MaxTreeDepth / 32). The JSON
+// writer charges it per decoded payload level.
+inline constexpr Size ExtensionDepthCost = MaxTreeDepth / 32;
+
 [[nodiscard]] bool valuesEqual(const Value& left, const Value& right, Size depth);
 [[nodiscard]] bool arraysEqual(const Array& left, const Array& right, Size depth);
 [[nodiscard]] bool objectsEqual(const Object& left, const Object& right, Size depth);

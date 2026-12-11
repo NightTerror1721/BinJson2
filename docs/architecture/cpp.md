@@ -14,16 +14,17 @@ and `src/io/`), the container layer (`container/header.hpp`, `document.hpp`, `co
 and `src/container/`), the raw-Deflate backend (`src/internal/deflate.*`, vendored miniz 2.2.0,
 ADR 0007), the registered-type core (`types/field_type.hpp`, `struct_layout.*`, `registry.*`),
 the owning DOM (`dom/`, `src/dom/`, ADR 0008), text JSON (`json/`, `src/json/`, ADR 0009),
-the typed-converter seam (`conversion/converter.hpp`, `types/registry.*`, ADR 0010), a
+the typed-converter seam (`conversion/converter.hpp`, `types/registry.*`, ADR 0010), the typed
+I/O and JSON converter forms (`io/{writer,reader}_types.hpp`, `dom/typed_dom.hpp`, ADR 0012), a
 `version.hpp`/`version.cpp` and the test-only
 conformance harness (`tests/support/`, including the typed-notation case model). CTest reports
-20/20 on GCC 15.2 and MSVC, in Debug
+21/21 on GCC 15.2 and MSVC, in Debug
 and Release. The value codec matches all 55 `values.json` cases, the container layer decodes
 6/6, encodes the 4 canonical files byte-exactly and matches the 23 container-root invalid
 cases, the registry covers the 2 struct-size invalid cases, the DOM round-trips all 55
 values and the 4 container roots + 4 sections, text JSON round-trips 54/55 values (NaN is
-lossy by section 13) and the same containers, and the typed-converter suite covers the
-registry/converter/DOM seam. The next layers are typed `Writer`/`Reader` overloads and files.
+lossy by section 13) and the same containers, and the typed suites cover the full C# typed
+surface. The next layer is files and diagnostics.
 
 ## Architecture principle
 

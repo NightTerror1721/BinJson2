@@ -77,6 +77,10 @@ public:
 
     [[nodiscard]] const ReadLimits& limits() const noexcept { return _limits; }
 
+    // The registry given to decodeContainer, or nullptr. Its readers (and the DOM they build)
+    // attach types from it, so a root read here has typed struct/block/extension access.
+    [[nodiscard]] const TypeRegistry* types() const noexcept { return _types; }
+
     // A reader over the root value. Precondition: the file has no sections (asserted). The
     // Document (and, for a verbatim body, the caller's file) must outlive the reader.
     [[nodiscard]] Reader reader() const;

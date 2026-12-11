@@ -19,8 +19,9 @@
 // Typed registration binds an entry to a C++ type without RTTI: each T has one token, the
 // address of a function-local static in a function template (ADR 0010). The registry stores no
 // converter by value; it stores the address of the caller's Converter<T>, which must outlive
-// the registry (ADR 0010). The typed Writer/Reader wrappers are PORT-012c; the typed DOM access
-// is in dom/struct_value.hpp, dom/block.hpp and dom/extension.hpp.
+// the registry (ADR 0010). The typed Writer/Reader wrappers are in io/writer_types.hpp and
+// io/reader_types.hpp (ADR 0012); the typed DOM access is in dom/struct_value.hpp,
+// dom/block.hpp and dom/extension.hpp.
 
 #include <binjson2/conversion/converter.hpp>
 #include <binjson2/core/errors.hpp>

@@ -2,10 +2,14 @@
 
 #include <binjson2/dom/array.hpp>
 #include <binjson2/dom/block.hpp>
+#include <binjson2/dom/dom_writer.hpp>
 #include <binjson2/dom/extension.hpp>
 #include <binjson2/dom/object.hpp>
+#include <binjson2/dom/struct_conversion.hpp>
 #include <binjson2/dom/struct_value.hpp>
 #include <binjson2/dom/typed_array.hpp>
+#include <binjson2/io/writer.hpp>
+#include <binjson2/io/writer_options.hpp>
 #include <binjson2/types/registry.hpp>
 
 #include "json_text.hpp"
@@ -73,29 +77,6 @@ constexpr char16_t Bom = 0xFEFF;
         return String(1, static_cast<char>(value));
     }
     return unicodeEscape(value);
-}
-
-// The C# BJType spelling of a kind, used in struct field error details.
-[[nodiscard]] constexpr StringView kindName(Value::Kind kind) noexcept
-{
-    switch (kind)
-    {
-        case Value::Kind::Null: return "Null";
-        case Value::Kind::Bool: return "Bool";
-        case Value::Kind::Integer: return "Integer";
-        case Value::Kind::Float: return "Float";
-        case Value::Kind::String: return "String";
-        case Value::Kind::Binary: return "Binary";
-        case Value::Kind::Array: return "Array";
-        case Value::Kind::Object: return "Object";
-        case Value::Kind::TypedArray: return "TypedArray";
-        case Value::Kind::Struct: return "Struct";
-        case Value::Kind::Block: return "Block";
-        case Value::Kind::Extension: return "Extension";
-        case Value::Kind::Guid: return "Guid";
-        case Value::Kind::Timestamp: return "Timestamp";
-    }
-    return {};
 }
 
 [[nodiscard]] const Value* findField(const Object& object, StringView key) noexcept
@@ -240,13 +221,6 @@ private:
     [[nodiscard]] bool parseRawFields(StringView tag, Size at, bool block, UInt32& id,
                                       Int64& size, Int64& count, ByteVector& data);
     [[nodiscard]] bool parseNamedType(StringView tag, Size at, Value& value);
-
-    // Fills one record from an object with exactly the layout fields (any order) or an array
-    // with one value per field in order (the C# BJStructLayout.FromValue rules).
-    [[nodiscard]] Status fillRecord(const StructLayout& layout, const Value& payload,
-                                    MutableBytes record);
-    [[nodiscard]] Status setRecordField(const StructLayout& layout, MutableBytes record,
-                                        Size index, const Value& value);
 
     // ------------------------------------------------------------------ cursor helpers
     [[nodiscard]] bool skipWhite();
@@ -1113,19 +1087,30 @@ bool JsonParser::parseNamedType(StringView tag, Size at, Value& value)
         return true;
     }
 
-    // A registered extension without a converter keeps raw bytes.
+    // A registered extension: a converter payload is a bare value written back as an independent
+    // canonical root; without a converter the payload is raw bytes (the C# ParseNamedType).
     Value payload;
     if (!parseValue(payload))
     {
         return false;
     }
     ByteVector bytes;
-    const auto binary = payload.asBinary();
-    if (!binary.has_value())
+    if (registered->payloadIsValue())
     {
-        return fail(syntaxAt(at, String{tag} + " holds raw bytes: {\"$bin\":\"…\"}."));
+        Writer writer{WriterOptions::forPayload(registered->registry())};
+        writeValue(writer, payload);
+        BINJSON2_ASSERT(writer.isComplete());
+        bytes = writer.takeBytes();
     }
-    bytes.assign(binary->begin(), binary->end());
+    else
+    {
+        const auto binary = payload.asBinary();
+        if (!binary.has_value())
+        {
+            return fail(syntaxAt(at, String{tag} + " holds raw bytes: {\"$bin\":\"…\"}."));
+        }
+        bytes.assign(binary->begin(), binary->end());
+    }
     if (bytes.size() > _limits.maxBinaryBytes())
     {
         return fail(error(ErrorCode::LimitExceeded,
@@ -1136,95 +1121,6 @@ bool JsonParser::parseNamedType(StringView tag, Size at, Value& value)
     value = Value::extension(std::make_shared<Extension>(Extension::fromRaw(
         registered->id(), Bytes{bytes.data(), bytes.size()}, registered)));
     return true;
-}
-
-Status JsonParser::setRecordField(const StructLayout& layout, MutableBytes record, Size index,
-                                  const Value& value)
-{
-    FieldValue field;
-    switch (value.kind())
-    {
-        case Value::Kind::Bool:
-            field = FieldValue::boolean(value.bits() != 0);
-            break;
-        case Value::Kind::Integer:
-            field = value.numberKind() == NumberKind::UInt64
-                        ? FieldValue::uint64(value.bits())
-                        : FieldValue::int64(std::bit_cast<Int64>(value.bits()));
-            break;
-        case Value::Kind::Float:
-            field = value.numberKind() == NumberKind::Float32
-                        ? FieldValue::float32Bits(static_cast<UInt32>(value.bits()))
-                        : FieldValue::float64Bits(value.bits());
-            break;
-        default:
-        {
-            const Field& current = layout.field(index);
-            return std::unexpected(Error{
-                ErrorCode::TypeMismatch,
-                "Field \"" + current.name + "\" (" + String{fieldTypeName(current.type)} +
-                    ") cannot hold a " + String{kindName(value.kind())} + "."});
-        }
-    }
-    return layout.setField(record, index, field);
-}
-
-Status JsonParser::fillRecord(const StructLayout& layout, const Value& payload,
-                              MutableBytes record)
-{
-    Object* object = nullptr;
-    if (payload.tryGetObject(object))
-    {
-        if (object->size() != layout.fieldCount())
-        {
-            return std::unexpected(
-                Error{ErrorCode::CustomTypeMismatch,
-                      "The object has " + std::to_string(object->size()) + " fields, the struct " +
-                          std::to_string(layout.fieldCount()) + "."});
-        }
-        for (Size index = 0; index < layout.fieldCount(); ++index)
-        {
-            const Value* field = findField(*object, layout.field(index).name);
-            if (field == nullptr)
-            {
-                return std::unexpected(Error{ErrorCode::CustomTypeMismatch,
-                                             "The object has no field \"" +
-                                                 layout.field(index).name + "\"."});
-            }
-            if (const Status status = setRecordField(layout, record, index, *field); !status)
-            {
-                return status;
-            }
-        }
-        return {};
-    }
-
-    Array* array = nullptr;
-    if (payload.tryGetArray(array))
-    {
-        if (array->size() != layout.fieldCount())
-        {
-            return std::unexpected(
-                Error{ErrorCode::CustomTypeMismatch,
-                      "The array has " + std::to_string(array->size()) +
-                          " elements, the struct " + std::to_string(layout.fieldCount()) +
-                          " fields."});
-        }
-        for (Size index = 0; index < layout.fieldCount(); ++index)
-        {
-            if (const Status status = setRecordField(layout, record, index, array->at(index));
-                !status)
-            {
-                return status;
-            }
-        }
-        return {};
-    }
-
-    return std::unexpected(Error{ErrorCode::CustomTypeMismatch,
-                                 "A struct is read from an object with its fields or an array of "
-                                 "numbers, not a " +
-                                     String{kindName(payload.kind())} + "."});
 }
 
 // ---------------------------------------------------------------------------- numbers

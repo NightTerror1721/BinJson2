@@ -21,6 +21,8 @@
 
 namespace binjson2 {
 
+class TypeRegistry;
+
 class Object final {
 public:
     // One field: the key and its value, in encoding order.
@@ -78,6 +80,18 @@ public:
     // and the object is mutable. This is the DOM-reader path: the reader has already rejected
     // duplicate keys, so a check would make building an object quadratic.
     void append(StringView key, Value value);
+
+    // ------------------------------------------------------------------ typed struct access (defined in dom/typed_dom.hpp)
+
+    // The field `key` as T (see Value::asStruct<T>), equal to at(key).asStruct<T>(types). A
+    // missing key reads as null and fails the same way. This getter is a C++ convenience: the
+    // C# BJObject offers only TryGetStruct<T>. Precondition, asserted: T is registered as a
+    // struct.
+    template <class T>
+    [[nodiscard]] Result<T> getStruct(StringView key, const TypeRegistry& types) const;
+    // getStruct<T>, or false with `value` set to T{} (the C# BJObject.TryGetStruct<T>).
+    template <class T>
+    [[nodiscard]] bool tryGetStruct(StringView key, const TypeRegistry& types, T& value) const;
 
     // Makes this object and every reachable container read-only.
     void freeze();

@@ -39,6 +39,7 @@ class Extension;
 class Object;
 class StructValue;
 class TypedArray;
+class TypeRegistry;
 
 // How a number is held inside a Value. Mirrors the C# BJNumberKind.
 enum class NumberKind : UInt8 {
@@ -136,6 +137,20 @@ public:
     [[nodiscard]] static Value block(std::shared_ptr<Block> value);
     [[nodiscard]] static Value extension(std::shared_ptr<Extension> value);
 
+    // ------------------------------------------------------------------ typed values (defined in dom/typed_dom.hpp)
+
+    // A struct of the type `types` has registered for T (the C# BJValue.FromStruct<T>).
+    // Precondition, asserted: T is registered there as a struct whose record is sizeof(T) bytes.
+    template <class T>
+    [[nodiscard]] static Value fromStruct(const T& value, const TypeRegistry& types);
+    // A block of the type `types` has registered for T (the C# BJValue.FromBlock<T>).
+    template <class T>
+    [[nodiscard]] static Value fromBlock(std::span<const T> records, const TypeRegistry& types);
+    // An extension encoded by the converter `types` has registered for T (the C#
+    // BJValue.FromExtension<T>).
+    template <class T>
+    [[nodiscard]] static Value fromExtension(const T& value, const TypeRegistry& types);
+
     // ------------------------------------------------------------------ inspection
 
     [[nodiscard]] Kind kind() const noexcept { return _kind; }
@@ -225,6 +240,20 @@ public:
     [[nodiscard]] bool tryGetArray(Array*& value) const noexcept;
     [[nodiscard]] bool tryGetObject(Object*& value) const noexcept;
     [[nodiscard]] bool tryGetTypedArray(const TypedArray*& value) const noexcept;
+
+    // ------------------------------------------------------------------ typed struct access (defined in dom/typed_dom.hpp)
+
+    // The value as T, resolved through `types` by the C++ type. A struct goes through
+    // StructValue::as<T>(types); an object with exactly the layout fields or an array with one
+    // value per field is converted through the layout (the C# BJValue.AsStruct<T>). Errors:
+    // CustomTypeMismatch for a wrong shape, TypeMismatch / NumberOutOfRange for a field.
+    // Precondition, asserted: T is registered in `types` as a struct.
+    template <class T>
+    [[nodiscard]] Result<T> asStruct(const TypeRegistry& types) const;
+
+    // asStruct<T>, or false with `value` set to T{} on any failure (the C# TryGetStruct<T>).
+    template <class T>
+    [[nodiscard]] bool tryGetStruct(const TypeRegistry& types, T& value) const;
 
     // ------------------------------------------------------------------ tree operations
 

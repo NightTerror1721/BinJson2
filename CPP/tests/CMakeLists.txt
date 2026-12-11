@@ -205,3 +205,15 @@ target_include_directories(binjson2_typed_converters_tests PRIVATE
 )
 target_link_libraries(binjson2_typed_converters_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.typed_converters COMMAND binjson2_typed_converters_tests)
+
+# Typed Writer/Reader overloads, tolerant struct reads, JSON converter payloads and the typed DOM
+# conveniences (spec/FORMAT.md sections 7 and 13, PORT-012c, ADR 0012).
+add_executable(binjson2_typed_io_tests
+    test_typed_io.cpp
+)
+target_include_directories(binjson2_typed_io_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_typed_io_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.typed_io COMMAND binjson2_typed_io_tests)

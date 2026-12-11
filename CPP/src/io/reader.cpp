@@ -9,6 +9,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <utility>
 
@@ -118,6 +119,14 @@ constexpr Size GuidBytes = 16;
 [[nodiscard]] constexpr Size ceilDiv8(Size count) noexcept
 {
     return count / 8 + (count % 8 != 0 ? 1 : 0);
+}
+
+// True for the integer tags, the C# IsIntegerTag. The signed fix range is E0..FF, which is
+// above every other single-byte tag, so the two comparisons cover it.
+[[nodiscard]] constexpr bool isIntegerTag(Byte tag) noexcept
+{
+    return (tag >= TagFixIntFirst && tag <= TagFixIntLast) || tag >= TagFixNegFirst ||
+           tag == TagInt || tag == TagUIntBig;
 }
 
 [[nodiscard]] constexpr bool isAsciiLetter(UInt8 value) noexcept
@@ -814,6 +823,535 @@ Result<Reader::ExtensionView> Reader::readExtension()
         return failed<ExtensionView>();
     }
     return ExtensionView{typeId, payload};
+}
+
+// ---------------------------------------------------------------------------- typed read support
+
+Status Reader::readStructInto(const RegisteredType& type, MutableBytes record)
+{
+    if (_error.has_value())
+    {
+        return failedStatus();
+    }
+    BINJSON2_ASSERT(record.size() == type.size());
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failedStatus();
+    }
+
+    if (tag == TagStruct)
+    {
+        ++_position;
+        UInt32 typeId = 0;
+        if (!readTypeId(typeId))
+        {
+            return failedStatus();
+        }
+        if (typeId != type.id())
+        {
+            fail(ErrorCode::CustomTypeMismatch,
+                 "Expected struct " + type.toString() + ", found type " +
+                     std::to_string(typeId) + ".",
+                 start);
+            return failedStatus();
+        }
+
+        const Size at = _position;
+        Size length = 0;
+        if (!readLength(_limits.maxBinaryBytes(), LimitKind::BinaryBytes, "Struct", length))
+        {
+            return failedStatus();
+        }
+        if (length != type.size())
+        {
+            fail(ErrorCode::StructSizeMismatch,
+                 "Struct " + type.toString() + " of " + std::to_string(length) +
+                     " bytes, the layout has " + std::to_string(type.size()) + ".",
+                 at);
+            return failedStatus();
+        }
+
+        if (!record.empty())
+        {
+            std::memcpy(record.data(), _input.data() + _position, length);
+        }
+        _position += length;
+        if (!endScalarAt(start))
+        {
+            return failedStatus();
+        }
+        return {};
+    }
+
+    // Hand-written data: an object with exactly the layout fields (any order) or an array with
+    // one value per field (the C# ReadStruct tolerant form).
+    const bool isArray = tag == TagArray || (tag >= TagFixArrayFirst && tag <= TagFixArrayLast);
+    const bool isObject =
+        tag == TagObject || (tag >= TagFixObjectFirst && tag <= TagFixObjectLast);
+    if (!isArray && !isObject)
+    {
+        mismatch("a struct", tag, _position);
+        return failedStatus();
+    }
+
+    // The C# record.Clear(): a field the input leaves unset (it cannot, but a short layout can)
+    // reads as zero, never as a stale byte.
+    if (!record.empty())
+    {
+        std::memset(record.data(), 0, record.size());
+    }
+    return readRecordInto(type.layout(), record, isArray, start);
+}
+
+Status Reader::readRecordInto(const StructLayout& layout, MutableBytes record, bool isArray,
+                              Size start)
+{
+    if (isArray)
+    {
+        const Result<Size> count = beginArray();
+        if (!count)
+        {
+            return failedStatus();
+        }
+        if (*count != layout.fieldCount())
+        {
+            fail(ErrorCode::CustomTypeMismatch,
+                 "An array of " + std::to_string(*count) + " numbers for a struct of " +
+                     std::to_string(layout.fieldCount()) + " fields.",
+                 start);
+            return failedStatus();
+        }
+        for (Size index = 0; index < layout.fieldCount(); ++index)
+        {
+            if (!readFieldInto(layout, record, index))
+            {
+                return failedStatus();
+            }
+        }
+        return endArray();
+    }
+
+    const Result<Size> count = beginObject();
+    if (!count)
+    {
+        return failedStatus();
+    }
+    if (*count != layout.fieldCount())
+    {
+        fail(ErrorCode::CustomTypeMismatch,
+             "An object of " + std::to_string(*count) + " fields for a struct of " +
+                 std::to_string(layout.fieldCount()) + ".",
+             start);
+        return failedStatus();
+    }
+    for (Size index = 0; index < *count; ++index)
+    {
+        const Size keyAt = _position;
+        const Result<StringView> key = readKey();
+        if (!key)
+        {
+            return failedStatus();
+        }
+        const Size field = layout.indexOf(*key);
+        if (field == StructLayout::Npos)
+        {
+            fail(ErrorCode::CustomTypeMismatch,
+                 "The struct has no field \"" + String{*key} + "\".", keyAt);
+            return failedStatus();
+        }
+        // Keys are unique in an object and the counts match, so every field is set once.
+        if (!readFieldInto(layout, record, field))
+        {
+            return failedStatus();
+        }
+    }
+    return endObject();
+}
+
+bool Reader::readFieldInto(const StructLayout& layout, MutableBytes record, Size index)
+{
+    const Field& field = layout.field(index);
+    const Size at = _position;
+
+    // Bool and float fields accept exactly what their typed read returns, so the read may count
+    // the value; an integer field still has to pass its width and range check, and C# performs
+    // that check before EndScalarAt (so a failing field reports the value's own path). Read the
+    // integer body here and end the value only after StructLayout::setField accepted it.
+    if (field.type == FieldType::Bool8)
+    {
+        const Result<bool> read = readBool();
+        if (!read)
+        {
+            return false;
+        }
+        const Status status = layout.setField(record, index, FieldValue::boolean(*read));
+        BINJSON2_ASSERT(status.has_value()); // a bool always fits bool8
+        (void)status;
+        return true;
+    }
+
+    if (field.type == FieldType::Float32)
+    {
+        Float32 read = 0;
+        if (!readNumberAsSingle(read))
+        {
+            return false;
+        }
+        const Status status = layout.setField(record, index, FieldValue::float32(read));
+        BINJSON2_ASSERT(status.has_value()); // any number fits a float32 field
+        (void)status;
+        return true;
+    }
+
+    if (field.type == FieldType::Float64)
+    {
+        Float64 read = 0;
+        if (!readNumberAsDouble(read))
+        {
+            return false;
+        }
+        const Status status = layout.setField(record, index, FieldValue::float64(read));
+        BINJSON2_ASSERT(status.has_value()); // any number fits a float64 field
+        (void)status;
+        return true;
+    }
+
+    const bool isSigned = field.type == FieldType::Int8 || field.type == FieldType::Int16 ||
+                          field.type == FieldType::Int32 || field.type == FieldType::Int64;
+
+    Int64 small = 0;
+    UInt64 big = 0;
+    const IntegerResult read = readIntegerCore(small, big);
+    if (read == IntegerResult::Failed)
+    {
+        return false;
+    }
+
+    FieldValue value;
+    if (isSigned)
+    {
+        if (read == IntegerResult::Big)
+        {
+            // The C# ReadRanged: a value above INT64_MAX fits no signed field.
+            _position = at;
+            fail(ErrorCode::NumberOutOfRange,
+                 std::to_string(big) + " does not fit in a signed field.", at);
+            return false;
+        }
+        value = FieldValue::int64(small);
+    }
+    else if (read == IntegerResult::Big)
+    {
+        value = FieldValue::uint64(big);
+    }
+    else
+    {
+        if (small < 0)
+        {
+            _position = at;
+            fail(ErrorCode::NumberOutOfRange,
+                 std::to_string(small) + " does not fit in an unsigned field.", at);
+            return false;
+        }
+        value = FieldValue::uint64(static_cast<UInt64>(small));
+    }
+
+    if (const Status status = layout.setField(record, index, value); !status)
+    {
+        _position = at;
+        fail(status.error().code(), String{status.error().detail()}, at);
+        return false;
+    }
+    return endScalarAt(at);
+}
+
+Result<Reader::BlockPlan> Reader::planBlock(const RegisteredType& type)
+{
+    if (_error.has_value())
+    {
+        return failed<BlockPlan>();
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failed<BlockPlan>();
+    }
+    if (tag != TagBlock)
+    {
+        mismatch("a block", tag, _position);
+        return failed<BlockPlan>();
+    }
+
+    ++_position;
+    UInt32 typeId = 0;
+    UInt32 recordSize = 0;
+    Size count = 0;
+    Size total = 0;
+    if (!readBlockHeader(typeId, recordSize, count, total))
+    {
+        return failed<BlockPlan>();
+    }
+    if (typeId != type.id())
+    {
+        fail(ErrorCode::CustomTypeMismatch,
+             "Expected a block of " + type.toString() + ", found type " +
+                 std::to_string(typeId) + ".",
+             start);
+        return failed<BlockPlan>();
+    }
+    if (recordSize != type.size())
+    {
+        fail(ErrorCode::StructSizeMismatch,
+             "Block of " + type.toString() + " with records of " + std::to_string(recordSize) +
+                 " bytes, the layout has " + std::to_string(type.size()) + ".",
+             start);
+        return failed<BlockPlan>();
+    }
+
+    // The C# BlockOf leaves the position at the block's tag; the caller consumes it.
+    const BlockPlan plan{recordSize, count, start, _position, total};
+    _position = start;
+    return plan;
+}
+
+Status Reader::copyBlockRecords(const BlockPlan& plan, MutableBytes destination)
+{
+    if (_error.has_value())
+    {
+        return failedStatus();
+    }
+    BINJSON2_ASSERT(destination.size() >= plan.total);
+    if (plan.total != 0)
+    {
+        std::memcpy(destination.data(), _input.data() + plan.dataStart, plan.total);
+    }
+    _position = plan.dataStart + plan.total;
+    if (!endScalarAt(plan.start))
+    {
+        return failedStatus();
+    }
+    return {};
+}
+
+Result<Reader::ExtensionPlan> Reader::planExtension(const RegisteredType& type)
+{
+    if (_error.has_value())
+    {
+        return failed<ExtensionPlan>();
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return failed<ExtensionPlan>();
+    }
+    if (tag != TagExtension)
+    {
+        mismatch("an extension", tag, _position);
+        return failed<ExtensionPlan>();
+    }
+
+    ++_position;
+    UInt32 typeId = 0;
+    if (!readTypeId(typeId))
+    {
+        return failed<ExtensionPlan>();
+    }
+    if (typeId != type.id())
+    {
+        fail(ErrorCode::CustomTypeMismatch,
+             "Expected extension " + type.toString() + ", found type " +
+                 std::to_string(typeId) + ".",
+             start);
+        return failed<ExtensionPlan>();
+    }
+
+    Size length = 0;
+    if (!readLength(_limits.maxBinaryBytes(), LimitKind::BinaryBytes, "Extension", length))
+    {
+        return failed<ExtensionPlan>();
+    }
+
+    const Size payloadStart = _position;
+    const Size end = payloadStart + length;
+    _position = start;
+    return ExtensionPlan{_input.subspan(payloadStart, length), start, payloadStart, end};
+}
+
+Status Reader::finishExtension(const ExtensionPlan& plan)
+{
+    _position = plan.end;
+    if (!endScalarAt(plan.start))
+    {
+        return failedStatus();
+    }
+    return {};
+}
+
+Error Reader::destinationTooSmall(Size count, Size room) const
+{
+    return Error{ErrorCode::None,
+                 "The block has " + std::to_string(count) + " records, the destination room for " +
+                     std::to_string(room) + ".",
+                 position(), buildPath()};
+}
+
+bool Reader::readNumberAsSingle(Float32& value)
+{
+    if (_error.has_value())
+    {
+        return false;
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return false;
+    }
+
+    Float32 result = 0;
+    switch (tag)
+    {
+        case TagFloat32:
+        {
+            Bytes view{};
+            if (!fixed(4, view))
+            {
+                return false;
+            }
+            result = std::bit_cast<Float32>(static_cast<UInt32>(loadLittleEndian(view)));
+            break;
+        }
+        case TagFloat32Integral:
+        {
+            ++_position;
+            UInt64 raw = 0;
+            if (!readVarint(raw))
+            {
+                return false;
+            }
+            result = static_cast<Float32>(detail::unZigzag(raw));
+            break;
+        }
+        case TagFloat64:
+        {
+            Bytes view{};
+            if (!fixed(8, view))
+            {
+                return false;
+            }
+            result = static_cast<Float32>(std::bit_cast<Float64>(loadLittleEndian(view)));
+            break;
+        }
+        default:
+        {
+            if (!isIntegerTag(tag))
+            {
+                mismatch("a number", tag, _position);
+                return false;
+            }
+            Int64 small = 0;
+            UInt64 big = 0;
+            const IntegerResult read = readIntegerCore(small, big);
+            if (read == IntegerResult::Failed)
+            {
+                return false;
+            }
+            result = read == IntegerResult::Big ? static_cast<Float32>(big)
+                                                : static_cast<Float32>(small);
+            break;
+        }
+    }
+
+    if (!endScalarAt(start))
+    {
+        return false;
+    }
+    value = result;
+    return true;
+}
+
+bool Reader::readNumberAsDouble(Float64& value)
+{
+    if (_error.has_value())
+    {
+        return false;
+    }
+
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return false;
+    }
+
+    Float64 result = 0;
+    switch (tag)
+    {
+        case TagFloat64:
+        {
+            Bytes view{};
+            if (!fixed(8, view))
+            {
+                return false;
+            }
+            result = std::bit_cast<Float64>(loadLittleEndian(view));
+            break;
+        }
+        case TagFloat32:
+        {
+            Bytes view{};
+            if (!fixed(4, view))
+            {
+                return false;
+            }
+            result = std::bit_cast<Float32>(static_cast<UInt32>(loadLittleEndian(view)));
+            break;
+        }
+        case TagFloat32Integral:
+        {
+            ++_position;
+            UInt64 raw = 0;
+            if (!readVarint(raw))
+            {
+                return false;
+            }
+            result = static_cast<Float32>(detail::unZigzag(raw));
+            break;
+        }
+        default:
+        {
+            if (!isIntegerTag(tag))
+            {
+                mismatch("a number", tag, _position);
+                return false;
+            }
+            Int64 small = 0;
+            UInt64 big = 0;
+            const IntegerResult read = readIntegerCore(small, big);
+            if (read == IntegerResult::Failed)
+            {
+                return false;
+            }
+            result = read == IntegerResult::Big ? static_cast<Float64>(big)
+                                                : static_cast<Float64>(small);
+            break;
+        }
+    }
+
+    if (!endScalarAt(start))
+    {
+        return false;
+    }
+    value = result;
+    return true;
 }
 
 // ---------------------------------------------------------------------------- skipping

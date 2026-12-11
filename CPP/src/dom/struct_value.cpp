@@ -1,11 +1,14 @@
 #include <binjson2/dom/struct_value.hpp>
 
+#include <binjson2/dom/array.hpp>
 #include <binjson2/dom/object.hpp>
+#include <binjson2/dom/struct_conversion.hpp>
 #include <binjson2/types/registry.hpp>
 
 #include <dom/struct_fields.hpp>
 
 #include <algorithm>
+#include <bit>
 
 namespace binjson2 {
 
@@ -56,6 +59,130 @@ Object recordToObject(const StructLayout& layout, Bytes record)
 }
 
 } // namespace detail
+
+namespace {
+
+// The C# BJType spelling of a kind, used in the field error details.
+[[nodiscard]] constexpr StringView valueKindName(Value::Kind kind) noexcept
+{
+    switch (kind)
+    {
+        case Value::Kind::Null: return "Null";
+        case Value::Kind::Bool: return "Bool";
+        case Value::Kind::Integer: return "Integer";
+        case Value::Kind::Float: return "Float";
+        case Value::Kind::String: return "String";
+        case Value::Kind::Binary: return "Binary";
+        case Value::Kind::Array: return "Array";
+        case Value::Kind::Object: return "Object";
+        case Value::Kind::TypedArray: return "TypedArray";
+        case Value::Kind::Struct: return "Struct";
+        case Value::Kind::Block: return "Block";
+        case Value::Kind::Extension: return "Extension";
+        case Value::Kind::Guid: return "Guid";
+        case Value::Kind::Timestamp: return "Timestamp";
+    }
+    return {};
+}
+
+[[nodiscard]] const Value* findField(const Object& object, StringView key) noexcept
+{
+    const Size index = object.indexOf(key);
+    return index == Object::Npos ? nullptr : &object.valueAt(index);
+}
+
+// One DOM field value as the type-erased FieldValue StructLayout::setField consumes. A value
+// that is not a bool/integer/float is the TypeMismatch the C# SetField reports.
+[[nodiscard]] Status setRecordField(const StructLayout& layout, MutableBytes record, Size index,
+                                    const Value& value)
+{
+    FieldValue field;
+    switch (value.kind())
+    {
+        case Value::Kind::Bool:
+            field = FieldValue::boolean(value.bits() != 0);
+            break;
+        case Value::Kind::Integer:
+            field = value.numberKind() == NumberKind::UInt64
+                        ? FieldValue::uint64(value.bits())
+                        : FieldValue::int64(std::bit_cast<Int64>(value.bits()));
+            break;
+        case Value::Kind::Float:
+            field = value.numberKind() == NumberKind::Float32
+                        ? FieldValue::float32Bits(static_cast<UInt32>(value.bits()))
+                        : FieldValue::float64Bits(value.bits());
+            break;
+        default:
+        {
+            const Field& current = layout.field(index);
+            return std::unexpected(Error{
+                ErrorCode::TypeMismatch,
+                "Field \"" + current.name + "\" (" + String{fieldTypeName(current.type)} +
+                    ") cannot hold a " + String{valueKindName(value.kind())} + "."});
+        }
+    }
+    return layout.setField(record, index, field);
+}
+
+} // namespace
+
+Status fillRecord(const StructLayout& layout, const Value& value, MutableBytes record)
+{
+    BINJSON2_ASSERT(record.size() >= layout.size());
+
+    Object* object = nullptr;
+    if (value.tryGetObject(object))
+    {
+        if (object->size() != layout.fieldCount())
+        {
+            return std::unexpected(Error{ErrorCode::CustomTypeMismatch,
+                                         "The object has " + std::to_string(object->size()) +
+                                             " fields, the struct " +
+                                             std::to_string(layout.fieldCount()) + "."});
+        }
+        for (Size index = 0; index < layout.fieldCount(); ++index)
+        {
+            const Value* field = findField(*object, layout.field(index).name);
+            if (field == nullptr)
+            {
+                return std::unexpected(Error{ErrorCode::CustomTypeMismatch,
+                                             "The object has no field \"" +
+                                                 layout.field(index).name + "\"."});
+            }
+            if (const Status status = setRecordField(layout, record, index, *field); !status)
+            {
+                return status;
+            }
+        }
+        return {};
+    }
+
+    Array* array = nullptr;
+    if (value.tryGetArray(array))
+    {
+        if (array->size() != layout.fieldCount())
+        {
+            return std::unexpected(Error{ErrorCode::CustomTypeMismatch,
+                                         "The array has " + std::to_string(array->size()) +
+                                             " elements, the struct " +
+                                             std::to_string(layout.fieldCount()) + " fields."});
+        }
+        for (Size index = 0; index < layout.fieldCount(); ++index)
+        {
+            if (const Status status = setRecordField(layout, record, index, array->at(index));
+                !status)
+            {
+                return status;
+            }
+        }
+        return {};
+    }
+
+    return std::unexpected(Error{ErrorCode::CustomTypeMismatch,
+                                 "A struct is read from an object with its fields or an array of "
+                                 "numbers, not a " +
+                                     String{valueKindName(value.kind())} + "."});
+}
 
 namespace {
 
