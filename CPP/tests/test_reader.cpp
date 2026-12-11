@@ -35,7 +35,6 @@ using binjson2::UInt32;
 using binjson2::UInt64;
 using binjson2::Writer;
 using test_support::InvalidCase;
-using test_support::LimitOverride;
 using test_support::ReaderTypedError;
 using test_support::RootKind;
 using test_support::TypedValue;
@@ -94,81 +93,6 @@ void expectFailure(const binjson2::Result<T>& result, ErrorCode code, LimitKind 
                                ", got " + std::to_string(error.offset()) + " (" +
                                std::string{error.to_string()} + ")");
     }
-}
-
-[[nodiscard]] ReadLimits limitsFor(const InvalidCase& testCase)
-{
-    ReadLimits limits{};
-    for (const LimitOverride& entry : testCase.limits)
-    {
-        if (entry.preset.has_value())
-        {
-            if (*entry.preset == "Save")
-            {
-                limits = ReadLimits::Save;
-            }
-            else if (*entry.preset == "Pack")
-            {
-                limits = ReadLimits::Pack;
-            }
-            else if (*entry.preset == "Trusted")
-            {
-                limits = ReadLimits::Trusted;
-            }
-            else
-            {
-                throw std::runtime_error{"unknown read-limit preset \"" + *entry.preset + "\""};
-            }
-            continue;
-        }
-
-        const std::uint64_t value = entry.value.value_or(0);
-        if (entry.name == "maxDecodedBytes")
-        {
-            limits = limits.withMaxDecodedBytes(value);
-        }
-        else if (entry.name == "maxDepth")
-        {
-            limits = limits.withMaxDepth(static_cast<Size>(value));
-        }
-        else if (entry.name == "maxStringBytes")
-        {
-            limits = limits.withMaxStringBytes(static_cast<Size>(value));
-        }
-        else if (entry.name == "maxBinaryBytes")
-        {
-            limits = limits.withMaxBinaryBytes(static_cast<Size>(value));
-        }
-        else if (entry.name == "maxContainerCount")
-        {
-            limits = limits.withMaxContainerCount(static_cast<Size>(value));
-        }
-        else if (entry.name == "maxKeys")
-        {
-            limits = limits.withMaxKeys(static_cast<Size>(value));
-        }
-        else if (entry.name == "maxStrings")
-        {
-            limits = limits.withMaxStrings(static_cast<Size>(value));
-        }
-        else if (entry.name == "maxNodes")
-        {
-            limits = limits.withMaxNodes(value);
-        }
-        else if (entry.name == "maxSections")
-        {
-            limits = limits.withMaxSections(static_cast<Size>(value));
-        }
-        else if (entry.name == "validateUtf8")
-        {
-            limits = limits.withValidateUtf8(value != 0);
-        }
-        else
-        {
-            throw std::runtime_error{"unknown read limit \"" + entry.name + "\""};
-        }
-    }
-    return limits;
 }
 
 // The first error the reader reports for one value, or None when it accepts it completely.
@@ -257,7 +181,7 @@ BINJSON2_TEST(reader_invalid_conformance)
         }
         ++checked;
 
-        Reader reader{asBytes(testCase.input), limitsFor(testCase)};
+        Reader reader{asBytes(testCase.input), test_support::limitsFor(testCase)};
         const Error actual = firstFailure(reader);
 
         const bool matches = actual.code() == testCase.error &&
@@ -914,6 +838,188 @@ BINJSON2_TEST(reader_peek_tag_does_not_consume)
     BINJSON2_CHECK(reader.position() == 3);
     BINJSON2_CHECK(reader.isComplete());
     BINJSON2_CHECK(reader.finish().has_value());
+}
+
+// ---------------------------------------------------------------------------- skipping
+
+// The first error skipValue (plus finish) reports for one value, or None when it accepts it.
+[[nodiscard]] Error firstSkipFailure(Reader& reader)
+{
+    if (const Status skipped = reader.skipValue(); !skipped)
+    {
+        return skipped.error();
+    }
+    const Status finished = reader.finish();
+    return finished ? Error{ErrorCode::None} : finished.error();
+}
+
+BINJSON2_TEST(reader_skip_all_values)
+{
+    const VectorSet set = test_support::loadVectorSet("values.json");
+    const std::vector<ValueCase> cases = test_support::loadValueCases(set);
+
+    Size passed = 0;
+    for (const ValueCase& testCase : cases)
+    {
+        Reader reader{asBytes(testCase.expected)};
+        const Status skipped = reader.skipValue();
+        if (!skipped)
+        {
+            BINJSON2_CHECK_MSG(false, testCase.name + ": skipValue failed: " +
+                                          std::string{skipped.error().to_string()});
+            continue;
+        }
+        if (!reader.isComplete() ||
+            reader.position() != static_cast<Int64>(testCase.expected.size()))
+        {
+            BINJSON2_CHECK_MSG(false, testCase.name + ": skipValue did not consume the value");
+            continue;
+        }
+        const Status finished = reader.finish();
+        if (!finished)
+        {
+            BINJSON2_CHECK_MSG(false, testCase.name + ": finish() failed: " +
+                                          std::string{finished.error().to_string()});
+            continue;
+        }
+        ++passed;
+    }
+
+    std::printf("values.json skip: %zu/%zu cases matched\n", passed, cases.size());
+    BINJSON2_CHECK_MSG(cases.size() == 55, "values.json should have 55 cases");
+    BINJSON2_CHECK_MSG(passed == cases.size(),
+                       "skipValue did not consume every values.json case");
+}
+
+BINJSON2_TEST(reader_skip_invalid_conformance)
+{
+    const VectorSet set = test_support::loadVectorSet("invalid.json");
+    const std::vector<InvalidCase> cases = test_support::loadInvalidCases(set);
+
+    Size valueCases = 0;
+    Size checked = 0;
+    Size passed = 0;
+
+    for (const InvalidCase& testCase : cases)
+    {
+        if (testCase.root != RootKind::Value)
+        {
+            continue;
+        }
+        ++valueCases;
+
+        if (testCase.registry)
+        {
+            // struct_size_mismatch/block_size_mismatch need PORT-012; skipValue has no registry.
+            continue;
+        }
+        ++checked;
+
+        Reader reader{asBytes(testCase.input), test_support::limitsFor(testCase)};
+        const Error actual = firstSkipFailure(reader);
+        const bool matches = actual.code() == testCase.error &&
+                             (testCase.limit == LimitKind::None ||
+                              actual.limit() == testCase.limit);
+        if (matches)
+        {
+            ++passed;
+            continue;
+        }
+
+        BINJSON2_CHECK_MSG(false, testCase.name + ": expected " +
+                                     expectedText(testCase.error, testCase.limit, -1) +
+                                     ", got " + std::string{actual.to_string()});
+    }
+
+    std::printf("invalid.json value roots through skipValue: %zu/%zu matched\n", passed,
+                checked);
+    BINJSON2_CHECK_MSG(valueCases == 27, "invalid.json should have 27 value-root cases");
+    BINJSON2_CHECK_MSG(checked == 25, "25 of the 27 value-root cases must be covered");
+    BINJSON2_CHECK_MSG(passed == checked,
+                       "skipValue did not report the expected error for every covered case");
+}
+
+BINJSON2_TEST(reader_skip_nested_containers)
+{
+    Writer writer;
+    writer.beginArray(3);
+    writer.beginObject(2);
+    writer.key("a");
+    writer.beginArray(2);
+    writer.writeInt64(1);
+    writer.writeInt64(2);
+    writer.endArray();
+    writer.key("b");
+    writer.beginObject(1);
+    writer.key("c");
+    writer.writeString("x");
+    writer.endObject();
+    writer.endObject();
+    writer.writeNull();
+    writer.beginArray(0);
+    writer.endArray();
+    writer.endArray();
+    const ByteVector document = writer.takeBytes();
+
+    Reader whole{Bytes{document.data(), document.size()}};
+    const Status skipped = whole.skipValue();
+    BINJSON2_REQUIRE_MSG(skipped.has_value(),
+                         "skipValue failed: " + std::string{skipped.error().to_string()});
+    BINJSON2_CHECK(whole.isComplete());
+    BINJSON2_CHECK(whole.position() == static_cast<Int64>(document.size()));
+    BINJSON2_CHECK(whole.finish().has_value());
+
+    // Skipping one element inside a container leaves the enclosing frame advanced.
+    Reader partial{Bytes{document.data(), document.size()}};
+    const auto count = partial.beginArray();
+    BINJSON2_REQUIRE(count.has_value() && *count == 3);
+    BINJSON2_CHECK(partial.skipValue().has_value());
+    BINJSON2_CHECK(partial.readNull().has_value());
+    BINJSON2_CHECK(partial.skipValue().has_value());
+    BINJSON2_CHECK(partial.endArray().has_value());
+    BINJSON2_CHECK(partial.finish().has_value());
+
+    // Skipping a field value after its key, then reading the next field normally.
+    Writer objectWriter;
+    objectWriter.beginObject(2);
+    objectWriter.key("a");
+    objectWriter.beginArray(2);
+    objectWriter.writeInt64(1);
+    objectWriter.writeInt64(2);
+    objectWriter.endArray();
+    objectWriter.key("b");
+    objectWriter.writeString("x");
+    objectWriter.endObject();
+    const ByteVector object = objectWriter.takeBytes();
+
+    Reader objectReader{Bytes{object.data(), object.size()}};
+    const auto fields = objectReader.beginObject();
+    BINJSON2_REQUIRE(fields.has_value() && *fields == 2);
+    const auto firstKey = objectReader.readKey();
+    BINJSON2_REQUIRE(firstKey.has_value() && *firstKey == "a");
+    BINJSON2_CHECK(objectReader.skipValue().has_value());
+    const auto secondKey = objectReader.readKey();
+    BINJSON2_REQUIRE(secondKey.has_value() && *secondKey == "b");
+    const auto text = objectReader.readStringView();
+    BINJSON2_REQUIRE(text.has_value() && *text == "x");
+    BINJSON2_CHECK(objectReader.endObject().has_value());
+    BINJSON2_CHECK(objectReader.finish().has_value());
+}
+
+BINJSON2_TEST(reader_base_offset_reports_absolute_positions)
+{
+    const std::vector<std::uint8_t> data{0x08, 0x01, 'a', 0x40, 0x40};
+    Reader reader{asBytes(data), ReadLimits{}, 1000};
+    const auto text = reader.readStringView();
+    BINJSON2_REQUIRE(text.has_value() && *text == "a");
+    BINJSON2_CHECK(reader.position() == 1003);
+
+    expectFailure(reader.finish(), ErrorCode::TrailingBytes, LimitKind::None, 1003,
+                  "finish with a base offset");
+
+    Reader section{asBytes(data), ReadLimits{}, 64};
+    expectFailure(section.readNull(), ErrorCode::TypeMismatch, LimitKind::None, 64,
+                  "first error with a base offset");
 }
 
 } // namespace

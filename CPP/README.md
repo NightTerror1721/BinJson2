@@ -8,13 +8,20 @@ The current tree is a buildable slice of the port:
 
 * `include/binjson2/` — public API: the common aliases in `core/types.hpp` (`Byte` is
   `std::uint8_t`, ADR 0006), the version header, the error model in `core/errors.hpp`
-  (ADR 0005), the canonical writer in `io/writer.hpp` plus its immutable
-  `io/writer_options.hpp`, the streaming reader in `io/reader.hpp`, and the read limits in
-  `io/read_limits.hpp` (spec §11: `Save`, `Pack`, `Trusted`, `ReadLimits{}` = `Pack`).
-  `io/element_type.hpp` holds the typed-array element type shared by both codecs.
+  (ADR 0005), the four-character kind in `core/fourcc.hpp`, the canonical writer in
+  `io/writer.hpp` plus its immutable `io/writer_options.hpp`, the streaming reader in
+  `io/reader.hpp`, and the read limits in `io/read_limits.hpp` (spec §11: `Save`, `Pack`,
+  `Trusted`, `ReadLimits{}` = `Pack`). `io/element_type.hpp` holds the typed-array element
+  type shared by both codecs.
+* `include/binjson2/container/` — the container layer (spec §9, `PORT-010`):
+  `header.hpp` (the 32-byte header and its flags), `integrity_key.hpp` (the HMAC key and the
+  read-only `Unverified` key), `encode_options.hpp` (kind, content version, compression and
+  level), `document.hpp` (the decoded body, its sections and section readers) and
+  `container.hpp` (`encodeRaw`, `encodeSections`, `verifyContainer`, `decodeContainer`).
 * `include/binjson2/detail/` — implementation details a public class holds by value.
   `key_set_stack.hpp` is the per-open-object duplicate-key guard used by the writer and the
-  reader; it is not part of the documented API.
+  reader; `compression_level.hpp` is the Deflate level `EncodeOptions` embeds. They are not
+  part of the documented API.
 * `src/internal/` — the shared, header-only primitives the codec inlines:
   * `varint.hpp` — LEB128 varint and zigzag (`spec/FORMAT.md` §2);
   * `utf8.hpp` — strict UTF-8 validation matching the C# `BJUtf8.IsValid` (§10);
@@ -38,19 +45,25 @@ The current tree is a buildable slice of the port:
   tables, typed-array validation, and raw struct/block/extension views (§3–§8, §10, §11).
   The typed registry wrappers are `PORT-012`.
 * `src/io/read_limits.cpp` — the three `ReadLimits` presets.
+* `src/container/` — the container codec: `header.cpp` (parse/write and the exact header
+  errors), `document.cpp` (the section index and the section-value validation through
+  `Reader::skipValue`) and `container.cpp` (encode with Deflate/HMAC/sections, and the
+  section 9.4 verification order with the reference offsets).
 * `tests/support/` — the test-only harness: a dependency-free registry
   (`test_support.hpp`), a strict JSON reader for the vector files (`json.*`), the
   `spec/vectors` locator (`vectors.*`), the typed-notation value model (`typed_value.*`),
   the typed conformance cases (`conformance_cases.*`), and the typed-model writer and reader
   bridges (`writer_typed.*`, `reader_typed.*`).
-* `tests/` — fifteen CTest targets: `binjson2.version`, `binjson2.types`,
+* `tests/` — sixteen CTest targets: `binjson2.version`, `binjson2.types`,
   `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
   `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
   `binjson2.deflate` (raw-Deflate round trips, known-answer streams, malformed input and the
   decode-only `deflate`/`all_flags` container vectors), `binjson2.typed`, `binjson2.writer`
-  (the 55 `values.json` encoder cases) and `binjson2.reader` (the 55 `values.json` decode cases
-  plus the 25 covered value-root `invalid.json` cases; the 2 registry cases stay for
-  `PORT-012`).
+  (the 55 `values.json` encoder cases), `binjson2.reader` (the 55 `values.json` decode and
+  skip cases plus the 25 covered value-root `invalid.json` cases; the 2 registry cases stay
+  for `PORT-012`) and `binjson2.container` (the six `containers.json` documents, the four
+  canonical encodes, the two compressed encodes and all 22 container-root `invalid.json`
+  cases with their offsets).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and

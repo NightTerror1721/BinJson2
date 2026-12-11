@@ -150,3 +150,13 @@ target_include_directories(binjson2_reader_tests PRIVATE
 )
 target_link_libraries(binjson2_reader_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.reader COMMAND binjson2_reader_tests)
+
+add_executable(binjson2_container_tests
+    test_container.cpp
+)
+target_include_directories(binjson2_container_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_container_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.container COMMAND binjson2_container_tests)

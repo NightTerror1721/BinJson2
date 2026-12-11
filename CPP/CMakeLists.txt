@@ -44,6 +44,9 @@ set_target_properties(binjson2_miniz PROPERTIES
 
 add_library(binjson2
     src/version.cpp
+    src/container/container.cpp
+    src/container/document.cpp
+    src/container/header.cpp
     src/core/errors.cpp
     src/internal/deflate.cpp
     src/io/read_limits.cpp

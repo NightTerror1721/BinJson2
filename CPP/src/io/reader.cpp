@@ -218,7 +218,8 @@ void appendKey(String& path, StringView key)
 
 // ---------------------------------------------------------------------------- construction
 
-Reader::Reader(Bytes input, ReadLimits limits) : _input{input}, _limits{limits}
+Reader::Reader(Bytes input, ReadLimits limits, Int64 baseOffset)
+    : _input{input}, _position{0}, _baseOffset{baseOffset}, _limits{limits}
 {
     BINJSON2_ASSERT(_limits.isValid());
 
@@ -851,6 +852,209 @@ Result<Reader::ExtensionView> Reader::readExtension()
     return ExtensionView{typeId, payload};
 }
 
+// ---------------------------------------------------------------------------- skipping
+
+Status Reader::skipValue()
+{
+    if (_error.has_value())
+    {
+        return failedStatus();
+    }
+
+    // Mirror BJReader.Skip: open one value, then walk every open container until the depth is
+    // back where it started, reading keys and skipping children in encoded order.
+    const Size baseDepth = _frames.size();
+    if (!skipOne())
+    {
+        return failedStatus();
+    }
+
+    while (_frames.size() > baseDepth)
+    {
+        const Frame& frame = _frames.back();
+        if (frame.remaining == 0)
+        {
+            closeContainer(frame.isObject);
+            continue;
+        }
+        if (frame.isObject && frame.expectingKey)
+        {
+            StringView key{};
+            if (!readKeyIndexCore(_frames.back(), key))
+            {
+                return failedStatus();
+            }
+        }
+        if (!skipOne())
+        {
+            return failedStatus();
+        }
+    }
+    return {};
+}
+
+bool Reader::skipOne()
+{
+    const Size start = _position;
+    Byte tag = 0;
+    if (!startValue(tag))
+    {
+        return false;
+    }
+
+    if (tag == TagArray || (tag >= TagFixArrayFirst && tag <= TagFixArrayLast))
+    {
+        Size count = 0;
+        return openContainer(false, tag, start, count);
+    }
+    if (tag == TagObject || (tag >= TagFixObjectFirst && tag <= TagFixObjectLast))
+    {
+        Size count = 0;
+        return openContainer(true, tag, start, count);
+    }
+
+    if (!skipScalar(tag, start))
+    {
+        return false;
+    }
+    return endScalarAt(start);
+}
+
+bool Reader::skipScalar(Byte tag, Size start)
+{
+    if ((tag >= TagFixIntFirst && tag <= TagFixIntLast) || tag >= TagFixNegFirst)
+    {
+        ++_position;
+        return true;
+    }
+
+    if (tag >= TagFixStrFirst && tag <= TagFixStrLast)
+    {
+        ++_position;
+        Size length = 0;
+        if (!checkLength(tag - TagFixStrFirst, _limits.maxStringBytes(), LimitKind::StringBytes,
+                         "String", start, length))
+        {
+            return false;
+        }
+        StringView text{};
+        return decode(length, text);
+    }
+
+    switch (tag)
+    {
+        case TagNull:
+        case TagFalse:
+        case TagTrue:
+            ++_position;
+            return true;
+        case TagInt:
+        case TagFloat32Integral:
+        case TagTimestamp:
+        {
+            ++_position;
+            UInt64 value = 0;
+            return readVarint(value);
+        }
+        case TagUIntBig:
+        {
+            // ReadIntegerCore also rejects a UIntBig below 2^63 with BadTag.
+            Int64 value = 0;
+            UInt64 big = 0;
+            return readIntegerCore(value, big) != IntegerResult::Failed;
+        }
+        case TagFloat32:
+        {
+            Bytes view{};
+            return fixed(4, view);
+        }
+        case TagFloat64:
+        {
+            Bytes view{};
+            return fixed(8, view);
+        }
+        case TagGuid:
+        {
+            Bytes view{};
+            return fixed(GuidBytes, view);
+        }
+        case TagString:
+        {
+            ++_position;
+            Size length = 0;
+            if (!readLength(_limits.maxStringBytes(), LimitKind::StringBytes, "String", length))
+            {
+                return false;
+            }
+            StringView text{};
+            return decode(length, text);
+        }
+        case TagStringDef:
+        case TagStringRef:
+        {
+            StringView text{};
+            return readStringBody(tag, text);
+        }
+        case TagBinary:
+        {
+            ++_position;
+            Size length = 0;
+            if (!readLength(_limits.maxBinaryBytes(), LimitKind::BinaryBytes, "Binary data",
+                            length))
+            {
+                return false;
+            }
+            _position += length;
+            return true;
+        }
+        case TagTypedArray:
+        {
+            ++_position;
+            ElementType elementType = ElementType::Bool;
+            Size count = 0;
+            Size dataStart = 0;
+            return validateTypedArray(elementType, count, dataStart);
+        }
+        case TagStruct:
+        case TagExtension:
+        {
+            ++_position;
+            UInt32 typeId = 0;
+            if (!readTypeId(typeId))
+            {
+                return false;
+            }
+            // PORT-012 adds CheckStructSize (StructSizeMismatch) here once a registry exists.
+            Size length = 0;
+            if (!readLength(_limits.maxBinaryBytes(), LimitKind::BinaryBytes,
+                            tag == TagStruct ? "Struct" : "Extension", length))
+            {
+                return false;
+            }
+            _position += length;
+            return true;
+        }
+        case TagBlock:
+        {
+            ++_position;
+            UInt32 typeId = 0;
+            UInt32 recordSize = 0;
+            Size count = 0;
+            Size total = 0;
+            if (!readBlockHeader(typeId, recordSize, count, total))
+            {
+                return false;
+            }
+            _position += total;
+            return true;
+        }
+        default:
+            fail(isReservedTag(tag) ? ErrorCode::ReservedTag : ErrorCode::BadTag,
+                 reservedTagDetail(tag), start);
+            return false;
+    }
+}
+
 // ---------------------------------------------------------------------------- completion
 
 Status Reader::finish()
@@ -882,7 +1086,8 @@ void Reader::fail(ErrorCode code, String detail, Size at, LimitKind limit)
         // The first failing check wins (ADR 0005).
         return;
     }
-    _error.emplace(code, std::move(detail), static_cast<Int64>(at), buildPath(), limit);
+    _error.emplace(code, std::move(detail), _baseOffset + static_cast<Int64>(at), buildPath(),
+                   limit);
 }
 
 Status Reader::failedStatus() const

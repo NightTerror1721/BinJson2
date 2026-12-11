@@ -89,12 +89,12 @@ it `parity`. A row is about the responsibility, not about copying a C# file.
 
 | C# file | C++ area (suggested) | Notes |
 |---------|---------------------|-------|
-| `Runtime/Container/BJHeader.cs` | `include/binjson2/container/header.hpp` | 32-byte header, flags |
+| `Runtime/Container/BJHeader.cs` | `include/binjson2/container/header.hpp`, `src/container/header.cpp` | 32-byte header, flags |
 | `Runtime/Container/BJContainer.cs` | `include/binjson2/container/container.hpp`, `src/container/container.cpp` | Encode/open, verification order |
-| `Runtime/Container/BJDocument.cs` | `include/binjson2/container/document.hpp` | Root, sections, raw access |
+| `Runtime/Container/BJDocument.cs` | `include/binjson2/container/document.hpp`, `src/container/document.cpp` | Root, sections, raw access |
 | `Runtime/Container/BJEncodeOptions.cs` | `include/binjson2/container/encode_options.hpp` | Kind, version, compression, key |
-| `Runtime/Container/BJSectionsWriter.cs` | `include/binjson2/container/sections.hpp` | Named sections |
-| `Runtime/Container/BJFourCC.cs` | `include/binjson2/container/fourcc.hpp` | Four-character kind |
+| `Runtime/Container/BJSectionsWriter.cs` | `container/container.hpp`, `src/container/document.cpp` | Named sections |
+| `Runtime/Container/BJFourCC.cs` | `include/binjson2/core/fourcc.hpp` | Four-character kind |
 | `Runtime/Container/BJHash.cs` | `src/container/hash.hpp` | Header hash helpers |
 | `Runtime/Container/BJIntegrityKey.cs` | `include/binjson2/container/integrity_key.hpp` | HMAC key policy |
 

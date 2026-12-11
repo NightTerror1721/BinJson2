@@ -40,7 +40,7 @@ container codec yet.
 | Byte alias | `Internal/` | `include/binjson2/core/types.hpp` | done | `PORT-000`: `Byte = std::uint8_t`; no `std::byte`/`std::to_integer` remains |
 | Test JSON reader | n/a (Python vectors) | `tests/support/json.*` | done | Exact integers to 2^64−1, surrogate pairs, order-preserving objects |
 | Vector locator | n/a | `tests/support/vectors.*` | done | `BINJSON2_VECTORS` then `BINJSON2_REPO_ROOT` |
-| Conformance harness | n/a | `tests/support/test_support.hpp` | done | 15/15 CTest Debug+Release on GCC 15.2 and MSVC (VS 18 2026); 55/6/49 loaded |
+| Conformance harness | n/a | `tests/support/test_support.hpp` | done | 16/16 CTest Debug+Release on GCC 15.2 and MSVC (VS 18 2026); values, containers and invalid groups |
 | Varint/zigzag | `BJVarint.cs` | `src/internal/varint.hpp` | done | `PORT-001`: spec §2 table, boundaries, non-minimal forms, truncation, overflow, zigzag; `binjson2.varint` |
 | UTF-8 validation | `BJUtf8.cs` | `src/internal/utf8.hpp` | done | `PORT-002`: .NET strict semantics; `binjson2.utf8`; 4.6M differential cases, 0 mismatches |
 | Hex | `BJHex.cs` | `src/internal/hex.hpp` | done | Lowercase encode, optional decode; shared with the test support; `binjson2.hex` |
@@ -51,9 +51,13 @@ container codec yet.
 | Read limits | `Limits/BJReadLimits.cs` | `include/binjson2/io/read_limits.hpp`, `src/io/read_limits.cpp` | done | Save/Pack/Trusted exact; 341 limit-override differential cases, 0 differences |
 | Reader tables | `Reading/BJKeyMap.cs`, `BJReadContext.cs` | `src/io/reader.cpp` | done | Key/string tables, duplicate definition/key, `StringRef`/`KeyIndexOutOfRange` |
 | Deflate backend | Container `DeflateStream` | `src/internal/deflate.*`, `third_party/miniz` | done | ADR 0007; miniz 2.2.0; raw Deflate; `binjson2.deflate` inflates `deflate`/`all_flags` |
+| Container header | `Container/BJHeader.cs` | `include/binjson2/container/header.hpp`, `src/container/header.cpp` | done | `PORT-010`: magic/version/flags/reserved, lengths, hash/MAC order |
+| Container document | `Container/BJDocument.cs` | `container/document.hpp`, `src/container/document.cpp` | done | Section index, value validation with base offsets, zero-copy document |
+| Container encode/decode | `Container/BJContainer.cs`, `BJEncodeOptions.cs`, `BJSectionsWriter.cs` | `container/container.hpp`, `src/container/container.cpp` | done | 6/6 decode, 4/4 canonical encode, 22/22 invalid; Deflate/HMAC/sections |
 | Typed case model | n/a | `tests/support/typed_value.*`, `conformance_cases.*` | done | `QA-002a`: 55/6/49 parse and round-trip; guid order and NaN/±inf struct fields are bit-exact; `QA-002b`/`QA-002c` blocked on the codecs |
 
-**Next:** `PORT-010` (containers) on the Deflate backend, then `QA-002c`, `PORT-012`
-(typed registry wrappers) and `PORT-006` (explicit limit matrix). A Release build exposed an
-unused local hidden by `NDEBUG`; the fix makes `BINJSON2_ASSERT` the only consumer of
-`varintSize` in the writer, so the release fast path is a single pass.
+**Next:** `PORT-012` (typed registry wrappers) closes the 2 registry invalid cases, then
+`PORT-008`/`PORT-009` (DOM/text JSON), `PORT-011` (files) and `PORT-013`/`PORT-014`
+(diagnostics/legacy). A Release build exposed an unused local hidden by `NDEBUG`; the fix
+makes `BINJSON2_ASSERT` the only consumer of `varintSize` in the writer, so the release fast
+path is a single pass.

@@ -11,6 +11,7 @@
 // The models are test support: they use std types directly, like json.hpp and vectors.hpp.
 
 #include <binjson2/core/errors.hpp>
+#include <binjson2/io/read_limits.hpp>
 
 #include "typed_value.hpp"
 #include "vectors.hpp"
@@ -89,5 +90,9 @@ struct InvalidCase final {
 [[nodiscard]] std::vector<ValueCase> loadValueCases(const VectorSet& set);
 [[nodiscard]] std::vector<ContainerCase> loadContainerCases(const VectorSet& set);
 [[nodiscard]] std::vector<InvalidCase> loadInvalidCases(const VectorSet& set);
+
+// The ReadLimits an invalid case asks for: a preset plus the per-limit overrides of its
+// `limits` object, applied in vector order. Shared by every conformance runner.
+[[nodiscard]] binjson2::ReadLimits limitsFor(const InvalidCase& testCase);
 
 } // namespace test_support

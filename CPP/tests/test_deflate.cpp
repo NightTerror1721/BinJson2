@@ -243,6 +243,12 @@ BINJSON2_TEST(invalid_truncated_and_mismatched_streams)
     expectFailure(bytesOfHex("4b4c4a0600"), 2, 64);
     // Empty input cannot satisfy a non-zero decoded length.
     expectFailure(Bytes{}, 5, 32);
+    // A stored block with BFINAL=0 and no following final block produces exactly the declared
+    // byte, but the stream never ends. §9.4 step 7 rejects it; the C# reference accepts this
+    // uncovered case (SPEC-001), so this test locks the stricter, spec-correct behavior.
+    expectFailure(bytesOfHex("000100feff40"), 1, 32);
+    // The same missing-final-block shape with a zero-length document.
+    expectFailure(bytesOfHex("00"), 0, 32);
 }
 
 BINJSON2_TEST(empty_document_edges)

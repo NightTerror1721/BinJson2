@@ -10,7 +10,7 @@ Status legend:
 | `in progress` | C++ implementation exists but is not vector-complete |
 | `parity` | C++ passes the same vectors and edge cases as C# |
 
-Last updated: 2026-12-11 (after ADR 0005/0006/0007, the harness, `PORT-000`..`PORT-005`, the Deflate backend and `QA-002a`/`QA-002b`).
+Last updated: 2026-12-11 (after ADR 0005/0006/0007, the harness, `PORT-000`..`PORT-010` and `QA-002a`..`QA-002c`).
 
 The C# source and C++ target columns are for orientation only. C++ is not required to copy
 the C# layout; parity means the same format behaviour and the same feature coverage
@@ -18,17 +18,17 @@ the C# layout; parity means the same format behaviour and the same feature cover
 
 | Area | C# source | C++ target | C# | C++ | Evidence / notes |
 |------|-----------|------------|----|-----|------------------|
-| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest 15/15 Debug+Release on GCC 15.2 and MSVC; warning policy in `binjson2_warnings` (miniz follows ADR 0007) |
+| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest 16/16 Debug+Release on GCC 15.2 and MSVC; warning policy in `binjson2_warnings` (miniz follows ADR 0007) |
 | Common types | n/a | `include/binjson2/core/types.hpp` | n/a | `skeleton` | CTest `binjson2.types`; numeric `Byte = std::uint8_t` (`PORT-000`); naming/class rules in `docs/architecture/cpp-style.md` |
-| Conformance harness | n/a | `CPP/tests/support/` | n/a | `in progress` | `binjson2.vectors` loads 55/6/49; `QA-002a` typed model; `QA-002b` value execution is done (writer 55/55, reader 55/55 + 25/25 invalid); `QA-002c` container execution waits for `PORT-006`/`PORT-010` |
+| Conformance harness | n/a | `CPP/tests/support/` | n/a | `in progress` | Values (55/55 both ways), 25/25 value-root invalid and 22/22 container-root invalid; 2 registry invalid cases remain `PORT-012`; the missing-final-block Deflate edge is `SPEC-001` |
 | Error model | `Runtime/Errors/` | `include/binjson2/core/errors.hpp` | `reference` | `in progress` | ADR 0005; 32 `ErrorCode` + 10 `LimitKind` + `Error`/`Result`; `binjson2.errors`; reader/writer check order pending |
 | Performance benchmark | n/a | `CPP/tests/bench/` (planned) | n/a | `not started` | `PERF-001` corpus/budget; `PERF-002` harness |
 | Varint / zigzag | `Runtime/Internal/BJVarint.cs` | `src/internal/varint.hpp` | `reference` | `parity` | `binjson2.varint`: spec §2 table, boundaries, non-minimal forms, truncation, overflow, zigzag; end-to-end coverage arrives with `values.json` |
 | UTF-8 / hex | `Runtime/Internal/BJUtf8.cs`, `BJHex.cs` | `src/internal/utf8.hpp`, `hex.hpp` | `reference` | `parity` | `binjson2.utf8/hex`; .NET strict semantics, 4.6M differential cases, 0 mismatches; lowercase hex |
 | Buffers / buffer stream | `Runtime/Internal/BJBuffer.cs`, `BJBufferStream.cs` | `src/internal/buffer.hpp` (planned) | `reference` | `not started` | Growable/rented buffer; add when the writer/reader needs it |
 | xxHash64 | `Runtime/Internal/XxHash64.cs` | `src/internal/xxhash64.hpp` | `reference` | `parity` | `binjson2.xxhash64`; 147k differential cases; header checksum wired with containers |
-| HMAC-SHA256 | `Runtime/Internal/BJHmac.cs` | `src/internal/sha256.hpp`, `hmac.hpp` | `reference` | `parity` | `binjson2.sha256/hmac`: RFC 4231 cases 1-7, constant-time compare, `hmac`/`all_flags` container MACs; wiring into the container reader is `PORT-010` |
-| Deflate boundary | `Runtime/Container/BJContainer.cs` | `src/internal/deflate.*`, `third_party/miniz` | `reference` | `in progress` | ADR 0007; raw Deflate backend and levels done, `binjson2.deflate`; container wiring is `PORT-010`; compressed bytes are non-canonical |
+| HMAC-SHA256 | `Runtime/Internal/BJHmac.cs` | `src/internal/sha256.hpp`, `hmac.hpp` | `reference` | `parity` | `binjson2.sha256/hmac`: RFC 4231 cases 1-7, constant-time compare, `hmac`/`all_flags` container MACs; wired into `verifyContainer`/`decodeContainer` |
+| Deflate boundary | `Runtime/Container/BJContainer.cs` | `src/internal/deflate.*`, `third_party/miniz` | `reference` | `in progress` | ADR 0007; raw Deflate + levels; C++ rejects a missing final block per §9.4.7, while the C# reference accepts it (`SPEC-001`) |
 | Tags / types / time | `Runtime/Core/` | `include/binjson2/core/`; tag constants in `src/io/` | `reference` | `in progress` | Tags and timestamp values round-trip; public `BJType`/`BJTime` helpers are not ported yet |
 | Writer F1 | `Runtime/Writing/BJWriter.cs` | `include/binjson2/io/writer.hpp`, `src/io/writer.cpp` | `reference` | `parity` | `binjson2.writer`: 55/55 `values.json`; raw struct/block/ext, typed registry wrappers are `PORT-012` |
 | Reader F1 | `Runtime/Reading/BJReader.cs` | `include/binjson2/io/reader.hpp`, `src/io/reader.cpp` | `reference` | `parity` | `binjson2.reader`: 55/55 values decoded, 25/25 covered value-root invalid cases; 151k malformed differential cases, 0 code/limit/offset differences |
@@ -43,9 +43,9 @@ the C# layout; parity means the same format behaviour and the same feature cover
 | Registered structs | `Runtime/Types/BJTypeRegistry.cs`, DOM | `include/binjson2/types/registry.hpp` | `reference` | `not started` | `TypeRegistryTests` |
 | Blocks | `Runtime/Dom/BJBlock.cs`, reader/writer | `src/io/writer.cpp`, `src/io/reader.cpp` | `reference` | `parity` | Raw encode/decode with size/count checks; typed registry wrappers are `PORT-012` |
 | Extensions / converters | `Runtime/Conversion/BJConverter.cs`, reader/writer | `src/io/writer.cpp`, `src/io/reader.cpp` | `reference` | `in progress` | Raw encode/decode done; converter seam and typed wrappers are `PORT-012` |
-| Container header | `Runtime/Container/BJHeader.cs` | `include/binjson2/container/header.hpp` | `reference` | `not started` | Spec section 9.1; `containers.json` |
-| Container open/encode | `Runtime/Container/BJContainer.cs` | `include/binjson2/container/container.hpp` | `reference` | `not started` | Spec sections 9.2-9.4 |
-| Sections | `Runtime/Container/BJSectionsWriter.cs` | `include/binjson2/container/sections.hpp` | `reference` | `not started` | Spec section 9.3; container vectors |
+| Container header | `Runtime/Container/BJHeader.cs` | `include/binjson2/container/header.hpp`, `src/container/header.cpp` | `reference` | `parity` | `binjson2.container`; header fields, lengths, hash/MAC order |
+| Container open/encode | `Runtime/Container/BJContainer.cs` | `include/binjson2/container/container.hpp`, `src/container/container.cpp` | `reference` | `in progress` | 6/6 decode, 4/4 canonical encode, 22/22 invalid; missing-final-block Deflate edge `SPEC-001` |
+| Sections | `Runtime/Container/BJSectionsWriter.cs` | `container/container.hpp`, `src/container/document.cpp` | `reference` | `parity` | Section list encode/index rules and independent roots |
 | Files / fallback | `Runtime/Files/BJFile.cs` | `include/binjson2/files/file.hpp` | `reference` | `not started` | `FileTests`, `IBJFileSystem` |
 | File kinds / ReadAny | `Runtime/Files/BJFileTypes.cs` | `include/binjson2/files/file_types.hpp` | `reference` | `not started` | `FileTests` |
 | Dump / stats | `Runtime/Diagnostics/BJDump.cs` | `include/binjson2/diagnostics/dump.hpp` | `reference` | `not started` | Useful for debugging parity |

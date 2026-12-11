@@ -79,6 +79,19 @@ time; do not turn this into a general tutorial.
 * **Deflate trailing bytes are ignored.** `DeflateStream` reads exactly the declared decoded
   length and probes one extra byte; compressed bytes after the final block are not an error.
   The backend mirrors that, so do not "tighten" it to require full input consumption.
+* **The container verification order is the contract.** Header, kind, lengths (before reading
+  or allocating the body), xxHash64, HMAC, decompression, sections, values. A reordered check
+  changes the code, limit or offset; the 22 container invalid vectors pin this.
+* **Sections are independent roots.** Each section has its own key and string tables; a
+  section reader starts at the section's body offset (`Reader` baseOffset) so its errors are
+  absolute. Duplicate names, invalid characters, zero length and trailing bytes are all
+  container errors, not value errors.
+* **`IntegrityKey::unverified()` skips only the MAC.** The xxHash64 is still checked, and it
+  can never encode. A key on an unsigned file is `HmacKeyRequired` at offset 5; a signed file
+  without a key is `HmacKeyRequired` at 32.
+* **A verbatim container `Document` views the caller's file.** Keep the file alive; a
+  decompressed body is owned by the document. Moving the document is safe, but the input
+  buffer lifetime is not extended.
 * **HMAC key lengths are not fixed.** The container key is 32 bytes, but HMAC hashes keys
   longer than 64 bytes first and zero-pads shorter ones. Do not hard-code a 32-byte key in the
   primitive; enforce 32 bytes at the `IntegrityKey` boundary.

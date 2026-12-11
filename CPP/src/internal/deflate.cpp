@@ -173,9 +173,11 @@ Result<ByteVector> inflateRaw(Bytes input, Size decodedLength, Int64 bodyOffset)
     }
     if (result != MZ_STREAM_END)
     {
-        // Malformed data, or the input ended before the final block. Truncated input that
-        // happened to produce exactly decodedLength bytes is invalid too: the final block is
-        // missing, and the reference probes one more byte and fails.
+        // Malformed data, or the input ended before the final block. The C# reference has a
+        // bug for one uncovered case: BJContainer.Inflate probes one output byte, so a stream
+        // that produced exactly decodedLength bytes without a final block is accepted. The
+        // spec (§9.4 step 7) requires DecompressionFailed; stay strict instead of matching the
+        // bug. A regression vector is tracked as SPEC-001.
         return std::unexpected(decompressionFailed("Invalid Deflate data.", bodyOffset));
     }
     if (inflated < decodedLength)

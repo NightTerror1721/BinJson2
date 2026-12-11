@@ -329,4 +329,79 @@ std::vector<InvalidCase> loadInvalidCases(const VectorSet& set)
     return cases;
 }
 
+binjson2::ReadLimits limitsFor(const InvalidCase& testCase)
+{
+    binjson2::ReadLimits limits{};
+    for (const LimitOverride& entry : testCase.limits)
+    {
+        if (entry.preset.has_value())
+        {
+            if (*entry.preset == "Save")
+            {
+                limits = binjson2::ReadLimits::Save;
+            }
+            else if (*entry.preset == "Pack")
+            {
+                limits = binjson2::ReadLimits::Pack;
+            }
+            else if (*entry.preset == "Trusted")
+            {
+                limits = binjson2::ReadLimits::Trusted;
+            }
+            else
+            {
+                throw std::runtime_error{"unknown read-limit preset \"" + *entry.preset + "\""};
+            }
+            continue;
+        }
+
+        const std::uint64_t value = entry.value.value_or(0);
+        if (entry.name == "maxDecodedBytes")
+        {
+            limits = limits.withMaxDecodedBytes(value);
+        }
+        else if (entry.name == "maxDepth")
+        {
+            limits = limits.withMaxDepth(static_cast<binjson2::Size>(value));
+        }
+        else if (entry.name == "maxStringBytes")
+        {
+            limits = limits.withMaxStringBytes(static_cast<binjson2::Size>(value));
+        }
+        else if (entry.name == "maxBinaryBytes")
+        {
+            limits = limits.withMaxBinaryBytes(static_cast<binjson2::Size>(value));
+        }
+        else if (entry.name == "maxContainerCount")
+        {
+            limits = limits.withMaxContainerCount(static_cast<binjson2::Size>(value));
+        }
+        else if (entry.name == "maxKeys")
+        {
+            limits = limits.withMaxKeys(static_cast<binjson2::Size>(value));
+        }
+        else if (entry.name == "maxStrings")
+        {
+            limits = limits.withMaxStrings(static_cast<binjson2::Size>(value));
+        }
+        else if (entry.name == "maxNodes")
+        {
+            limits = limits.withMaxNodes(value);
+        }
+        else if (entry.name == "maxSections")
+        {
+            limits = limits.withMaxSections(static_cast<binjson2::Size>(value));
+        }
+        else if (entry.name == "validateUtf8")
+        {
+            limits = limits.withValidateUtf8(value != 0);
+        }
+        else
+        {
+            throw std::runtime_error{"unknown read limit \"" + entry.name + "\""};
+        }
+    }
+    return limits;
+}
+
 } // namespace test_support

@@ -16,25 +16,20 @@
 //     DecodedBytes limit and against the file size, so this function never allocates more
 //     than decodedLength + 1 bytes. Invalid data, fewer bytes than declared and more bytes
 //     than declared are all ErrorCode::DecompressionFailed at the supplied body offset, the
-//     same decision and offset as BJContainer.Inflate. Trailing compressed bytes after the
-//     final block are ignored, as System.IO.Compression.DeflateStream ignores them.
+//     same decision and offset as BJContainer.Inflate for every covered case. One uncovered
+//     case is deliberately stricter: a raw stream that ends without a final block but happens
+//     to produce the declared length is rejected here (spec §9.4 step 7), while the C#
+//     reference accepts it (SPEC-001). Trailing compressed bytes after the final block are
+//     ignored, as System.IO.Compression.DeflateStream ignores them.
 //
 // Allocation failures are the one non-data failure: deflateRaw and inflateRaw may throw
 // std::bad_alloc (ADR 0005 keeps exceptions for resource exhaustion, not for data errors).
 
 #include <binjson2/core/errors.hpp>
 #include <binjson2/core/types.hpp>
+#include <binjson2/detail/compression_level.hpp>
 
 namespace binjson2::detail {
-
-// The four modes CompressionLevel exposes (System.IO.Compression.CompressionLevel); the
-// values are the Deflate levels miniz and zlib use, so they are passed through unchanged.
-enum class CompressionLevel : UInt8 {
-    None = 0,
-    Fastest = 1,
-    Optimal = 6,
-    SmallestSize = 9,
-};
 
 // Raw Deflate of input at level. Preconditions: level is one of the four enumerators and
 // input.size() is below 4 GiB (the container caps a body at 2 GiB before calling). Empty

@@ -72,7 +72,11 @@ public:
     // When input.size() exceeds limits.maxDecodedBytes(), the first read or peek reports
     // LimitExceeded/DecodedBytes at offset 0 with path "$" (the constructor cannot return a
     // Result, so the error is stored and returned at the boundary).
-    explicit Reader(Bytes input, ReadLimits limits = {});
+    //
+    // baseOffset makes position() and every Error offset absolute: a document reader over a
+    // section value passes the section's offset in the decoded body, exactly like the internal
+    // BJReader(data, limits, baseOffset, owner, types) constructor of the C# reference.
+    explicit Reader(Bytes input, ReadLimits limits = {}, Int64 baseOffset = 0);
 
     Reader(const Reader&) = delete;
     Reader& operator=(const Reader&) = delete;
@@ -82,8 +86,11 @@ public:
 
     // ------------------------------------------------------------------ queries
 
-    // Offset of the next byte to read.
-    [[nodiscard]] Size position() const noexcept { return _position; }
+    // Absolute offset of the next byte to read (baseOffset + the local position).
+    [[nodiscard]] Int64 position() const noexcept
+    {
+        return _baseOffset + static_cast<Int64>(_position);
+    }
     [[nodiscard]] const ReadLimits& limits() const noexcept { return _limits; }
     // Open arrays and objects.
     [[nodiscard]] Size depth() const noexcept { return _frames.size(); }
@@ -136,6 +143,16 @@ public:
     [[nodiscard]] Result<BlockView> readBlock();
     // 11 typeId length payload.
     [[nodiscard]] Result<ExtensionView> readExtension();
+
+    // ------------------------------------------------------------------ skipping
+
+    // Consumes exactly one complete value, validating it as a typed read would: containers
+    // recursively, object keys through the key table, every limit and UTF-8 check. Keys and
+    // interned strings defined inside it stay registered, because later values may refer to
+    // them. It builds no value; only the root key and string tables grow, exactly like a typed
+    // read. The position ends after the value; at the root the reader is then complete and
+    // finish() applies. Mirrors BJReader.Skip/SkipOne/SkipScalar.
+    [[nodiscard]] Status skipValue();
 
     // ------------------------------------------------------------------ completion
 
@@ -209,9 +226,15 @@ private:
     [[nodiscard]] bool readBlockHeader(UInt32& typeId, UInt32& recordSize, Size& count,
                                        Size& total);
 
+    // One value: opens a container (the caller walks it) or consumes a whole scalar.
+    [[nodiscard]] bool skipOne();
+    [[nodiscard]] bool skipScalar(Byte tag, Size start);
+
     // Non-owning. The caller keeps the buffer alive while a view is used.
     Bytes _input{};
     Size _position = 0;
+    // Added to _position in position() and every Error offset (Document section readers).
+    Int64 _baseOffset = 0;
     ReadLimits _limits{};
     // The first data failure; every later call returns it (ADR 0005).
     std::optional<Error> _error{};

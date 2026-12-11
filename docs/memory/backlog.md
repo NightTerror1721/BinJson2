@@ -32,22 +32,28 @@ command, a vector or a reviewed file.
 | QA-001 | C++ test-only JSON reader and harness | cpp-porter | done | FOUND-003 | `binjson2.json` + `binjson2.vectors` load 55/6/49 from `spec/vectors`; no third-party dependency |
 | QA-002a | Conformance case model + typed-notation parser | cpp-porter | done | QA-001 | `binjson2.typed`: 55/6/49 cases load, format round-trips; no codec call |
 | QA-002b | Value conformance execution | cpp-porter + qa-parity | done | QA-002a, PORT-004, PORT-005 | Writer 55/55, reader 55/55 and 25/25 covered invalid value-root cases |
-| QA-002c | Container/invalid conformance execution | cpp-porter + qa-parity | blocked | QA-002a, PORT-010 | `containers.json` (except compressed bytes) and the container-root invalid cases match, including section/decoded-byte limits |
+| QA-002c | Container/invalid conformance execution | cpp-porter + qa-parity | done | QA-002a, PORT-010 | 6/6 container decodes, 4/4 canonical encodes, 22/22 container-root invalid (code/limit/offset); compressed bytes compared as documents |
 | PORT-000 | `Byte` alias migration (`std::byte` -> `UInt8`) | cpp-porter | done | DOC-002 | `types.hpp` uses `UInt8`; no `std::byte`/`std::to_integer` under `CPP/`; CTest 6/6 |
 | PORT-001 | Varint and zigzag | cpp-porter | done | PORT-000 | `binjson2.varint`: spec §2 table, boundary round trips, non-minimal forms, truncation, overflow, zigzag; Debug+Release |
 | PORT-002 | UTF-8, hex, xxHash64 | cpp-porter | done | PORT-001 | `binjson2.utf8/hex/xxhash64`; 4.6M UTF-8 and 147k xxHash64 differential cases, 0 mismatches |
 | PORT-003 | HMAC-SHA256 boundary | cpp-porter | done | PORT-001 | RFC 4231 cases 1-7; `binjson2.sha256/hmac`; `hmac` and `all_flags` container MACs verified over header 0..31 + stored body |
 | PORT-004 | Writer core (F1 values) | cpp-porter | done | PORT-001, PORT-002, DOC-002 | `binjson2.writer`: 55/55 `values.json` encode hex matches; key/string tables, typed arrays and raw struct/block/ext |
 | PORT-005 | Reader core (F1 values + limits) | cpp-porter | done | PORT-001, PORT-002, DOC-001 | `binjson2.reader`: 55/55 decode, 25/25 covered value-root invalid; 151k differential cases with C# code/limit/offset parity |
-| PORT-006 | Read limits and error codes | cpp-porter | todo | PORT-005 | Every `invalid.json` case, including `LimitExceeded` |
+| PORT-006 | Read limits and error codes | cpp-porter | done | PORT-005 | All 25 value-root and 22 container-root invalid cases covered; 341 limit-override differential cases, 0 differences |
 | PORT-007 | Key table and string interning | cpp-porter | todo | PORT-004, PORT-005 | Key/string vectors and round trips |
 | PORT-008 | DOM | cpp-porter | todo | PORT-005 | `DomTests` equivalents pass |
 | PORT-009 | Text JSON | cpp-porter | todo | PORT-008 | Section 13 mapping and `JsonTests` equivalents |
-| PORT-010 | Containers | cpp-porter | todo | PORT-004, PORT-005, DOC-003 | `containers.json` passes; canonical encode matches; `IntegrityKey` enforces 32 bytes and the MAC uses `fixedTimeEquals` |
+| PORT-010 | Containers | cpp-porter | done | PORT-004, PORT-005, DOC-003 | `binjson2.container`: 6/6 decode, 4/4 canonical encode, 22/22 invalid; `IntegrityKey` 32 bytes, MAC `fixedTimeEquals` |
 | PORT-011 | Files and fallback | cpp-porter | todo | PORT-010, DOC-004 | Memory file system tests match `FileTests` |
 | PORT-012 | Typed arrays and registered types | cpp-porter | todo | PORT-007, PORT-008 | `TypedArrayTests`/`TypeRegistryTests` equivalents |
 | PORT-013 | Dump, self-test, canonical | cpp-porter | todo | PORT-010 | Embedded vectors and diagnostic output |
 | PORT-014 | Legacy v1 | cpp-porter | todo | PORT-008, PORT-009 | `LegacyV1Tests` equivalents |
+
+## Specification and reference
+
+| ID | Task | Owner | Status | Depends | Acceptance |
+|----|------|-------|--------|---------|------------|
+| SPEC-001 | C# Deflate must reject a stream without a final block; add the missing vector | csharp-keeper + spec-vectors | todo | - | `deflate_no_final_block` in `invalid.json`; C# `Decode` returns `DecompressionFailed` at the body offset; C# and C++ suites green |
 
 ## Verification, parity and performance
 
