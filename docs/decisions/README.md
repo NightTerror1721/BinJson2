@@ -38,3 +38,4 @@ Do not use an ADR for a routine task or a temporary workaround. Use `memory/back
 | [0006](0006-cpp-api-and-ownership.md) | C++ public API shape and ownership | Accepted |
 | [0007](0007-deflate-backend.md) | Deflate backend: vendored miniz 2.2.0 | Accepted |
 | [0008](0008-dom-storage.md) | DOM storage: tagged `Value`, shared mutable arrays/objects, immutable payloads | Accepted |
+| [0009](0009-text-json-api.md) | Text JSON: UTF-8 API, Result errors and the section 13 encoding | Accepted |

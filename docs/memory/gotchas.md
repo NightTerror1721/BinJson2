@@ -104,6 +104,11 @@ time; do not turn this into a general tutorial.
   irreversible and marks before visiting (a cycle terminates); `deepClone()` breaks mutable
   sharing but shares immutable payloads. A self-containing DOM leaks with `shared_ptr`, which
   is the one documented memory divergence.
+* **Text JSON is lossy for NaN/infinity and has a documented input subset.** `NonFinite::Throw`
+  and depth > 1000 are preconditions; use `AsString`/`AsNull` for a total writer. `$time`
+  fractions round to 7 ticks before flooring to milliseconds, time fields need two digits, and
+  offsets stop at ±14:00. The `$time`/`$guid` input grammar is the `Q-013` ISO subset, not every
+  `DateTime.TryParse`/Unicode-whitespace form C# accepts; the writer output is always inside it.
 * **HMAC key lengths are not fixed.** The container key is 32 bytes, but HMAC hashes keys
   longer than 64 bytes first and zero-pads shorter ones. Do not hard-code a 32-byte key in the
   primitive; enforce 32 bytes at the `IntegrityKey` boundary.

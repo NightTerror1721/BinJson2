@@ -70,7 +70,7 @@ A value type: copyable, movable, comparable (defaulted `operator==` for tests).
 |-------|------|---------|
 | `code` | `ErrorCode` | what failed |
 | `limit` | `LimitKind` | which limit, only for `LimitExceeded` |
-| `offset` | `Int64` | byte offset in the read data; `-1` = not applicable |
+| `offset` | `Int64` | byte offset in the read data for binary errors, UTF-16 code-unit index for text JSON (ADR 0009); `-1` = not applicable |
 | `path` | `String` | `$.levels[3].x`; empty = not applicable |
 | `detail` | `String` | English, for logs |
 | `line`, `column` | `Int32` | 1-based for text-JSON errors, `0` otherwise |
@@ -221,8 +221,9 @@ correct programs, and it matches the C# behaviour class-for-class.
 ### 10. Line and column
 
 Text-JSON failures carry 1-based `line` and `column` and use `ErrorCode::JsonSyntax`.
-Binary-format errors leave both at `0`. `offset` remains the byte position in the JSON text;
-C# behaves the same way.
+Binary-format errors leave both at `0`. `offset` is the byte position for binary errors; for
+text JSON it is the UTF-16 code-unit index into the text, which is what the C#
+`BJFormatException.Offset` carries (ADR 0009 refines this for text only).
 
 ## Consequences
 

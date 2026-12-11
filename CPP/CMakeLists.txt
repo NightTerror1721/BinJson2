@@ -63,6 +63,10 @@ add_library(binjson2
     src/io/read_limits.cpp
     src/io/reader.cpp
     src/io/writer.cpp
+    src/json/json_options.cpp
+    src/json/json_parser.cpp
+    src/json/json_text.cpp
+    src/json/json_writer.cpp
     src/types/registry.cpp
     src/types/struct_layout.cpp
 )

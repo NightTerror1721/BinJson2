@@ -42,7 +42,7 @@ command, a vector or a reviewed file.
 | PORT-006 | Read limits and error codes | cpp-porter | done | PORT-005 | All 25 value-root and 22 container-root invalid cases covered; 341 limit-override differential cases, 0 differences |
 | PORT-007 | Key table and string interning | cpp-porter | todo | PORT-004, PORT-005 | Key/string vectors and round trips |
 | PORT-008 | DOM | cpp-porter | done | PORT-005 | ADR 0008; `binjson2.dom`; 55/55 round-trip, aliasing/freeze/equality differential |
-| PORT-009 | Text JSON | cpp-porter | todo | PORT-008 | Section 13 mapping and `JsonTests` equivalents |
+| PORT-009 | Text JSON | cpp-porter | done | PORT-008 | ADR 0009; `binjson2.text_json`; §13 mapping, 54/55 lossless, 4+4 containers |
 | PORT-010 | Containers | cpp-porter | done | PORT-004, PORT-005, DOC-003 | `binjson2.container`: 6/6 decode, 4/4 canonical encode, 23/23 invalid; `IntegrityKey` 32 bytes, MAC `fixedTimeEquals` |
 | PORT-011 | Files and fallback | cpp-porter | todo | PORT-010, DOC-004 | Memory file system tests match `FileTests` |
 | PORT-012 | Typed arrays and registered types (core) | cpp-porter | done | PORT-007, PORT-008 | Field types, layouts, sealed registry, size checks; reader 27/27; `binjson2.registry` |

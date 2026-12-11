@@ -29,7 +29,12 @@ The current tree is a buildable slice of the port:
   `typed_array.hpp`, `struct_value.hpp`, `block.hpp`, `extension.hpp` and `guid.hpp` (the
   immutable payloads), plus `dom_reader.hpp` (`readValue`, `decodeValue`) and `dom_writer.hpp`
   (`writeValue`, `encodeValue`). `Document::readRoot`/`readSection` compose them with the
-  existing container readers. Text JSON is `PORT-009`.
+  existing container readers.
+* `include/binjson2/json/` — text JSON (spec §13, `PORT-009`, ADR 0009): `json_options.hpp`
+  (`JsonOptions` and `NonFinite`: indent, tagged extended types, non-finite handling, comments
+  and trailing commas, a non-owning sealed registry) and `json.hpp` (`serializeJson`,
+  `parseJson`, `tryParseJson`). Input is UTF-8; output is an owning UTF-8 `String`; errors are
+  `Result<Value>` with 1-based line/column and a UTF-16 code-unit offset like the C# parser.
 * `include/binjson2/detail/` — implementation details a public class holds by value.
   `key_set_stack.hpp` is the per-open-object duplicate-key guard used by the writer and the
   reader; `compression_level.hpp` is the Deflate level `EncodeOptions` embeds. They are not
@@ -63,6 +68,9 @@ The current tree is a buildable slice of the port:
   (`array.cpp`, `object.cpp`), the payloads (`typed_array.cpp`, `struct_value.cpp`,
   `block.cpp`, `extension.cpp`, `guid.cpp`), the shared depth-limited tree operations
   (`tree_ops.*`), and the reader/writer bridge (`dom_reader.cpp`, `dom_writer.cpp`).
+* `src/json/` — text JSON: the option validation (`json_options.cpp`), the private text
+  helpers (`json_text.hpp`, `json_text.cpp`: UTF-8/UTF-16, .NET-compatible float spelling,
+  guid/time text, base64), the writer (`json_writer.cpp`) and the parser (`json_parser.cpp`).
 * `src/io/read_limits.cpp` — the three `ReadLimits` presets.
 * `src/container/` — the container codec: `header.cpp` (parse/write and the exact header
   errors), `document.cpp` (the section index and the section-value validation through
@@ -73,7 +81,7 @@ The current tree is a buildable slice of the port:
   `spec/vectors` locator (`vectors.*`), the typed-notation value model (`typed_value.*`),
   the typed conformance cases (`conformance_cases.*`), and the typed-model writer and reader
   bridges (`writer_typed.*`, `reader_typed.*`).
-* `tests/` — eighteen CTest targets: `binjson2.version`, `binjson2.types`,
+* `tests/` — nineteen CTest targets: `binjson2.version`, `binjson2.types`,
   `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
   `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
   `binjson2.deflate` (raw-Deflate round trips, known-answer streams, malformed input and the
@@ -83,10 +91,13 @@ The current tree is a buildable slice of the port:
   `binjson2.container` (the six `containers.json` documents, the four canonical encodes, the
   two compressed encodes, all 23 container-root `invalid.json` cases with their offsets, and
   the registry-aware value checks), `binjson2.registry` (field types, layout validation and
-  field values, registry rules, the known-size writer/reader checks) and `binjson2.dom`
+  field values, registry rules, the known-size writer/reader checks), `binjson2.dom`
   (factories, bits, deep equality/hash/clone/freeze, typed arrays, registered values, all 55
   `values.json` round trips with and without the registry, all 27 value-root invalid cases,
-  and the `containers.json` roots/sections through `Document::readRoot`/`readSection`).
+  and the `containers.json` roots/sections through `Document::readRoot`/`readSection`) and
+  `binjson2.text_json` (every C# `JsonTests` case, the section 13 edges, float/guid/time/base64
+  text, typed arrays, registered types, 300 random trees, and all 55 values plus the container
+  roots/sections through JSON; `binjson2.json` remains the test-support reader).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and
@@ -101,6 +112,8 @@ format. See:
   the Deflate backend and the miniz dependency policy.
 * [`../docs/decisions/0008-dom-storage.md`](../docs/decisions/0008-dom-storage.md) — the DOM
   storage and ownership model.
+* [`../docs/decisions/0009-text-json-api.md`](../docs/decisions/0009-text-json-api.md) — the
+  text-JSON API and encoding decisions.
 * [`../docs/porting/parity-matrix.md`](../docs/porting/parity-matrix.md) — what is ported.
 * [`../AGENTS.md`](../AGENTS.md) — ownership and workflow.
 

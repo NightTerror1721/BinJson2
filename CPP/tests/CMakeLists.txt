@@ -180,3 +180,15 @@ target_include_directories(binjson2_dom_tests PRIVATE
 )
 target_link_libraries(binjson2_dom_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.dom COMMAND binjson2_dom_tests)
+
+# Text JSON (spec/FORMAT.md section 13, PORT-009). The target name distinguishes it from
+# binjson2.json, which tests the test-support vector reader, not the library.
+add_executable(binjson2_text_json_tests
+    test_text_json.cpp
+)
+target_include_directories(binjson2_text_json_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_text_json_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.text_json COMMAND binjson2_text_json_tests)
