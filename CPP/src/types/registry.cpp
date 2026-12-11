@@ -103,12 +103,17 @@ bool TypeRegistry::acceptsRecordSize(UInt32 id, Size size) const noexcept
 }
 
 const RegisteredType& TypeRegistry::add(UInt32 id, StringView name, RegisteredKind kind,
-                                        StructLayout layout)
+                                        StructLayout layout, const void* typeKey,
+                                        const void* converter)
 {
-    _all.emplace_back(id, String{name}, kind, std::move(layout));
+    _all.emplace_back(id, String{name}, kind, std::move(layout), this, typeKey, converter);
     const Size index = _all.size() - 1;
     _byId.emplace(id, index);
     _byName.emplace(String{name}, index);
+    if (typeKey != nullptr)
+    {
+        _byType.emplace(typeKey, index);
+    }
     return _all.back();
 }
 

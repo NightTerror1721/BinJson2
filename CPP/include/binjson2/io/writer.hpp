@@ -21,8 +21,9 @@
 // and payload bytes. When WriterOptions::types() is set and the id is a known struct, the
 // declared size is checked against its layout; a mismatch is a caller error (asserted), and an
 // unknown id is written unchanged. The typed wrappers that take a pointer to a C++ struct are
-// PORT-012b. Struct fields are packed little-endian without padding (spec/FORMAT.md, section
-// 7.1).
+// PORT-012c; the typed DOM access is in dom/struct_value.hpp, dom/block.hpp and
+// dom/extension.hpp. Struct fields are packed little-endian without padding (spec/FORMAT.md,
+// section 7.1).
 
 #include <binjson2/core/types.hpp>
 #include <binjson2/detail/key_set_stack.hpp>

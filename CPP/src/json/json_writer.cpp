@@ -448,7 +448,8 @@ void JsonWriter::writeExtension(const Extension& value, Size depth)
     const bool tagged = _options.taggedExtendedTypes();
     if (type != nullptr)
     {
-        // Converters are PORT-012b: a registered extension without one shows its raw payload.
+        // Extension converters exist (PORT-012b); their JSON payload form is PORT-012c, so a
+        // registered extension still shows its raw payload here.
         if (tagged)
         {
             const String tag = "$" + String{type->name()};

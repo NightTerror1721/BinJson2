@@ -27,6 +27,7 @@ section with a link to the ADR or the commit/handoff that answered them.
 | Q-002 | Compiled library, header-only, or a compiled core with inline helpers? | Compiled library `binjson2`; `Bytes` in, caller buffer or `ByteVector` out; `Byte = std::uint8_t` (landed as `PORT-000`) | [ADR 0006](../decisions/0006-cpp-api-and-ownership.md) |
 | Q-004 | Which Deflate implementation/backend? | Vendored miniz 2.2.0; raw Deflate; compressed bytes are non-canonical; `Auto` is an encoder policy | [ADR 0007](../decisions/0007-deflate-backend.md) |
 | Q-003 | Which storage representation should DOM nodes use? | Tagged 32-byte `Value` with shared mutable `Array`/`Object` and immutable payloads; C# aliasing/freeze/equality semantics preserved | [ADR 0008](../decisions/0008-dom-storage.md) |
+| Q-012 | How much of the .NET `DateTime` convenience surface should the C++ DOM offer? | `TimePoint = std::chrono::sys_time<std::chrono::milliseconds>` is the canonical full-range adapter; `fromSystemClock`/`asSystemClock` are explicit convenience for the native clock; `asTimePoint` reports `NumberOutOfRange` outside the .NET range | [ADR 0010](../decisions/0010-typed-conversion.md) |
 | Q-011 | C# `BJContainer.Inflate` accepted a raw Deflate stream with no final block | Confirmed and fixed: `BJDeflateValidator` scans for `BFINAL=1`; `deflate_no_final_block` vector added; C# and C++ both reject it | `spec/vectors/invalid.json`, `BJDeflateValidator.cs`, `DeflateValidationTests.cs` |
 
 ## How to ask

@@ -12,6 +12,7 @@
 #include <array>
 #include <bit>
 #include <charconv>
+#include <chrono>
 #include <limits>
 #include <string_view>
 #include <system_error>
@@ -34,6 +35,39 @@ template <class T>
         return {};
     }
     return String{StringView{buffer.data(), static_cast<Size>(result.ptr - buffer.data())}};
+}
+
+// The native-clock convenience (fromSystemClock/asSystemClock) converts between whole
+// milliseconds and system_clock::duration. On a clock coarser than a millisecond,
+// duration_cast would multiply an int64 by the period and overflow (undefined behaviour), so
+// the convenience is restricted at compile time to a clock at least as fine as milliseconds:
+// num/den <= 1/1000, compared as num <= den / 1000 so the check itself cannot overflow. Every
+// supported toolchain satisfies it (libstdc++ 1 ns, MSVC 100 ns). The canonical TimePoint does
+// not need this check.
+constexpr bool ClockAtLeastMilliseconds =
+    std::chrono::system_clock::period::num <= std::chrono::system_clock::period::den / 1000;
+
+// The smallest and largest whole Unix millisecond a system_clock time_point can represent. The
+// duration is implementation-defined (100 ns on MSVC, 1 ns in libstdc++), so asSystemClock must
+// not duration_cast a .NET-range instant into it without this check: the multiplication would
+// overflow int64 on a nanosecond clock after year 2262. The canonical TimePoint does not need
+// this check.
+[[nodiscard]] Int64 clockMinMilliseconds() noexcept
+{
+    static const Int64 value = static_cast<Int64>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::duration::min())
+            .count());
+    return value;
+}
+
+[[nodiscard]] Int64 clockMaxMilliseconds() noexcept
+{
+    static const Int64 value = static_cast<Int64>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::system_clock::duration::max())
+            .count());
+    return value;
 }
 
 [[nodiscard]] String typeText(Value::Kind kind)
@@ -141,6 +175,23 @@ Value Value::timestamp(Int64 unixMilliseconds) noexcept
 {
     return Value{Kind::Timestamp, NumberKind::None, std::bit_cast<UInt64>(unixMilliseconds),
                  nullptr};
+}
+
+Value Value::fromTimePoint(TimePoint value) noexcept
+{
+    // TimePoint is sys_time<milliseconds>: already the format's unit, so the count is the
+    // timestamp and no flooring or range check is needed.
+    return timestamp(static_cast<Int64>(value.time_since_epoch().count()));
+}
+
+Value Value::fromSystemClock(std::chrono::system_clock::time_point value) noexcept
+{
+    static_assert(ClockAtLeastMilliseconds,
+                  "fromSystemClock/asSystemClock require a system_clock at least as fine as "
+                  "milliseconds");
+    // floor, not duration_cast: BJTime.ToUnixMilliseconds drops sub-millisecond ticks towards the
+    // past, so -1 microsecond is -1 millisecond, not 0.
+    return fromTimePoint(std::chrono::floor<std::chrono::milliseconds>(value));
 }
 
 Value Value::array()
@@ -392,6 +443,44 @@ Result<Int64> Value::asTimestamp() const
         return std::unexpected(mismatch("a timestamp"));
     }
     return std::bit_cast<Int64>(_bits);
+}
+
+Result<TimePoint> Value::asTimePoint() const
+{
+    const auto milliseconds = asTimestamp();
+    if (!milliseconds)
+    {
+        return std::unexpected(milliseconds.error());
+    }
+    if (*milliseconds < MinDateTimeMilliseconds || *milliseconds > MaxDateTimeMilliseconds)
+    {
+        return std::unexpected(outOfRange("a DateTime"));
+    }
+    return TimePoint{std::chrono::milliseconds{*milliseconds}};
+}
+
+Result<std::chrono::system_clock::time_point> Value::asSystemClock() const
+{
+    static_assert(ClockAtLeastMilliseconds,
+                  "fromSystemClock/asSystemClock require a system_clock at least as fine as "
+                  "milliseconds");
+    const auto instant = asTimePoint();
+    if (!instant)
+    {
+        return std::unexpected(instant.error());
+    }
+
+    const Int64 milliseconds = instant->time_since_epoch().count();
+    if (milliseconds < clockMinMilliseconds() || milliseconds > clockMaxMilliseconds())
+    {
+        return std::unexpected(
+            Error{ErrorCode::NumberOutOfRange,
+                  "timestamp " + std::to_string(milliseconds) +
+                      " is outside the range of std::chrono::system_clock."});
+    }
+    return std::chrono::system_clock::time_point{
+        std::chrono::duration_cast<std::chrono::system_clock::duration>(
+            instant->time_since_epoch())};
 }
 
 Result<Array*> Value::asArray() const

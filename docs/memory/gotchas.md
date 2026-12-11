@@ -109,6 +109,12 @@ time; do not turn this into a general tutorial.
   fractions round to 7 ticks before flooring to milliseconds, time fields need two digits, and
   offsets stop at ±14:00. The `$time`/`$guid` input grammar is the `Q-013` ISO subset, not every
   `DateTime.TryParse`/Unicode-whitespace form C# accepts; the writer output is always inside it.
+* **Typed converters and type tokens are non-owning.** A registry stores the address of a
+  `Converter<T>` and a per-`T` token; the converter and registry must outlive every DOM value
+  and typed call. `registerStruct<T>` requires a trivially-copyable `T` with `sizeof(T) ==
+  layout.size()` on a little-endian host; that is a registration precondition, not a data
+  check. Use `Value::TimePoint` (`sys_time<milliseconds>`) for the full .NET timestamp range;
+  `asSystemClock` is bounded by the platform clock.
 * **HMAC key lengths are not fixed.** The container key is 32 bytes, but HMAC hashes keys
   longer than 64 bytes first and zero-pads shorter ones. Do not hard-code a 32-byte key in the
   primitive; enforce 32 bytes at the `IntegrityKey` boundary.

@@ -127,7 +127,7 @@ void requireOk(binjson2::Result<T> result)
 }
 
 // Little-endian, no padding (spec/FORMAT.md, section 7.1). The reader only preserved the raw
-// record; unpacking it is the test model's job until the typed registry wrappers (PORT-012b).
+// record; unpacking it is the vector model's job (the typed registry wrappers are PORT-012c).
 [[nodiscard]] TypedValue unpackField(const VectorField& field, Bytes bytes)
 {
     const std::string role = "field \"" + field.name + "\"";

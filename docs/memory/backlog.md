@@ -46,7 +46,8 @@ command, a vector or a reviewed file.
 | PORT-010 | Containers | cpp-porter | done | PORT-004, PORT-005, DOC-003 | `binjson2.container`: 6/6 decode, 4/4 canonical encode, 23/23 invalid; `IntegrityKey` 32 bytes, MAC `fixedTimeEquals` |
 | PORT-011 | Files and fallback | cpp-porter | todo | PORT-010, DOC-004 | Memory file system tests match `FileTests` |
 | PORT-012 | Typed arrays and registered types (core) | cpp-porter | done | PORT-007, PORT-008 | Field types, layouts, sealed registry, size checks; reader 27/27; `binjson2.registry` |
-| PORT-012b | Typed converters and DOM/JSON wrappers | cpp-porter | todo | PORT-012, PORT-008, PORT-009 | Converter seam and typed struct/block/extension wrappers pass the C# `TypeRegistryTests` equivalents |
+| PORT-012b | Typed converters and DOM wrappers | cpp-porter | done | PORT-012, PORT-008, PORT-009 | ADR 0010; converter seam, type-keyed registry, typed struct/block/extension access, chrono; `binjson2.typed_converters` 17 tests |
+| PORT-012c | Typed Writer/Reader and JSON converter forms | cpp-porter | todo | PORT-012b | Typed `writeStruct`/`readStruct`/`readBlock`/`readExtension`/`read(converter)`, JSON `{"$name":…}` converter payloads, tolerant `asStruct<T>`; remaining `TypeRegistryTests` |
 | PORT-013 | Dump, self-test, canonical | cpp-porter | todo | PORT-010 | Embedded vectors and diagnostic output |
 | PORT-014 | Legacy v1 | cpp-porter | todo | PORT-008, PORT-009 | `LegacyV1Tests` equivalents |
 
@@ -55,6 +56,7 @@ command, a vector or a reviewed file.
 | ID | Task | Owner | Status | Depends | Acceptance |
 |----|------|-------|--------|---------|------------|
 | SPEC-001 | C# Deflate must reject a stream without a final block; add the missing vector | csharp-keeper + spec-vectors | done | - | `deflate_no_final_block` in `invalid.json`; C# `Decode` returns `DecompressionFailed` at 32; C# 556/2, C++ 16/16, 23/23 container invalid |
+| SPEC-002 | §8 said "truncate" for sub-millisecond timestamps; the reference floors towards the past | spec-vectors | done | - | Wording only: §8 now states floor (`epoch - 1 tick = -1 ms`); vectors byte-identical; C#/C++ unit tests already covered it |
 
 ## Verification, parity and performance
 

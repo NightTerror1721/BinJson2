@@ -6,8 +6,8 @@
 // matching reader entry point, building the TypedValue model the vectors compare against. Tags,
 // varints and every format rule live inside binjson2::Reader; the one thing this file decodes
 // itself is the *content* of a typed array's data and the fields of a struct/block record
-// (spec/FORMAT.md, sections 6 and 7.1), because the typed registry-layout wrappers are PORT-012b
-// and do not exist yet.
+// (spec/FORMAT.md, sections 6 and 7.1), because the vector model has no C++ struct type to bind
+// the typed registry wrappers (PORT-012c) to.
 //
 // A reader failure is propagated as ReaderTypedError carrying binjson2::Error, so a conformance
 // test can assert the code, limit and offset. A malformed vector or a record that does not

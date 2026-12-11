@@ -1,5 +1,6 @@
 #include <binjson2/dom/extension.hpp>
 
+#include <binjson2/dom/dom_reader.hpp>
 #include <binjson2/types/registry.hpp>
 
 #include <algorithm>
@@ -42,6 +43,16 @@ Extension Extension::fromRaw(UInt32 typeId, Bytes payload, const RegisteredType*
     return Extension{typeId, std::move(copy), type};
 }
 
+Result<Value> Extension::payloadAsValue(ReadLimits limits) const
+{
+    // The C# BJExtension.PayloadAsValue: a raw decode with the registry of the known type, so a
+    // nested registered value resolves. An opaque extension decodes without one.
+    const TypeRegistry* registry =
+        _type != nullptr && _type->kind() == RegisteredKind::Extension ? _type->registry()
+                                                                      : nullptr;
+    return decodeValue(payload(), limits, registry);
+}
+
 bool Extension::equals(const Extension& other) const noexcept
 {
     return this == &other ||
@@ -52,6 +63,28 @@ bool Extension::equals(const Extension& other) const noexcept
 UInt64 Extension::hash() const noexcept
 {
     return hashBytes(_typeId, payload());
+}
+
+// ---------------------------------------------------------------------------- typed errors
+
+Error Extension::unknownTypeError() const
+{
+    return Error{ErrorCode::UnknownType,
+                 "Extension " + std::to_string(_typeId) +
+                     " was read without its type registered; use as<T>(registry)."};
+}
+
+Error Extension::typeMismatchError() const
+{
+    return Error{ErrorCode::CustomTypeMismatch,
+                 "Extension " + std::to_string(_typeId) + " is " + _type->toString() +
+                     ", not the requested C++ type."};
+}
+
+Error Extension::registryMismatchError(const RegisteredType& type) const
+{
+    return Error{ErrorCode::CustomTypeMismatch,
+                 "Extension " + std::to_string(_typeId) + " is not " + type.toString() + "."};
 }
 
 } // namespace binjson2

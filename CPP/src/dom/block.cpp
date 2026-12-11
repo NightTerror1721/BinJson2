@@ -1,8 +1,12 @@
 #include <binjson2/dom/block.hpp>
 
+#include <binjson2/dom/object.hpp>
 #include <binjson2/types/registry.hpp>
 
+#include <dom/struct_fields.hpp>
+
 #include <algorithm>
+#include <memory>
 
 namespace binjson2 {
 
@@ -63,6 +67,23 @@ Bytes Block::record(Size index) const noexcept
     return Bytes{_data.data() + offset, static_cast<Size>(_recordSize)};
 }
 
+Result<Array> Block::toObjects() const
+{
+    if (_type == nullptr)
+    {
+        return std::unexpected(unknownTypeError());
+    }
+
+    const StructLayout& layout = _type->layout();
+    Array array{_count};
+    for (Size index = 0; index < _count; ++index)
+    {
+        Object object = detail::recordToObject(layout, record(index));
+        array.add(Value::object(std::make_shared<Object>(std::move(object))));
+    }
+    return array;
+}
+
 bool Block::equals(const Block& other) const noexcept
 {
     return this == &other ||
@@ -74,6 +95,35 @@ bool Block::equals(const Block& other) const noexcept
 UInt64 Block::hash() const noexcept
 {
     return hashBytes(_typeId, _count, data());
+}
+
+// ---------------------------------------------------------------------------- typed errors
+
+Error Block::unknownTypeError() const
+{
+    return Error{ErrorCode::UnknownType,
+                 "Block of " + std::to_string(_typeId) +
+                     " was read without its type registered; use toArray<T>(registry)."};
+}
+
+Error Block::typeMismatchError() const
+{
+    return Error{ErrorCode::CustomTypeMismatch,
+                 "Block of " + _type->toString() + ", not the requested C++ type."};
+}
+
+Error Block::registryMismatchError(const RegisteredType& type) const
+{
+    return Error{ErrorCode::CustomTypeMismatch,
+                 "Block of " + std::to_string(_typeId) + " is not " + type.toString() + "."};
+}
+
+Error Block::recordSizeMismatchError(const RegisteredType& type) const
+{
+    return Error{ErrorCode::StructSizeMismatch,
+                 "Block of " + std::to_string(_typeId) + " has records of " +
+                     std::to_string(_recordSize) + " bytes, " + type.toString() + " " +
+                     std::to_string(type.size()) + "."};
 }
 
 } // namespace binjson2

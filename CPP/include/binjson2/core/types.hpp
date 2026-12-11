@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -33,6 +34,14 @@ using UInt32 = std::uint32_t;
 using UInt64 = std::uint64_t;
 using Float32 = float;
 using Float64 = double;
+
+// A millisecond-resolution instant on the system clock. This is the canonical type of a
+// timestamp (spec/FORMAT.md, section 8): the format's unit is whole milliseconds and this type
+// covers the whole .NET DateTime range (years 1..9999) on every compiler, unlike
+// std::chrono::system_clock::time_point whose duration is implementation-defined (1 ns in
+// libstdc++, whose int64 range ends in year 2262, and 100 ns in MSVC). See ADR 0010 and
+// Value::fromTimePoint/asTimePoint.
+using TimePoint = std::chrono::sys_time<std::chrono::milliseconds>;
 
 static_assert(sizeof(Byte) == 1);
 static_assert(sizeof(Int8) == 1);

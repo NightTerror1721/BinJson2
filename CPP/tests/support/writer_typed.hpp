@@ -5,8 +5,8 @@
 // It turns the typed model into writer calls; it does not decide any canonical byte. Tags,
 // varints and the canonical choices live inside binjson2::Writer. The one thing it builds
 // itself is the data payload of a typed array and the packed record of a struct/block
-// (spec/FORMAT.md, sections 6 and 7.1), because the typed registry-layout wrappers are
-// PORT-012b and do not exist yet.
+// (spec/FORMAT.md, sections 6 and 7.1), because the vector model has no C++ struct type to bind
+// the typed registry wrappers (PORT-012c) to.
 //
 // A malformed model (a typed-array element of the wrong kind, a struct record that does not
 // match its registry layout, an integer outside the field's signed range) throws

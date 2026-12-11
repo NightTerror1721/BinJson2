@@ -3,13 +3,15 @@
 #include <binjson2/dom/object.hpp>
 #include <binjson2/types/registry.hpp>
 
+#include <dom/struct_fields.hpp>
+
 #include <algorithm>
 
 namespace binjson2 {
 
-namespace {
+namespace detail {
 
-[[nodiscard]] Value fieldValue(const FieldValue& field)
+Value fieldToValue(const FieldValue& field)
 {
     switch (field.kind())
     {
@@ -43,6 +45,20 @@ namespace {
     return Value{};
 }
 
+Object recordToObject(const StructLayout& layout, Bytes record)
+{
+    Object object{layout.fieldCount()};
+    for (Size index = 0; index < layout.fieldCount(); ++index)
+    {
+        object.append(layout.field(index).name, fieldToValue(layout.getField(record, index)));
+    }
+    return object;
+}
+
+} // namespace detail
+
+namespace {
+
 [[nodiscard]] UInt64 hashBytes(UInt32 typeId, Bytes data) noexcept
 {
     UInt64 hash = static_cast<UInt64>(typeId) * 397 ^ data.size();
@@ -51,13 +67,6 @@ namespace {
         hash = hash * 31 + byte;
     }
     return hash;
-}
-
-[[nodiscard]] Error unknownType(UInt32 typeId)
-{
-    return Error{ErrorCode::UnknownType,
-                 "Struct " + std::to_string(typeId) +
-                     " was read without its type registered."};
 }
 
 } // namespace
@@ -89,27 +98,20 @@ Result<Value> StructValue::field(StringView name) const
 {
     if (_type == nullptr)
     {
-        return std::unexpected(unknownType(_typeId));
+        return std::unexpected(unknownTypeError());
     }
     const Size index = _type->layout().indexOf(name);
     BINJSON2_ASSERT(index != StructLayout::Npos);
-    return fieldValue(_type->layout().getField(data(), index));
+    return detail::fieldToValue(_type->layout().getField(data(), index));
 }
 
 Result<Object> StructValue::toObject() const
 {
     if (_type == nullptr)
     {
-        return std::unexpected(unknownType(_typeId));
+        return std::unexpected(unknownTypeError());
     }
-
-    const StructLayout& layout = _type->layout();
-    Object object{layout.fieldCount()};
-    for (Size index = 0; index < layout.fieldCount(); ++index)
-    {
-        object.append(layout.field(index).name, fieldValue(layout.getField(data(), index)));
-    }
-    return object;
+    return detail::recordToObject(_type->layout(), data());
 }
 
 bool StructValue::equals(const StructValue& other) const noexcept
@@ -122,6 +124,35 @@ bool StructValue::equals(const StructValue& other) const noexcept
 UInt64 StructValue::hash() const noexcept
 {
     return hashBytes(_typeId, data());
+}
+
+// ---------------------------------------------------------------------------- typed errors
+
+Error StructValue::unknownTypeError() const
+{
+    return Error{ErrorCode::UnknownType,
+                 "Struct " + std::to_string(_typeId) +
+                     " was read without its type registered; use as<T>(registry)."};
+}
+
+Error StructValue::typeMismatchError() const
+{
+    return Error{ErrorCode::CustomTypeMismatch,
+                 "Struct " + std::to_string(_typeId) + " is " + _type->toString() +
+                     ", not the requested C++ type."};
+}
+
+Error StructValue::registryMismatchError(const RegisteredType& type) const
+{
+    return Error{ErrorCode::CustomTypeMismatch,
+                 "Struct " + std::to_string(_typeId) + " is not " + type.toString() + "."};
+}
+
+Error StructValue::recordSizeMismatchError(const RegisteredType& type) const
+{
+    return Error{ErrorCode::StructSizeMismatch,
+                 "Struct " + std::to_string(_typeId) + " has " + std::to_string(_data.size()) +
+                     " bytes, " + type.toString() + " " + std::to_string(type.size()) + "."};
 }
 
 } // namespace binjson2

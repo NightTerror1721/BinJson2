@@ -29,7 +29,8 @@
 // block's record size) is checked against its layout and a mismatch is StructSizeMismatch at
 // the size varint, exactly like the C# CheckStructSize. An unknown id is preserved raw; a
 // known type is never required and no UnknownType comes from a raw read (that is a DOM/access
-// error). The typed wrappers and converters are PORT-012b.
+// error). The typed wrappers and converters are PORT-012c; the typed DOM access is in
+// dom/struct_value.hpp, dom/block.hpp and dom/extension.hpp.
 
 #include <binjson2/core/errors.hpp>
 #include <binjson2/core/types.hpp>

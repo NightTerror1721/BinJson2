@@ -27,6 +27,7 @@
 #include <binjson2/core/types.hpp>
 #include <binjson2/dom/guid.hpp>
 
+#include <chrono>
 #include <memory>
 #include <optional>
 
@@ -52,6 +53,10 @@ enum class NumberKind : UInt8 {
 
 class Value final {
 public:
+    // The canonical timestamp instant (binjson2::TimePoint): a whole-millisecond system-clock
+    // time point that covers the whole .NET DateTime range on every compiler (ADR 0010).
+    using TimePoint = binjson2::TimePoint;
+
     // The logical type of a value (spec/FORMAT.md, section 3.1).
     enum class Kind : UInt8 {
         Null = 0,
@@ -96,9 +101,29 @@ public:
     // Copies the bytes into the owned payload.
     [[nodiscard]] static Value binary(Bytes value);
     [[nodiscard]] static Value guid(const Guid& value);
-    // Milliseconds since 1970-01-01T00:00:00Z. The .NET DateTime conversion is not ported:
-    // a timestamp is the logical value and the format's unit (section 8).
+    // Milliseconds since 1970-01-01T00:00:00Z. A timestamp is the logical value and the
+    // format's unit (section 8); fromTimePoint/asTimePoint use the canonical TimePoint and
+    // fromSystemClock/asSystemClock map the platform clock (Q-012).
     [[nodiscard]] static Value timestamp(Int64 unixMilliseconds) noexcept;
+
+    // The .NET DateTime range in Unix milliseconds: 0001-01-01T00:00:00Z to the last whole
+    // millisecond of 9999-12-31T23:59:59Z (spec/FORMAT.md, section 13). The text-JSON module
+    // aliases these instead of keeping a second copy of the literals.
+    static constexpr Int64 MinDateTimeMilliseconds = -62135596800000LL;
+    static constexpr Int64 MaxDateTimeMilliseconds = 253402300799999LL;
+
+    // A timestamp from a whole-millisecond instant (Q-012, ADR 0010). TimePoint is
+    // sys_time<milliseconds>, the format's unit; it covers the whole .NET range on every
+    // compiler. The count is stored as-is: the type is already whole milliseconds, so no
+    // flooring is needed and no range check is applied.
+    [[nodiscard]] static Value fromTimePoint(TimePoint value) noexcept;
+
+    // A timestamp from the platform's system clock, flooring sub-millisecond digits towards the
+    // past like BJTime.ToUnixMilliseconds. A time_point is already an absolute instant, so no
+    // local-time conversion is applied. This is the convenience for callers that already hold a
+    // system_clock::time_point; TimePoint is the canonical type.
+    [[nodiscard]] static Value fromSystemClock(
+        std::chrono::system_clock::time_point value) noexcept;
 
     // A new, empty array/object.
     [[nodiscard]] static Value array();
@@ -164,6 +189,18 @@ public:
     [[nodiscard]] Result<Bytes> asBinary() const;
     [[nodiscard]] Result<Guid> asGuid() const;
     [[nodiscard]] Result<Int64> asTimestamp() const;
+
+    // The timestamp as a whole-millisecond instant (Q-012, ADR 0010). TypeMismatch for a
+    // non-timestamp; NumberOutOfRange outside the .NET DateTime range. TimePoint covers the
+    // whole .NET range on every compiler, so an in-range value always converts and never
+    // overflows.
+    [[nodiscard]] Result<TimePoint> asTimePoint() const;
+
+    // The timestamp as the platform's system clock. TypeMismatch / NumberOutOfRange as
+    // asTimePoint, and NumberOutOfRange when the .NET-range instant is outside this clock's own
+    // representable range (a 1 ns int64 clock ends in year 2262; MSVC's 100 ns clock holds the
+    // whole .NET range). It never overflows a signed duration.
+    [[nodiscard]] Result<std::chrono::system_clock::time_point> asSystemClock() const;
 
     // The referenced containers. A const Value still yields a mutable pointer, exactly like
     // the C# readonly struct: the handle is const, not the shared container.

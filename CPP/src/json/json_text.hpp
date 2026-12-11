@@ -9,6 +9,7 @@
 
 #include <binjson2/core/types.hpp>
 #include <binjson2/dom/guid.hpp>
+#include <binjson2/dom/value.hpp>
 
 #include <string>
 #include <string_view>
@@ -61,9 +62,10 @@ struct Utf8Conversion final {
 
 // ---------------------------------------------------------------------------- timestamp
 
-// Milliseconds of the .NET DateTime range, years 1 to 9999 (spec/FORMAT.md, section 13).
-inline constexpr Int64 MinDateTimeMilliseconds = -62135596800000LL;
-inline constexpr Int64 MaxDateTimeMilliseconds = 253402300799999LL;
+// Milliseconds of the .NET DateTime range, years 1 to 9999 (spec/FORMAT.md, section 13). The
+// public names live on Value (ADR 0010); these aliases keep the JSON module on the same literals.
+inline constexpr Int64 MinDateTimeMilliseconds = Value::MinDateTimeMilliseconds;
+inline constexpr Int64 MaxDateTimeMilliseconds = Value::MaxDateTimeMilliseconds;
 
 [[nodiscard]] constexpr bool fitsDateTime(Int64 unixMilliseconds) noexcept
 {

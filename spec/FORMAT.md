@@ -235,7 +235,9 @@ be preserved unchanged.
   little-endian). `00112233-4455-6677-8899-aabbccddeeff` is
   `33 22 11 00 55 44 77 66 88 99 AA BB CC DD EE FF`.
 * `13`: zigzag varint of milliseconds since the Unix epoch, UTC. Writers convert local
-  times to UTC and truncate to whole milliseconds.
+  times to UTC. When a source instant has sub-millisecond precision, writers drop the
+  sub-millisecond part towards the past (floor), so an instant one tick before the epoch
+  becomes −1 ms, not 0.
 
 ## 9. Container
 

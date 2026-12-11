@@ -41,7 +41,7 @@ container codec yet.
 | Byte alias | `Internal/` | `include/binjson2/core/types.hpp` | done | `PORT-000`: `Byte = std::uint8_t`; no `std::byte`/`std::to_integer` remains |
 | Test JSON reader | n/a (Python vectors) | `tests/support/json.*` | done | Exact integers to 2^64−1, surrogate pairs, order-preserving objects |
 | Vector locator | n/a | `tests/support/vectors.*` | done | `BINJSON2_VECTORS` then `BINJSON2_REPO_ROOT` |
-| Conformance harness | n/a | `tests/support/test_support.hpp` | done | 19/19 CTest Debug+Release on GCC 15.2 and MSVC (VS 18 2026); values, containers, DOM, text JSON and all 50 invalid cases |
+| Conformance harness | n/a | `tests/support/test_support.hpp` | done | 20/20 CTest Debug+Release on GCC 15.2 and MSVC (VS 18 2026); values, containers, DOM, text JSON, typed converters and all 50 invalid cases |
 | Varint/zigzag | `BJVarint.cs` | `src/internal/varint.hpp` | done | `PORT-001`: spec §2 table, boundaries, non-minimal forms, truncation, overflow, zigzag; `binjson2.varint` |
 | UTF-8 validation | `BJUtf8.cs` | `src/internal/utf8.hpp` | done | `PORT-002`: .NET strict semantics; `binjson2.utf8`; 4.6M differential cases, 0 mismatches |
 | Hex | `BJHex.cs` | `src/internal/hex.hpp` | done | Lowercase encode, optional decode; shared with the test support; `binjson2.hex` |
@@ -56,10 +56,11 @@ container codec yet.
 | Container document | `Container/BJDocument.cs` | `container/document.hpp`, `src/container/document.cpp` | done | Section index, value validation with base offsets, zero-copy document |
 | Container encode/decode | `Container/BJContainer.cs`, `BJEncodeOptions.cs`, `BJSectionsWriter.cs` | `container/container.hpp`, `src/container/container.cpp` | done | 6/6 decode, 4/4 canonical encode, 23/23 invalid; Deflate/HMAC/sections |
 | Struct layouts | `Types/BJFieldType.cs`, `BJStructLayout.cs` | `types/field_type.hpp`, `struct_layout.*` | done | Field types/sizes, layout validation, little-endian get/set, `FieldValue` |
-| Type registry | `Types/BJTypeRegistry.cs`, `BJRegisteredType.cs` | `types/registry.*` | done (core) | Sealed registry, ids/names, stable lookup, struct/extension kind; converters are `PORT-012b` |
+| Type registry | `Types/BJTypeRegistry.cs`, `BJRegisteredType.cs` | `types/registry.*` | done (core) | Sealed registry, ids/names, stable lookup, struct/extension kind; typed registration in `PORT-012b` |
+| Typed conversion | `Conversion/BJConverter.cs`, `BJRegisteredType.cs` | `conversion/converter.hpp`, `types/registry.*`, `dom/{struct_value,block,extension}.*` | done (DOM) | Converter seam, type-keyed registration, typed DOM access, chrono; typed `Writer`/`Reader` and JSON converter forms are `PORT-012c` |
 | Typed case model | n/a | `tests/support/typed_value.*`, `conformance_cases.*` | done | `QA-002a`: 55/6/50 parse and round-trip; guid order and NaN/±inf struct fields are bit-exact; `QA-002b`/`QA-002c` done |
 
-**Next:** `PORT-012b` (converters/typed DOM/JSON wrappers), `PORT-011` (files) and
-`PORT-013`/`PORT-014` (diagnostics/legacy). A Release build exposed an unused local hidden by
-`NDEBUG`; the fix makes `BINJSON2_ASSERT` the only consumer of `varintSize` in the writer, so
-the release fast path is a single pass.
+**Next:** `PORT-012c` (typed `Writer`/`Reader` and JSON converter forms), `PORT-011` (files,
+ADR 0011), then `PORT-013`/`PORT-014` (diagnostics/legacy). A Release build exposed an unused
+local hidden by `NDEBUG`; the fix makes `BINJSON2_ASSERT` the only consumer of `varintSize` in
+the writer, so the release fast path is a single pass.

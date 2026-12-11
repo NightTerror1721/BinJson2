@@ -25,8 +25,9 @@ and text JSON, then typed converters and file I/O.
 | C++ registry core | Done | `types/field_type.hpp`, `struct_layout.*`, `registry.*`; `binjson2.registry`; reader 27/27 |
 | C++ DOM | Done | ADR 0008; `dom/`; `binjson2.dom` 15 tests; 55/55 values, 27/27 invalid, 4+4 container roots/sections |
 | C++ text JSON | Done | ADR 0009; `json/`; `binjson2.text_json` 21 tests; 54/55 lossless (NaN lossy), 4+4 containers; 607k-line differential |
+| C++ typed conversion | Done | ADR 0010; `conversion/converter.hpp`, type-keyed registry, typed DOM access, chrono; `binjson2.typed_converters` 17 tests; 14,394-line differential |
 | C++ conformance harness | Green | All 50 invalid vectors; values and containers; 2 registry cases now covered |
-| C++ port | Value/container/registry/DOM/text JSON complete | No typed converters/files yet; CTest 19/19 Debug+Release on GCC 15.2 and MSVC |
+| C++ port | Value/container/registry/DOM/text JSON/typed conversion complete | No typed Writer/Reader overloads or files yet; CTest 20/20 Debug+Release on GCC 15.2 and MSVC |
 | C++ architecture principle | Done | ADR 0004: behavioural parity, independent design, performance-first |
 | C++ coding standard | Done | `docs/architecture/cpp-style.md`; common types in `CPP/include/binjson2/core/types.hpp` |
 | Build artifacts | Redirected | `CSharp/Directory.Build.props` -> repository `artifacts/` |
@@ -46,6 +47,8 @@ Their compressed bytes depend on the compressor; the decompressed document is st
 * `PORT-010`: container header, hash, MAC, Deflate, sections, `Document`, verify/decode;
   6/6, 4/4, 23/23.
 * `SPEC-001`: missing-final-block Deflate vector and C# `BJDeflateValidator`; C# 556/2.
+* `SPEC-002`: §8 timestamp wording changed from "truncate" to floor towards the past; both
+  implementations already floored; vectors byte-identical.
 * `PORT-012` core: `FieldType`, `StructLayout` with little-endian field access, `FieldValue`,
   sealed `TypeRegistry`, registry-aware writer/reader/container size checks; reader 27/27,
   `binjson2.registry` 7 tests.
@@ -58,7 +61,11 @@ Their compressed bytes depend on the compressor; the decompressed document is st
   UTF-16 line/column, limits; `binjson2.text_json` 21 tests; 54/55 lossless (NaN lossy by §13),
   4+4 containers; 607k-line differential. QA rounds fixed fraction rounding, time-field digits,
   offsets, and GUID X/B/P forms; `Q-013` holds the documented narrower input subset.
-* CTest baseline is 19/19 in Debug and Release, warning-clean on GCC 15.2 and MSVC (miniz
+* `PORT-012b`: ADR 0010 accepted; non-owning `Converter<T>`, type-keyed registry, typed
+  struct/block/extension DOM access, `TimePoint = sys_time<milliseconds>` chrono adapter;
+  `binjson2.typed_converters` 17 tests; 14,394-line differential, 0 mismatches; MSVC ASan and
+  GCC `-fno-rtti` 20/20.
+* CTest baseline is 20/20 in Debug and Release, warning-clean on GCC 15.2 and MSVC (miniz
   is third-party with its own flags, ADR 0007).
 * Review caught and fixed: a Release-only unused variable; a vacuous UTF-8 vector test; a
   nested duplicate-key hole; OOB reads on short keys/FourCCs; and the C# Deflate final-block
@@ -66,15 +73,15 @@ Their compressed bytes depend on the compressor; the decompressed document is st
 
 ## Current focus
 
-1. `PORT-012b` typed converters and DOM/JSON wrappers.
-2. `PORT-011` files and fallback (`Q-005`).
+1. `PORT-012c` typed `Writer`/`Reader` overloads, JSON converter payloads and tolerant `asStruct<T>`.
+2. `PORT-011` files and fallback (`Q-005`, ADR 0011).
 
 ## Next actions
 
 | Order | Task | Owner | Why now |
 |-------|------|-------|---------|
-| 1 | `PORT-012b` typed converters/JSON wrappers | `cpp-porter` | Completes registered types |
-| 2 | `PORT-011` files and fallback | `cpp-porter` | `BJFile` parity; needs `DOC-004` |
+| 1 | `PORT-012c` typed I/O and JSON converter forms | `cpp-porter` | Completes the typed surface |
+| 2 | `PORT-011` files and fallback | `cpp-porter` | `BJFile` parity; ADR 0011 |
 | 3 | `PORT-013`/`PORT-014` diagnostics and legacy | `cpp-porter` | Self-test/dump and v1 migration |
 | 4 | `PERF-001` benchmark corpus and budget | coordinator + `qa-parity` | Makes the performance goal measurable |
 
@@ -88,6 +95,5 @@ Their compressed bytes depend on the compressor; the decompressed document is st
   `libubsan`/`libasan`; sanitizer runs need MSVC or Clang.
 * Benchmark corpus and performance budget (`Q-008`).
 * Validation-disabled invalid UTF-8 semantics (`Q-009`); `Auto` policy sentence (`Q-010`).
-* .NET `DateTime` convenience surface (`Q-012`): decide in `PORT-012b`.
 * `$time` accepted text grammar (`Q-013`): the documented ISO subset vs C# `DateTime.TryParse`,
   Unicode surrounding whitespace and the .NET year-1 underflow wrap.

@@ -192,3 +192,16 @@ target_include_directories(binjson2_text_json_tests PRIVATE
 )
 target_link_libraries(binjson2_text_json_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.text_json COMMAND binjson2_text_json_tests)
+
+# Typed converters, type-keyed registration and typed DOM access (spec/FORMAT.md section 7,
+# PORT-012b, ADR 0010): the converter seam, a Vec3-style struct/block, a converter-backed
+# extension and the chrono adapter.
+add_executable(binjson2_typed_converters_tests
+    test_typed_converters.cpp
+)
+target_include_directories(binjson2_typed_converters_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_typed_converters_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.typed_converters COMMAND binjson2_typed_converters_tests)
