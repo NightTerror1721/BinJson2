@@ -58,6 +58,9 @@ public:
     // readAt calls made so far (the size probe is separate): proves the header is the only read
     // before a file is rejected.
     [[nodiscard]] binjson2::UInt64 readCalls() const noexcept { return _reads; }
+    // Bytes requested through readAt so far: a body load would add its whole length, so a
+    // rejection may account for at most the header bytes.
+    [[nodiscard]] binjson2::UInt64 readBytes() const noexcept { return _readBytes; }
     // When true, replace reports Unsupported (the two-move fallback runs).
     void setReplaceUnsupported(bool value) noexcept { _replaceUnsupported = value; }
     // When true, every write stores the last byte changed (a bad disk or driver).
@@ -85,6 +88,7 @@ private:
     mutable std::map<std::filesystem::path, binjson2::ByteVector> _files{};
     mutable binjson2::UInt64 _steps = 0;
     mutable binjson2::UInt64 _reads = 0;
+    mutable binjson2::UInt64 _readBytes = 0;
     mutable binjson2::UInt64 _flushes = 0;
     binjson2::UInt64 _crashAtStep = 0;
     bool _replaceUnsupported = false;

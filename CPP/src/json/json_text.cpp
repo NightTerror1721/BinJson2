@@ -17,7 +17,6 @@ namespace binjson2::detail {
 
 namespace {
 
-constexpr char HexDigits[] = "0123456789abcdef";
 constexpr char Base64Alphabet[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 constexpr Size FloatTextBuffer = 64;
@@ -387,38 +386,6 @@ bool readsAsFloat32(Float64 value)
 }
 
 // ---------------------------------------------------------------------------- guid
-
-String formatGuid(const Guid& value)
-{
-    const auto bytes = value.bytes();
-    String text;
-    text.reserve(36);
-
-    auto appendByte = [&text](UInt8 byte) {
-        text.push_back(HexDigits[byte >> 4]);
-        text.push_back(HexDigits[byte & 0x0F]);
-    };
-
-    appendByte(bytes[3]);
-    appendByte(bytes[2]);
-    appendByte(bytes[1]);
-    appendByte(bytes[0]);
-    text.push_back('-');
-    appendByte(bytes[5]);
-    appendByte(bytes[4]);
-    text.push_back('-');
-    appendByte(bytes[7]);
-    appendByte(bytes[6]);
-    text.push_back('-');
-    appendByte(bytes[8]);
-    appendByte(bytes[9]);
-    text.push_back('-');
-    for (Size index = 10; index < Guid::ByteCount; ++index)
-    {
-        appendByte(bytes[index]);
-    }
-    return text;
-}
 
 namespace {
 

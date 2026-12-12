@@ -1,6 +1,7 @@
 #include <binjson2/files/file.hpp>
 
 #include <binjson2/container/container.hpp>
+#include <binjson2/legacy/v1.hpp>
 
 #include <container/header_check.hpp>
 #include <files/path_text.hpp>
@@ -437,8 +438,8 @@ FileValueOutcome readAny(const std::filesystem::path& path, ReadLimits limits,
     }
     else if (kind == FormatKind::LegacyV1)
     {
-        // The legacy import is PORT-014. The size limits are checked now because they are part
-        // of the reference's behaviour and do not need the import itself.
+        // The reference checks the size before reading the body (BJFile.ReadAny): a v1 file is
+        // also addressable by an Int32 length. The import re-checks the same limit below.
         const UInt64 legacyLimit =
             static_cast<UInt64>(std::numeric_limits<Int32>::max() - 64);
         if (fileLength > limits.maxDecodedBytes() || fileLength > legacyLimit)
@@ -449,10 +450,6 @@ FileValueOutcome readAny(const std::filesystem::path& path, ReadLimits limits,
                     std::to_string(limits.maxDecodedBytes()) + ".",
                 0, "$", LimitKind::DecodedBytes});
         }
-        return ioFailure(FileError{
-            FileError::Kind::Unsupported, 0,
-            "Legacy BinJson v1 files are not read yet; PORT-014 adds the import: " +
-                detail::pathText(path)});
     }
     else
     {
@@ -474,6 +471,16 @@ FileValueOutcome readAny(const std::filesystem::path& path, ReadLimits limits,
         {
             return ioFailure(status.error());
         }
+    }
+
+    if (kind == FormatKind::LegacyV1)
+    {
+        auto imported = legacy::import(Bytes{file.data(), file.size()}, limits);
+        if (!imported)
+        {
+            return dataFailure(std::move(imported.error()));
+        }
+        return std::move(*imported);
     }
 
     auto decoded = decodeContainer(Bytes{file.data(), file.size()}, limits, nullptr, nullptr,

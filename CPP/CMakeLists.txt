@@ -67,6 +67,7 @@ add_library(binjson2
     src/files/path_text.cpp
     src/files/physical_file_system.cpp
     src/internal/deflate.cpp
+    src/internal/guid_text.cpp
     src/io/read_limits.cpp
     src/io/reader.cpp
     src/io/writer.cpp
@@ -74,6 +75,7 @@ add_library(binjson2
     src/json/json_parser.cpp
     src/json/json_text.cpp
     src/json/json_writer.cpp
+    src/legacy/v1.cpp
     src/types/registry.cpp
     src/types/struct_layout.cpp
 )

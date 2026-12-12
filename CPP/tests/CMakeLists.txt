@@ -4,6 +4,7 @@
 add_library(binjson2_test_support STATIC
     support/json.cpp
     support/memory_file_system.cpp
+    support/random_dom.cpp
     support/vectors.cpp
     support/typed_value.cpp
     support/conformance_cases.cpp
@@ -254,3 +255,16 @@ target_include_directories(binjson2_diagnostics_tests PRIVATE
 )
 target_link_libraries(binjson2_diagnostics_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.diagnostics COMMAND binjson2_diagnostics_tests)
+
+# Legacy BinJson v1 import and transition export (spec/FORMAT.md section 14, PORT-014,
+# ADR 0015): every type byte, the limits, the export mapping, readAny/detect and the
+# sectioned precondition.
+add_executable(binjson2_legacy_tests
+    test_legacy.cpp
+)
+target_include_directories(binjson2_legacy_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_legacy_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.legacy COMMAND binjson2_legacy_tests)

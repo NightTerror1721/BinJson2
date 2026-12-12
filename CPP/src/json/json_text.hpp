@@ -10,6 +10,7 @@
 #include <binjson2/core/types.hpp>
 #include <binjson2/dom/guid.hpp>
 #include <binjson2/dom/value.hpp>
+#include <internal/guid_text.hpp>
 
 #include <string>
 #include <string_view>
@@ -54,8 +55,8 @@ struct Utf8Conversion final {
 
 // ---------------------------------------------------------------------------- guid
 
-// Lower-case D form: 00112233-4455-6677-8899-aabbccddeeff.
-[[nodiscard]] String formatGuid(const Guid& value);
+// formatGuid (the lower-case D form) is shared with the legacy exporter and lives in
+// <internal/guid_text.hpp>; the declaration reaches this module through that header.
 
 // .NET Guid.TryParse forms N, D, B, P and X, case-insensitive, with surrounding whitespace.
 [[nodiscard]] bool tryParseGuid(StringView text, Guid& value) noexcept;

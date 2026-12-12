@@ -83,10 +83,11 @@ using FileValueOutcome = FileReadExpected<Value>;
                                      const FileSystem* fs = nullptr);
 
 // The root of a file as a tree, whether it is a BinJson 2 container without sections or a
-// legacy BinJson v1 document. The legacy import arrives with PORT-014, so a v1 file currently
-// returns FileError::Unsupported after its size has been checked; anything that is neither is
-// a BadMagic data Error. Precondition, asserted in debug builds: a container file has no
-// sections (the C# ReadRoot on a sectioned document is an InvalidOperationException).
+// legacy BinJson v1 document (imported with legacy::import and the same limits). A v1 file is
+// size-checked before it is loaded and reports LimitExceeded/DecodedBytes at 0 with path `$`,
+// like the reference; anything that is neither format is a BadMagic data Error. Precondition,
+// asserted in debug builds: a container file has no sections (the C# ReadRoot on a sectioned
+// document is an InvalidOperationException).
 [[nodiscard]] FileValueOutcome readAny(const std::filesystem::path& path,
                                        ReadLimits limits = {},
                                        const FileSystem* fs = nullptr);

@@ -44,3 +44,4 @@ Do not use an ADR for a routine task or a temporary workaround. Use `memory/back
 | [0012](0012-typed-io.md) | Typed I/O, tolerant struct reads and JSON converter payloads | Accepted |
 | [0013](0013-typed-array-conveniences.md) | Typed-array convenience overloads for Writer and Reader | Accepted |
 | [0014](0014-diagnostics-output.md) | Diagnostics: canonical text, transcode and the annotated dump | Accepted |
+| [0015](0015-legacy-v1.md) | Legacy BinJson v1 import and transition export | Accepted |

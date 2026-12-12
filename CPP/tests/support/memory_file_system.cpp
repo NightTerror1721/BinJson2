@@ -63,6 +63,7 @@ FileStatus MemoryFileSystem::readAt(const std::filesystem::path& path, UInt64 of
                                     MutableBytes destination) const
 {
     ++_reads;
+    _readBytes += static_cast<UInt64>(destination.size());
     const auto found = _files.find(path);
     if (found == _files.end())
     {

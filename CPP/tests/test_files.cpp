@@ -48,6 +48,7 @@ using binjson2::FileSource;
 using binjson2::FileStatus;
 using binjson2::FormatKind;
 using binjson2::FourCC;
+using binjson2::Header;
 using binjson2::IntegrityKey;
 using binjson2::LimitKind;
 using binjson2::MutableBytes;
@@ -90,6 +91,25 @@ constexpr const char* SavePathText = "save/slot1.rqsav";
 [[nodiscard]] Bytes bytesOf(const ByteVector& data) noexcept
 {
     return Bytes{data.data(), data.size()};
+}
+
+// A v1 string document: tag 0x0D, little-endian Int32 length, UTF-8 bytes (spec/FORMAT.md,
+// section 14). The v1 readAny tests need a document longer than the 32-byte detection head.
+[[nodiscard]] ByteVector v1String(StringView text)
+{
+    ByteVector data(5 + text.size(), Byte{0});
+    data[0] = 0x0D;
+    const auto length = static_cast<UInt32>(text.size());
+    for (Size index = 0; index < 4; ++index)
+    {
+        data[1 + index] = static_cast<Byte>(length >> (8 * index));
+    }
+    if (!text.empty())
+    {
+        const auto* bytes = reinterpret_cast<const Byte*>(text.data());
+        std::copy(bytes, bytes + text.size(), data.begin() + 5);
+    }
+    return data;
 }
 
 [[nodiscard]] MutableBytes mutableBytesOf(ByteVector& data) noexcept
@@ -647,10 +667,9 @@ BINJSON2_TEST(readAnyOpensBothFormats)
     const Value tree = makeVersion(1);
     fs.set("a.bj2", encodeOptionsFile(tree, Compression::Deflate));
 
-    // A v1 string: tag 0x0D, little-endian Int32 length, UTF-8 bytes (spec/FORMAT.md, section
-    // 14). PORT-014 owns the importer; this file only has to be *detected* here.
-    const std::array<Byte, 11> legacy{0x0D, 6, 0, 0, 0, 'l', 'e', 'g', 'a', 'c', 'y'};
-    fs.set("b.bjson", Bytes{legacy.data(), legacy.size()});
+    // A v1 string (spec/FORMAT.md, section 14). readAny imports it (PORT-014).
+    const ByteVector legacy = v1String("legacy");
+    fs.set("b.bjson", legacy);
     fs.set("c.txt", bytesOf(std::string{"hello"}));
     fs.set("d.empty", ByteVector{});
 
@@ -659,12 +678,8 @@ BINJSON2_TEST(readAnyOpensBothFormats)
     BINJSON2_CHECK(container->equals(tree));
 
     auto legacyFile = readAny("b.bjson", {}, &fs);
-    BINJSON2_REQUIRE(!legacyFile.has_value());
-    const FileError* unsupported = ioError(legacyFile);
-    BINJSON2_REQUIRE(unsupported != nullptr);
-    BINJSON2_CHECK(unsupported->kind == FileError::Kind::Unsupported);
-    BINJSON2_CHECK_MSG(unsupported->message.find("PORT-014") != String::npos,
-                       "the message must say that PORT-014 completes the legacy import");
+    BINJSON2_REQUIRE_MSG(legacyFile.has_value(), "the v1 file must import");
+    BINJSON2_CHECK(legacyFile->asString() == StringView{"legacy"});
 
     auto text = readAny("c.txt", {}, &fs);
     BINJSON2_REQUIRE(!text.has_value());
@@ -701,6 +716,7 @@ BINJSON2_TEST(hugeDeclaredLengthIsRejectedBeforeLoading)
     fs.set(savePath(), longer);
 
     const UInt64 readsBefore = fs.readCalls();
+    const UInt64 bytesBefore = fs.readBytes();
     auto document = read(savePath(), {}, nullptr, nullptr, true, nullptr, &fs);
     BINJSON2_REQUIRE(!document.has_value());
     const Error* mismatch = dataError(document);
@@ -709,6 +725,8 @@ BINJSON2_TEST(hugeDeclaredLengthIsRejectedBeforeLoading)
     BINJSON2_CHECK(mismatch->offset() == 16);
     BINJSON2_CHECK_MSG(fs.readCalls() - readsBefore == 1,
                        "the header must be the only read before the file is rejected");
+    BINJSON2_CHECK_MSG(fs.readBytes() - bytesBefore == Header::Size,
+                       "only the 32-byte header may be requested");
 
     const ReadLimits small = ReadLimits{}.withMaxDecodedBytes(10);
     fs.set(savePath(), encodeVersion(1));
@@ -718,6 +736,47 @@ BINJSON2_TEST(hugeDeclaredLengthIsRejectedBeforeLoading)
     BINJSON2_REQUIRE(overLimit != nullptr);
     BINJSON2_CHECK(overLimit->code() == ErrorCode::LimitExceeded);
     BINJSON2_CHECK(overLimit->limit() == LimitKind::DecodedBytes);
+}
+
+BINJSON2_TEST(v1SizeLimitIsRejectedBeforeLoadingTheBody)
+{
+    // The legacy branch of readAny checks the reported size before the body is read, like the v2
+    // header path above. The document is longer than the 32-byte detection head, so a body load
+    // would add a second, longer readAt; only the head may be requested.
+    MemoryFileSystem fs;
+    const ByteVector legacy = v1String("a legacy v1 document with a longer body");
+    BINJSON2_REQUIRE_MSG(legacy.size() > Header::Size,
+                         "the document must be longer than the detection head");
+    fs.set(savePath(), legacy);
+
+    const UInt64 limit = legacy.size() - 1;
+    const ReadLimits small = ReadLimits{}.withMaxDecodedBytes(limit);
+    const UInt64 readsBefore = fs.readCalls();
+    const UInt64 bytesBefore = fs.readBytes();
+
+    auto value = readAny(savePath(), small, &fs);
+    BINJSON2_REQUIRE(!value.has_value());
+    const Error* over = dataError(value);
+    BINJSON2_REQUIRE(over != nullptr);
+    BINJSON2_CHECK(over->code() == ErrorCode::LimitExceeded);
+    BINJSON2_CHECK(over->limit() == LimitKind::DecodedBytes);
+    BINJSON2_CHECK(over->offset() == 0);
+    BINJSON2_CHECK(over->path() == "$");
+    const String expected = "Legacy file of " + std::to_string(legacy.size()) +
+                            " bytes over the limit of " + std::to_string(limit) + ".";
+    BINJSON2_CHECK_MSG(over->detail() == expected, over->to_string());
+
+    BINJSON2_CHECK_MSG(fs.readCalls() - readsBefore == 1,
+                       "the detection head must be the only read");
+    BINJSON2_CHECK_MSG(fs.readBytes() - bytesBefore == Header::Size,
+                       "only the 32-byte detection head may be requested");
+    BINJSON2_CHECK_MSG(fs.readBytes() - bytesBefore < legacy.size(),
+                       "a body load would have requested the whole file");
+
+    // The same document at exactly the limit imports: the rejection is not over-eager.
+    const auto accepted = readAny(savePath(), ReadLimits{}.withMaxDecodedBytes(legacy.size()), &fs);
+    BINJSON2_REQUIRE_MSG(accepted.has_value(), "the v1 file at the limit must import");
+    BINJSON2_CHECK(accepted->asString() == "a legacy v1 document with a longer body");
 }
 
 BINJSON2_TEST(detectReportsV2AndForeign)
@@ -1030,17 +1089,13 @@ BINJSON2_TEST(nonAcpPathsRenderWithoutThrowing)
     }
 
     {
-        // A v1 file with that name: readAny reports Unsupported and names the path.
+        // A v1 file with that name: readAny imports it, so no path is rendered. The UTF-8 path
+        // rule is still covered by the missing/damaged reads above.
         MemoryFileSystem fs;
-        const std::array<Byte, 11> legacy{0x0D, 6, 0, 0, 0, 'l', 'e', 'g', 'a', 'c', 'y'};
-        fs.set(name, Bytes{legacy.data(), legacy.size()});
+        fs.set(name, v1String("legacy"));
         auto legacyFile = readAny(name, {}, &fs);
-        BINJSON2_REQUIRE(!legacyFile.has_value());
-        const FileError* unsupported = ioError(legacyFile);
-        BINJSON2_REQUIRE(unsupported != nullptr);
-        BINJSON2_CHECK(unsupported->kind == FileError::Kind::Unsupported);
-        BINJSON2_CHECK_MSG(unsupported->message.find(text) != String::npos,
-                           "the message must carry the UTF-8 path");
+        BINJSON2_REQUIRE_MSG(legacyFile.has_value(), "the non-ACP v1 file must import");
+        BINJSON2_CHECK(legacyFile->asString() == StringView{"legacy"});
     }
 
     {

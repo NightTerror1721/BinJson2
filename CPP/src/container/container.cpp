@@ -1,5 +1,6 @@
 #include <binjson2/container/container.hpp>
 
+#include <binjson2/legacy/v1.hpp>
 #include <binjson2/version.hpp>
 
 #include <container/header_check.hpp>
@@ -318,11 +319,9 @@ FormatKind detectFormat(Bytes head) noexcept
     {
         return FormatKind::Container;
     }
-    // The v1 type tags of the legacy format (spec/FORMAT.md, section 14): the highest is 0x10
-    // (Binary). PORT-014 owns the v1 table; this single comparison is the detection rule until
-    // then, exactly like the C# BJLegacyV1.IsLegacy.
-    constexpr Byte LegacyV1LastTag = 0x10;
-    if (!head.empty() && head[0] <= LegacyV1LastTag)
+    // A v1 type tag in 00..10 is a legacy document (spec/FORMAT.md, section 14). The rule lives
+    // with the importer, exactly like the C# BJContainer.Detect calling BJLegacyV1.IsLegacy.
+    if (legacy::isLegacy(head))
     {
         return FormatKind::LegacyV1;
     }

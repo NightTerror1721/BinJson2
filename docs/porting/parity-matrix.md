@@ -10,7 +10,7 @@ Status legend:
 | `in progress` | C++ implementation exists but is not vector-complete |
 | `parity` | C++ passes the same vectors and edge cases as C# |
 
-Last updated: 2026-12-11 (after ADR 0005/0006/0007/0008/0009/0010/0011/0012/0013/0014, the harness, `PORT-000`..`PORT-012` core, `PORT-008`/`PORT-009`/`PORT-011`/`PORT-012b`..`PORT-012d`, `PORT-013a`, `SPEC-001`/`SPEC-002` and `QA-002a`..`QA-002c`).
+Last updated: 2026-12-12 (after ADR 0005..0015, the harness, `PORT-000`..`PORT-014`, `SPEC-001`/`SPEC-002` and `QA-002a`..`QA-002c`).
 
 The C# source and C++ target columns are for orientation only. C++ is not required to copy
 the C# layout; parity means the same format behaviour and the same feature coverage
@@ -18,7 +18,7 @@ the C# layout; parity means the same format behaviour and the same feature cover
 
 | Area | C# source | C++ target | C# | C++ | Evidence / notes |
 |------|-----------|------------|----|-----|------------------|
-| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest 24/24 Debug+Release on GCC 15.2 and MSVC; warning policy in `binjson2_warnings` (miniz follows ADR 0007) |
+| Version/build skeleton | `CSharp/BinJson2/BinJson2.csproj` | `CPP/CMakeLists.txt`, `version.hpp` | `reference` | `skeleton` | CTest 25/25 Debug+Release on GCC 15.2 and MSVC; warning policy in `binjson2_warnings` (miniz follows ADR 0007) |
 | Common types | n/a | `include/binjson2/core/types.hpp` | n/a | `skeleton` | CTest `binjson2.types`; numeric `Byte = std::uint8_t` (`PORT-000`); naming/class rules in `docs/architecture/cpp-style.md` |
 | Conformance harness | n/a | `CPP/tests/support/` | n/a | `parity` | Values (55/55 both ways), 27/27 value-root invalid and 23/23 container-root invalid; all 50 invalid vectors covered |
 | Error model | `Runtime/Errors/` | `include/binjson2/core/errors.hpp` | `reference` | `in progress` | ADR 0005; 32 `ErrorCode` + 10 `LimitKind` + `Error`/`Result`; `binjson2.errors`; reader/writer check order pending |
@@ -47,12 +47,12 @@ the C# layout; parity means the same format behaviour and the same feature cover
 | Container header | `Runtime/Container/BJHeader.cs` | `include/binjson2/container/header.hpp`, `src/container/header.cpp` | `reference` | `parity` | `binjson2.container`; header fields, lengths, hash/MAC order |
 | Container open/encode | `Runtime/Container/BJContainer.cs` | `include/binjson2/container/container.hpp`, `src/container/container.cpp` | `reference` | `parity` | 6/6 decode, 4/4 canonical encode, 23/23 invalid; missing-final-block Deflate covered by both implementations |
 | Sections | `Runtime/Container/BJSectionsWriter.cs` | `container/container.hpp`, `src/container/document.cpp` | `reference` | `parity` | Section list encode/index rules and independent roots |
-| Files / fallback | `Runtime/Files/BJFile.cs`, `IBJFileSystem.cs` | `include/binjson2/files/*`, `src/files/*` | `reference` | `parity` | ADR 0011; `binjson2.files` 27 tests; atomic write/rotation, fallback attempts, header-first load; 42-observation C# differential; no async (documented shape) |
-| File kinds / ReadAny | `Runtime/Files/BJFileTypes.cs` | `include/binjson2/files/file_types.hpp`, `core/format_kind.hpp` | `reference` | `in progress` | `FormatKind`/`detect`, `FileSource`/`FileAttempt` and v2 `readAny` done; legacy v1 `readAny` is `PORT-014` and currently returns `Unsupported` |
+| Files / fallback | `Runtime/Files/BJFile.cs`, `IBJFileSystem.cs` | `include/binjson2/files/*`, `src/files/*` | `reference` | `parity` | ADR 0011; `binjson2.files` 28 tests; atomic write/rotation, fallback attempts, header-first load; 42-observation C# differential; no async (documented shape) |
+| File kinds / ReadAny | `Runtime/Files/BJFileTypes.cs` | `include/binjson2/files/file_types.hpp`, `core/format_kind.hpp`, `legacy/v1.hpp` | `reference` | `parity` | `FormatKind`/`detect`, `FileSource`/`FileAttempt`, v2 `readAny` and the v1 import branch; sectioned-v2 precondition |
 | Dump / stats | `Runtime/Diagnostics/BJDump.cs` | `include/binjson2/diagnostics/dump.hpp`, `src/diagnostics/dump.cpp` | `reference` | `parity` | ADR 0014; `binjson2.diagnostics` 17 tests; exact annotate/measure text and `Stats`; 1,213-input differential except the documented non-ASCII error-path text |
 | Canonical / transcode | `Runtime/Diagnostics/BJCanonical.cs` | `include/binjson2/diagnostics/canonical.hpp`, `src/diagnostics/canonical.cpp` | `reference` | `parity` | 55/55 values, 4+4 container bodies/sections, 12/12 typed/registered, 55/55 transcode; canonical text matches C# |
 | Self-test | `Runtime/Diagnostics/BJSelfTest.cs` | `include/binjson2/diagnostics/self_test.hpp` | `reference` | `not started` | Embedded generated vectors; `PORT-013b` |
-| Legacy v1 | `Runtime/Legacy/BJLegacyV1.cs` | `include/binjson2/legacy/v1.hpp` | `reference` | `not started` | Spec section 14; `LegacyV1Tests` |
+| Legacy v1 | `Runtime/Legacy/BJLegacyV1.cs` | `include/binjson2/legacy/v1.hpp`, `src/legacy/v1.cpp` | `reference` | `parity` | ADR 0015; `binjson2.legacy` 21 tests; import/export, duplicate keys, limits, `readAny`; 10,655 import / 530 export / 24 `readAny` differential |
 | Differential harness | `CSharp/BinJson2.Tests/Support/RandomDom.cs` | `CPP/tests/differential/` | `reference` | `in progress` | Ad-hoc C#/C++ differentials: 151k malformed value cases, 17k layout/registry cases, 1000 DOM trees, 416 invalid documents; not yet a committed target |
 | Fuzz / malformed input | `CSharp/BinJson2.Tests/FuzzQuickTests.cs` | `CPP/tests/fuzz/` | `reference` | `not started` | Must not crash or allocate before limits |
 

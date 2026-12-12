@@ -37,6 +37,12 @@ The current tree is a buildable slice of the port:
   `BJConverter<T>`): `write`/`read` for exactly one value, the default `toValue`/`fromValue`
   DOM mapping, a non-owning converter stored in the registry (ADR 0010). The typed
   `Writer`/`Reader` overloads are in `io/writer_types.hpp`/`io/reader_types.hpp` (ADR 0012).
+* `include/binjson2/legacy/` — the legacy BinJson v1 format (spec §14, `PORT-014`, ADR 0015):
+  `v1.hpp` (`isLegacy`, the DOM `import` with every BinJson 2 limit and the duplicate-key
+  count, and the transition `exportValue`). Errors are `Result` values with the reference's
+  code, limit, offset and message; the export's depth rule is a documented precondition.
+  `container::detectFormat` and `files::readAny` use this module, so a caller opens a v1 or a
+  v2 file through the same entry point.
 * `include/binjson2/files/` — the file layer (spec §9 and §14, `PORT-011`, ADR 0011):
   `file_error.hpp` (`FileError` with its `Kind`, `FileResult<T>`, `FileStatus`),
   `file_system.hpp` (the injectable `FileSystem` seam, `PhysicalFileSystem` and the
@@ -119,6 +125,10 @@ The current tree is a buildable slice of the port:
   annotated line, the value summary with the 60-unit cut, the path stack and the statistics
   walk). The shared key/path spelling is `src/internal/json_path.hpp`; the tag/token
   classification is `src/internal/tags.hpp`.
+* `src/legacy/` — the v1 importer and exporter (`v1.cpp`): the sticky-error reader with the
+  reference's check order, limits and messages, and the transition writer with the lossy
+  mapping, the shared guid `D` text and the tree-depth precondition. `guid_text.{hpp,cpp}` in
+  `src/internal/` is the one .NET `D` formatter shared with text JSON.
 * `src/io/read_limits.cpp` — the three `ReadLimits` presets.
 * `src/container/` — the container codec: `header.cpp` (parse/write and the exact header
   errors), `document.cpp` (the section index and the section-value validation through
@@ -136,9 +146,10 @@ The current tree is a buildable slice of the port:
   (`test_support.hpp`), a strict JSON reader for the vector files (`json.*`), the
   `spec/vectors` locator (`vectors.*`), the typed-notation value model (`typed_value.*`),
   the typed conformance cases (`conformance_cases.*`), the typed-model writer and reader
-  bridges (`writer_typed.*`, `reader_typed.*`), and the in-memory `FileSystem`
+  bridges (`writer_typed.*`, `reader_typed.*`), the seeded `RandomDom` generator shared by
+  the text-JSON and legacy suites (`random_dom.*`), and the in-memory `FileSystem`
   (`memory_file_system.*`) with its numbered steps and injected cuts.
-* `tests/` — twenty-four CTest targets: `binjson2.version`, `binjson2.types`,
+* `tests/` — twenty-five CTest targets: `binjson2.version`, `binjson2.types`,
   `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
   `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
   `binjson2.deflate` (raw-Deflate round trips, known-answer streams, malformed input and the
@@ -176,7 +187,12 @@ The current tree is a buildable slice of the port:
   same code/limit/offset, transcode byte identity with known and unknown counts, interned and
   typed/registered copies, the exact annotated dump and its cut and ERROR lines, and the exact
   `Stats` summary — including the share-rounding midpoints — plus the per-category invariant;
-  ADR 0014).
+  ADR 0014), and `binjson2.legacy` (the C# `LegacyV1Tests` equivalents: every type byte, the
+  duplicate-key last-value rule, non-positive lengths, the error table with codes, limits,
+  offsets and messages, truncation, fuzzed input that only reports format errors, export →
+  import through the lossy mapping, the Int32-when-it-fits integer rule, guid/timestamp/
+  typed-array/struct/block/extension export forms, the depth constants, `readAny` on v1 and v2
+  files, detection and the sectioned precondition; ADR 0015).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and
@@ -202,6 +218,8 @@ format. See:
   `Writer`/`Reader` overloads, tolerant struct reads and the JSON converter payload forms.
 * [`../docs/decisions/0013-typed-array-conveniences.md`](../docs/decisions/0013-typed-array-conveniences.md) —
   the typed-array convenience overloads for `Writer` and `Reader`.
+* [`../docs/decisions/0015-legacy-v1.md`](../docs/decisions/0015-legacy-v1.md) — the legacy v1
+  import/export, its limits and error table and the `readAny` branch.
 * [`../docs/porting/parity-matrix.md`](../docs/porting/parity-matrix.md) — what is ported.
 * [`../AGENTS.md`](../AGENTS.md) — ownership and workflow.
 

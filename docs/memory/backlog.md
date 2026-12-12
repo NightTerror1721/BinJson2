@@ -44,14 +44,14 @@ command, a vector or a reviewed file.
 | PORT-008 | DOM | cpp-porter | done | PORT-005 | ADR 0008; `binjson2.dom`; 55/55 round-trip, aliasing/freeze/equality differential |
 | PORT-009 | Text JSON | cpp-porter | done | PORT-008 | ADR 0009; `binjson2.text_json`; §13 mapping, 54/55 lossless, 4+4 containers |
 | PORT-010 | Containers | cpp-porter | done | PORT-004, PORT-005, DOC-003 | `binjson2.container`: 6/6 decode, 4/4 canonical encode, 23/23 invalid; `IntegrityKey` 32 bytes, MAC `fixedTimeEquals` |
-| PORT-011 | Files and fallback | cpp-porter | done | PORT-010, DOC-004 | ADR 0011; `binjson2.files` 27 tests; atomic writes/backups/fallback/header-first; v1 `readAny` is `PORT-014` |
+| PORT-011 | Files and fallback | cpp-porter | done | PORT-010, DOC-004 | ADR 0011; `binjson2.files` 28 tests; atomic writes/backups/fallback/header-first; v1 `readAny` via `PORT-014` |
 | PORT-012 | Typed arrays and registered types (core) | cpp-porter | done | PORT-007, PORT-008 | Field types, layouts, sealed registry, size checks; reader 27/27; `binjson2.registry` |
 | PORT-012b | Typed converters and DOM wrappers | cpp-porter | done | PORT-012, PORT-008, PORT-009 | ADR 0010; converter seam, type-keyed registry, typed struct/block/extension access, chrono; `binjson2.typed_converters` 17 tests |
 | PORT-012c | Typed Writer/Reader and JSON converter forms | cpp-porter | done | PORT-012b | ADR 0012; typed `writeStruct`/`readStruct`/`readBlock`/`readExtension`/`read(converter)`, JSON `{"$name":…}` converter payloads, tolerant `asStruct<T>`; `binjson2.typed_io` |
 | PORT-012d | Typed-array convenience overloads | cpp-porter | done | PORT-012 | ADR 0013; 7 `writeArray` overloads, `writeTypedArray`, typed/normal `read*Array`/`Into`; `binjson2.typed_arrays` |
 | PORT-013a | Dump, stats and canonical text | cpp-porter | done | PORT-010 | ADR 0014; `binjson2.diagnostics` 17 tests; canonical/transcode/annotate/measure; 495-input differential |
 | PORT-013b | Self-test with embedded vectors | cpp-porter + spec-vectors | todo | PORT-013a | Generated C++ vector source, `BJSelfTest` equivalents, `SelfTestTests` |
-| PORT-014 | Legacy v1 | cpp-porter | todo | PORT-008, PORT-009 | `LegacyV1Tests` equivalents |
+| PORT-014 | Legacy v1 | cpp-porter | done | PORT-008, PORT-009 | ADR 0015; `binjson2.legacy` 21 tests; import/export, `readAny` v1; 4,759-document differential |
 
 ## Specification and reference
 
