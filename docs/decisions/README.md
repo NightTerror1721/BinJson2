@@ -47,4 +47,4 @@ Do not use an ADR for a routine task or a temporary workaround. Use `memory/back
 | [0015](0015-legacy-v1.md) | Legacy BinJson v1 import and transition export | Accepted |
 | [0016](0016-self-test.md) | The embedded self-test (vectors, report and the non-finite skip) | Accepted |
 | [0017](0017-benchmarks.md) | Benchmark corpus, metrics and performance budget | Accepted |
-| [0018](0018-ci.md) | CI matrix, sanitizers and generated-file checks | Proposed |
+| [0018](0018-ci.md) | CI matrix, sanitizers and generated-file checks | Accepted |

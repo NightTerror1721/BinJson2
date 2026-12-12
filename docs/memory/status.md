@@ -9,9 +9,9 @@ DOM, text JSON, typed I/O and converters, files, diagnostics, legacy v1 and the 
 self-test. CTest is 26/26 and the C# reference is 557 passed / 2 skipped. The shared benchmark
 (ADR 0017) records a baseline; the stabilized budget has no open core row (Deflate is an
 informational miniz-vs-zlib backend difference). The spec now fixes the trusted-invalid-UTF-8
-contract (`Q-009`), the `Auto` encoder policy (`Q-010`) and the `$time` grammar (`Q-013`). The
-CI workflows are prepared; the first GitHub run is `CI-001`. The only user decision left is
-Unity distribution (`Q-006`).
+contract (`Q-009`), the `Auto` encoder policy (`Q-010`) and the `$time` grammar (`Q-013`). CI is
+green on the full matrix (ADR 0018, run `48977505456`). The only user decision left is Unity
+distribution (`Q-006`).
 
 ## Verified state
 
@@ -94,21 +94,20 @@ Their compressed bytes depend on the compressor; the decompressed document is st
 
 ## Current focus
 
-1. First CI run (`CI-001`) and fix any matrix finding.
-2. Unity distribution (`Q-006`) — the remaining user decision.
+Unity distribution (`Q-006`) is the only open decision; there is no implementation task left.
 
 ## Next actions
 
 | Order | Task | Owner | Why now |
 |-------|------|-------|---------|
-| 1 | `CI-001` first GitHub run | `qa-parity` | Validate GCC/Clang/MSVC, sanitizers and generators |
-| 2 | `Q-006` Unity distribution | coordinator + user | Package root and Unity docs |
+| 1 | `Q-006` Unity distribution | coordinator + user | Package root and Unity docs |
+| 2 | `PERF-003` optional SHA-NI/Deflate follow-up | `cpp-porter` | Only if a future workload needs it |
 
 ## Blockers / decisions needed
 
 * Unity distribution: copy into `Assets` vs local UPM package (`Q-006`).
-* Compiler/CI matrix and sanitizers (`Q-007`): ADR 0018 and the workflows are prepared; the first
-  GitHub run is pending (`CI-001`).
+* Compiler/CI matrix and sanitizers (`Q-007`): resolved by ADR 0018; the full GitHub matrix is
+  green.
 * Unity distribution (`Q-006`) is the only user decision left.
 * Benchmark corpus and performance budget (`Q-008`): resolved by ADR 0017 and the baseline;
   the remaining gaps are `PERF-002`/`PERF-003` work, not an open question.

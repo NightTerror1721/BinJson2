@@ -8,7 +8,6 @@ section with a link to the ADR or the commit/handoff that answered them.
 | ID | Question | Owner | Impact | Next step |
 |----|----------|-------|--------|-----------|
 | Q-006 | How is the C# library distributed to Unity: copy into `Assets` or local UPM package? | coordinator + user | Package root, tests inclusion, docs | Decide before adding a `package.json`; document in `docs/project/unity.md` |
-| Q-007 | Which compilers/CI matrix and sanitizer policy? | `qa-parity` | Portability and verification claims | ADR 0018 + `.github/workflows/{ci,perf}.yml` prepared; first GitHub run pending (GCC 14/Clang 18/MSVC 2022, ASan+UBSan, generators) |
 
 
 ## Resolved
@@ -27,6 +26,7 @@ section with a link to the ADR or the commit/handoff that answered them.
 | Q-009 | What is the logical value when UTF-8 validation is disabled and the bytes are invalid? | The caller promises valid UTF-8; invalid bytes are outside the conforming-input contract and implementation-defined (C# lenient U+FFFD vs C++ raw bytes), not a spec-fixed error | [`spec/FORMAT.md` §10](../../spec/FORMAT.md) |
 | Q-010 | Should the spec say that `Auto` compression is an encoder policy? | Yes: compression is an encoder choice; readers accept stored/compressed and the decoded body is identical | [`spec/FORMAT.md` §9.2.1](../../spec/FORMAT.md), [ADR 0007](../decisions/0007-deflate-backend.md) |
 | Q-013 | Which `$time` text forms are normative? | Readers MUST accept the documented ISO subset (and MAY accept more); the writer emits only the subset; fractions round to ticks then floor to ms | [`spec/FORMAT.md` §13](../../spec/FORMAT.md), [ADR 0009](../decisions/0009-text-json-api.md) |
+| Q-007 | Which compilers/CI matrix and sanitizer policy? | GCC 14+ / Clang 18+ / MSVC 2022, Linux ASan+UBSan, generated-file and hygiene checks; first run `48977505456` green | [ADR 0018](../decisions/0018-ci.md), `.github/workflows/ci.yml` |
 | Q-011 | C# `BJContainer.Inflate` accepted a raw Deflate stream with no final block | Confirmed and fixed: `BJDeflateValidator` scans for `BFINAL=1`; `deflate_no_final_block` vector added; C# and C++ both reject it | `spec/vectors/invalid.json`, `BJDeflateValidator.cs`, `DeflateValidationTests.cs` |
 
 ## How to ask
