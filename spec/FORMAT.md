@@ -276,6 +276,14 @@ Flags:
   length* bytes. The file MUST end there (`LengthMismatch`).
 * Without `Deflate`, both lengths MUST be equal (`LengthMismatch`).
 
+### 9.2.1 Compression policy
+
+Whether to compress, and by how much, is an encoder choice, not a format rule. The
+reference `Auto` policy compresses bodies larger than 4 KiB and keeps the compressed form
+only when it saves at least 10 %; another encoder may apply a different threshold. Two
+encoders can therefore set different `Deflate` flags and lengths for the same document.
+Readers MUST accept both forms, and the decoded body is identical.
+
 ### 9.3 Sections
 
 With the `Sections` flag, the decoded body is:
@@ -336,6 +344,14 @@ of section 9.4, with the error of each earlier copy.
   than the remaining bytes is `Truncated`.
 * Strings and keys MUST be valid UTF-8 (`InvalidUtf8`), unless the caller's limits
   disable validation for trusted data.
+
+When UTF-8 validation is disabled the caller promises that strings and keys are valid
+UTF-8. Bytes that are not valid UTF-8 are therefore outside the conforming-input
+contract, and how they are handled is implementation-defined: the reference C# reader
+decodes them leniently, replacing each invalid sequence with U+FFFD, while the zero-copy
+C++ reader keeps the raw bytes. This is not a decision the specification fixes, and it is
+not reported as `InvalidUtf8` or `JsonSyntax`; vectors cover only conforming input.
+
 * Nesting depth is limited (`LimitExceeded`/Depth). The depth of a value is the number of
   arrays and objects that contain it plus one: a root scalar has depth 1, the elements of
   a root array depth 2. A container whose own depth exceeds the limit is rejected when
@@ -437,6 +453,16 @@ number.
 
 A timestamp outside the range of .NET `DateTime` (years 1 to 9999) is written as
 `{"$time":<milliseconds>}`; readers accept both the string and the number.
+
+A `$time` string is an ISO 8601 subset: `yyyy-MM-dd`, optionally followed by
+`[T ]HH:mm[:ss[.1..9 digits]]`, then an optional `Z` or numeric offset
+`±HH[:MM]`/`±HHMM`. The year is 1..9999 with valid calendar fields, ASCII whitespace may
+surround the text, and fractions are rounded to seven digits (ticks) and then floored to
+whole milliseconds, like `BJTime.ToUnixMilliseconds`. A UTC instant outside years 1..9999
+is `JsonSyntax` (the .NET year-1 underflow wrap is not emulated). Numeric milliseconds
+are also accepted. Readers MUST accept this subset and MAY accept more (the C# reference
+delegates to `DateTime.TryParse`); the writer emits only this subset. For `$guid`,
+readers accept the .NET N, D, B, P and X forms.
 
 An object whose **first** key starts with exactly one `$` is a tagged form: it must have
 that single key and match a form above, otherwise `JsonSyntax`. A `$`-key that is not

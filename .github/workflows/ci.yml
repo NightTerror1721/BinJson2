@@ -1,0 +1,153 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  csharp:
+    name: C# (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build
+        run: dotnet build CSharp/BinJson2.sln -c Release
+      - name: Test
+        run: dotnet test CSharp/BinJson2.sln -c Release --no-build
+
+  cpp-gcc:
+    name: C++ GCC 14 (${{ matrix.build }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y g++-14 ninja-build
+      - name: Configure
+        run: >
+          cmake -S CPP -B build -G Ninja
+          -DCMAKE_CXX_COMPILER=g++-14
+          -DCMAKE_BUILD_TYPE=${{ matrix.build }}
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  cpp-clang:
+    name: C++ Clang 18 (${{ matrix.build }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang-18 libstdc++-14-dev ninja-build
+      - name: Configure
+        run: >
+          cmake -S CPP -B build -G Ninja
+          -DCMAKE_CXX_COMPILER=clang++-18
+          -DCMAKE_BUILD_TYPE=${{ matrix.build }}
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  cpp-msvc:
+    name: C++ MSVC 2022 (${{ matrix.build }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S CPP -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build }}
+      - name: Test
+        run: ctest --test-dir build -C ${{ matrix.build }} --output-on-failure
+
+  sanitizers:
+    name: ASan + UBSan (GCC 14)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y g++-14 ninja-build
+      - name: Configure
+        run: >
+          cmake -S CPP -B build -G Ninja
+          -DCMAKE_CXX_COMPILER=g++-14
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        env:
+          ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: ctest --test-dir build --output-on-failure
+
+  generated:
+    name: Generated files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Regenerate
+        run: |
+          python tools/bj2ref.py
+          python tools/gen_selftest.py
+          python tools/gen_selftest_cpp.py
+      - name: Check no drift
+        run: >
+          git diff --exit-code --
+          spec/vectors
+          CSharp/BinJson2/Runtime/Diagnostics/BJSelfTestVectors.cs
+          CPP/include/binjson2/diagnostics/self_test_vectors.hpp
+          CPP/src/diagnostics/self_test_vectors.cpp
+
+  hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No tracked Unity .meta files
+        run: test -z "$(git ls-files '*.meta')"
+      - name: No bin/obj inside the Unity package folders
+        run: |
+          if find CSharp/BinJson2 CSharp/BinJson2.Tests -type d \( -name bin -o -name obj \) | grep -q .; then
+            echo "bin/ or obj/ found inside a Unity package folder"
+            exit 1
+          fi
+      - name: No absolute paths in C++ sources
+        run: |
+          if git grep -nE '([A-Za-z]:\\\\|/Users/|/home/)' -- 'CPP/**/*.cpp' 'CPP/**/*.hpp'; then
+            echo "absolute path found in a C++ source/header"
+            exit 1
+          fi

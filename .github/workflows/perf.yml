@@ -1,0 +1,44 @@
+name: Performance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: C++ vs C# corpus
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y g++-14 ninja-build
+      - name: Build C++ Release benchmark
+        run: |
+          cmake -S CPP -B build-bench -G Ninja \
+            -DCMAKE_CXX_COMPILER=g++-14 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBINJSON2_BUILD_BENCH=ON
+          cmake --build build-bench
+      - name: Build C# Release benchmark
+        run: dotnet build CSharp/BinJson2.sln -c Release
+      - name: Run C++ benchmark
+        run: ./build-bench/binjson2_bench > cpp.csv 2> cpp.header
+      - name: Run C# benchmark
+        run: dotnet run -c Release --no-build --project CSharp/BinJson2.Benchmarks -- > cs.csv 2> cs.header
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-${{ github.run_id }}
+          path: |
+            cpp.csv
+            cpp.header
+            cs.csv
+            cs.header
+          if-no-files-found: error
