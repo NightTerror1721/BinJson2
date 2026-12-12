@@ -1,5 +1,7 @@
 # BinJson2
 
+[![CI](https://github.com/NightTerror1721/BinJson2/actions/workflows/ci.yml/badge.svg)](https://github.com/NightTerror1721/BinJson2/actions/workflows/ci.yml)
+
 BinJson2 is a compact, validated, self-describing binary format for the JSON data model,
 plus the libraries needed to read and write it.
 
