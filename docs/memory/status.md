@@ -1,13 +1,16 @@
 # Status
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 ## Phase
 
-The C++ port has the complete value codec, Deflate/container layer and the core registered-type
-layer (field types, struct layouts, registry, size checks). All 55 values, the 6 containers,
-27 value-root invalid cases and 23 container-root invalid cases pass. The next phase is the DOM
-and text JSON, then typed converters and file I/O.
+The C++ port is functionally complete: value codec, containers/Deflate, registered types,
+DOM, text JSON, typed I/O and converters, files, diagnostics, legacy v1 and the embedded
+self-test. CTest is 26/26 and the C# reference is 557 passed / 2 skipped. The shared benchmark
+(ADR 0017) records a baseline; the stabilized budget has no open core row (Deflate is an
+informational miniz-vs-zlib backend difference). The remaining items are decisions, not port
+tasks: Unity distribution (`Q-006`), CI/sanitizers (`Q-007`), validation-off UTF-8 semantics
+(`Q-009`), the `Auto` policy sentence (`Q-010`) and the `$time` grammar (`Q-013`).
 
 ## Verified state
 
@@ -32,9 +35,9 @@ and text JSON, then typed converters and file I/O.
 | C++ diagnostics | Done (dump/canonical) | ADR 0014; `diagnostics/`; `binjson2.diagnostics` 17 tests; 1,213-input differential; self-test is `PORT-013b` |
 | C++ legacy v1 | Done | ADR 0015; `legacy/`; `binjson2.legacy` 21 tests; import/export, `readAny`; 10,655 import / 530 export / 24 `readAny` differential |
 | C++ self-test | Done | ADR 0016; embedded generated vectors (55/27/6/23); `binjson2.self_test` 7 tests; 394/394 checks |
-| Benchmark baseline | Done | ADR 0017; shared corpus (8 docs), C++/C# harnesses, `docs/project/benchmarks.md`; 30/33 core rows; `PERF-002` closed (strings at budget), `PERF-003` open |
+| Benchmark baseline | Done | ADR 0017; shared corpus (8 docs), C++/C# harnesses, `docs/project/benchmarks.md`; all core rows pass the stabilized gate; Deflate is informational (miniz vs zlib) |
 | C++ conformance harness | Green | All 50 invalid vectors; values and containers; 2 registry cases now covered |
-| C++ port | Functional port complete; benchmark baseline recorded | 3 performance gaps assigned to `PERF-002`; CTest 26/26 Debug+Release on GCC 15.2 and MSVC |
+| C++ port | Functional port complete; performance budget met | CTest 26/26 Debug+Release on GCC 15.2 and MSVC; no open core benchmark row |
 | C++ architecture principle | Done | ADR 0004: behavioural parity, independent design, performance-first |
 | C++ coding standard | Done | `docs/architecture/cpp-style.md`; common types in `CPP/include/binjson2/core/types.hpp` |
 | Build artifacts | Redirected | `CSharp/Directory.Build.props` -> repository `artifacts/` |
@@ -90,13 +93,16 @@ Their compressed bytes depend on the compressor; the decompressed document is st
 
 ## Current focus
 
-1. `PERF-003` crypto/Deflate performance (HMAC/sections).
+No port or performance task remains. The open items are decisions: Unity distribution
+(`Q-006`), CI/sanitizers (`Q-007`), validation-off UTF-8 (`Q-009`), the `Auto` sentence
+(`Q-010`) and the `$time` grammar (`Q-013`).
 
 ## Next actions
 
 | Order | Task | Owner | Why now |
 |-------|------|-------|---------|
-| 1 | `PERF-003` crypto/Deflate | `cpp-porter` + `qa-parity` | Warmed HMAC/sections and Deflate rows |
+| 1 | Decide Unity distribution (`Q-006`) and CI/sanitizers (`Q-007`) | user + coordinator | Release/distribution and a CI matrix |
+| 2 | Decide `Q-009`/`Q-010`/`Q-013` | `spec-vectors` | Normative wording/vectors for the documented boundaries |
 
 ## Blockers / decisions needed
 

@@ -67,7 +67,7 @@ command, a vector or a reviewed file.
 |----|------|-------|--------|---------|------------|
 | PERF-001 | Benchmark corpus and performance budget | coordinator + qa-parity | done | - | ADR 0017; shared 8-document corpus; C++/C# harnesses; baseline `docs/project/benchmarks.md` |
 | PERF-002 | Close the string DOM/JSON gaps | cpp-porter + qa-parity | done | PERF-001 | `json_parse/strings` parity; `dom_decode/strings` 1.19x after measuring construction only; teardown documented |
-| PERF-003 | Crypto/Deflate performance | cpp-porter + qa-parity | todo | PERF-001 | Warmed `container_decode/container_hmac_sections` 0.674x and `container_encode_deflate`; investigate SHA/Deflate |
+| PERF-003 | Crypto/Deflate performance | cpp-porter + qa-parity | done | PERF-001 | HMAC/sections passes the stabilized gate (1.066x); Deflate is the documented miniz-vs-zlib backend difference (informational); no code change |
 | QA-003 | Differential harness C# <-> C++ | qa-parity | todo | PORT-004, PORT-005 | Fixed-seed random DOMs produce identical bytes |
 | QA-004 | Fuzz/malformed input C++ | qa-parity | todo | PORT-005, PORT-006 | No crash, no unverified allocation |
 | QA-005 | Review Unity package path | qa-parity | todo | FOUND-005 | asmdefs, no tracked `.meta`, no generated sources |

@@ -345,3 +345,95 @@ those ratios combine the measurement correction with any real change. Full row l
   added, and ADR 0008's storage is unchanged.
 * `PERF-002` is closed for both target rows. The measurement rule (construction only; stabilized
   run gates sub-2 ms rows) is in ADR 0017 §2; this section is the measurement record.
+
+## PERF-003 follow-up - crypto/Deflate (2026-12-12)
+
+Assessment with the stabilized gate of ADR 0017 section 2 (both harnesses pinned, 5 warm-up +
+21 measured, median of 3 passes, sequential). No code change was made.
+
+| Field | Value |
+|---|---|
+| Tree | HEAD `f557964` (PERF-002 closed), clean |
+| Machine / tools | Windows 11 Pro 10.0.26300 x64, Ryzen 7 9800X3D; GCC 15.2.0, CMake 4.2.1, Ninja 1.13.2, Release (`-O3 -DNDEBUG`); .NET SDK 11.0.101 on .NET 8.0.13 x64; corpus `fb953f2e4b40c13a` |
+
+### Stabilized-gate rows
+
+| Metric / document | C++ ms | C# ms | C++ MB/s | C# MB/s | C++/C# | Verdict |
+|---|--:|--:|--:|--:|--:|---|
+| `container_decode` / `container_plain` | 0.0031 | 0.0124 | 1141.6 | 285.4 | 4.000 | pass |
+| `container_decode` / `container_deflate` | 1.5955 | 23.5060 | 370.0 | 25.1 | 14.733 | pass |
+| `container_decode` / `container_hmac_sections` | 2.6794 | 2.8567 | 226.6 | 212.6 | **1.066** | **pass** |
+| `container_encode_plain` / `save_large` | 0.1649 | 0.1629 | 6342.6 | 6420.5 | 0.988 | info |
+| `container_encode_sections` / `container_hmac_sections` | 0.0455 | 0.0690 | 13346.0 | 8800.6 | 1.516 | info |
+| `container_encode_deflate` / `save_large` | 28.2918 | 14.2975 | 21.2 | 40.3 | 0.525 | backend (info) |
+| `file_write` / `container_deflate` | 4.1086 | 4.1888 | 143.7 | 140.9 | 1.020 | info |
+| `file_read` / `container_deflate` | 1.7538 | 23.8510 | 336.6 | 24.7 | 13.600 | info |
+
+`container_decode/container_hmac_sections` is 1.066x C# (226.6 vs 212.6 MB/s) under the gate.
+The PERF-001 full-run 0.674x was the 7-sample busy-host value; ADR 0017 section 2 makes the
+stabilized run the budget comparison, so the row **passes** and is closed with no code change.
+
+`container_encode_deflate` is 1.98x slower in time (28.29 vs 14.30 ms). Both sides use level 6
+and memLevel 8; the difference is the compressor backend. ADR 0017 section 3 makes Deflate
+informational, and ADR 0007 requires an ADR to change the backend; no switch is proposed.
+
+### Profile split (C++, pinned, same corpus)
+
+Throwaway harness on the built Release library, 5 warm-up + 21 measured.
+
+`container_hmac_sections` (607,275 B, no Deflate):
+
+| Component | ms | Share | MB/s |
+|---|--:|--:|--:|
+| HMAC-SHA256 (32-byte header + stored body) | 1.5110 | 56% | 401.9 |
+| `validateSectionValues` (`skipValue` over both sections) | 1.1593 | 43% | 523.8 |
+| xxHash64 (24 + body) | 0.0220 | 1% | 27601.6 |
+| `indexSections` | 0.0001 | 0% | - |
+| `decodeContainer` total | 2.6873 | 100% | 226.0 |
+
+`container_deflate` (590,305 B -> 1,045,863 B): `inflateRaw` 1.5325 ms (682.5 MB/s), xxHash64
+0.0200 ms, `decodeContainer` total 1.6008 ms (368.8 MB/s).
+
+`save_large` Deflate encode (1,045,863 B): C++ `deflateRaw` (miniz, level 6) 27.4928 ms
+(38.0 MB/s); the `encodeRaw` envelope adds ~0.22 ms. C# `DeflateStream` (zlib,
+`CompressionLevel.Optimal` = level 6) 14.0694 ms (74.3 MB/s); its `EncodeRaw` total is
+14.2975 ms, so its wrapper adds ~0.23 ms as well. The difference is the backend, not the level,
+memory level or the C# wrapper.
+
+Crypto on the same bytes: .NET 8 `HMACSHA256.HashData`/`SHA256.HashData` over 607,275 B is
+0.2353 ms (2580.9 MB/s), about 6.4x the C++ scalar SHA-256. The C++ row still passes because
+its value validation is about 2.2x faster than the C# `BJReader.Skip` (1.159 vs ~2.6 ms), so
+the two effects offset. A SHA-NI dispatch path in `detail::Sha256` would save ~1.3 ms on this
+row (~2.69 -> ~1.4 ms) but is not needed for the budget; it is a future option, not a PERF-003
+action. The C# `container_decode/container_deflate` 23.5 ms also includes the managed
+`BJDeflateValidator` final-block scan over the 590 KB stream; the C++ miniz stream reports
+`MZ_STREAM_END` directly.
+
+### Verdict
+
+* `container_decode/container_hmac_sections`: **passes the stabilized gate (1.066x)**; closed,
+  no code change.
+* `container_encode_deflate`: **documented miniz-vs-zlib backend difference** (level 6 on both
+  sides, 1.95x end to end). Informational per ADR 0017 section 3; a backend change needs an ADR
+  (ADR 0007), so none is proposed.
+* No safe local optimization is required for the budget. The measurable C++ headroom is an
+  optional hardware SHA-256 path and the ADR-gated compressor backend.
+* `PERF-003` is closed. It was the only remaining performance item; no core budget row is open.
+
+### Reproduce
+
+```powershell
+python tools/gen_bench.py --check
+cmake -S CPP -B CPP/build/bench -G Ninja -DCMAKE_CXX_COMPILER=g++ `
+    -DCMAKE_BUILD_TYPE=Release -DBINJSON2_BUILD_BENCH=ON
+cmake --build CPP/build/bench
+dotnet build CSharp/BinJson2.sln -c Release
+```
+
+Run the two harnesses sequentially, three times each, pinned to one high-priority core (the
+`start` lines are `cmd.exe`):
+
+```bat
+start "" /affinity 8000 /high /wait /b CPP\build\bench\binjson2_bench.exe --warmup 5 --iterations 21
+start "" /affinity 8000 /high /wait /b artifacts\bin\BinJson2.Benchmarks\release\BinJson2.Benchmarks.exe --warmup 5 --iterations 21
+```
