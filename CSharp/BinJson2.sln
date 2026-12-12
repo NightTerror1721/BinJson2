@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BinJson2", "BinJson2\BinJso
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BinJson2.Tests", "BinJson2.Tests\BinJson2.Tests.csproj", "{D8193EF6-E849-4B01-B1F9-652A436FB054}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BinJson2.Benchmarks", "BinJson2.Benchmarks\BinJson2.Benchmarks.csproj", "{8568BE62-7FC1-46CB-A808-DAF32E051C9E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -41,6 +43,18 @@ Global
 		{D8193EF6-E849-4B01-B1F9-652A436FB054}.Release|x64.Build.0 = Release|Any CPU
 		{D8193EF6-E849-4B01-B1F9-652A436FB054}.Release|x86.ActiveCfg = Release|Any CPU
 		{D8193EF6-E849-4B01-B1F9-652A436FB054}.Release|x86.Build.0 = Release|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Debug|x64.Build.0 = Debug|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Debug|x86.Build.0 = Debug|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Release|x64.ActiveCfg = Release|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Release|x64.Build.0 = Release|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Release|x86.ActiveCfg = Release|Any CPU
+		{8568BE62-7FC1-46CB-A808-DAF32E051C9E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

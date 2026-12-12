@@ -5,6 +5,7 @@ cmake_minimum_required(VERSION 3.25)
 project(BinJson2 VERSION 2.0.0 LANGUAGES C CXX)
 
 option(BINJSON2_BUILD_TESTS "Build the BinJson2 C++ tests" ON)
+option(BINJSON2_BUILD_BENCH "Build the BinJson2 benchmark harness (Release tool, not a test)" OFF)
 
 # The tests locate spec/vectors by walking up from this compile-time repository root when
 # BINJSON2_VECTORS is not set.
@@ -100,4 +101,21 @@ target_link_libraries(binjson2 PRIVATE binjson2_warnings binjson2_miniz)
 if(BINJSON2_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+# Benchmark harness of ADR 0017 / PERF-001. A Release tool: it is never a CTest target and the
+# default build does not compile it. It reads spec/benchmarks/corpus.json through the configured
+# repository root, so a run from any working directory finds the tracked fixture.
+if(BINJSON2_BUILD_BENCH)
+    add_executable(binjson2_bench
+        bench/bench.cpp
+        bench/corpus.cpp
+        bench/mini_json.cpp
+    )
+    target_link_libraries(binjson2_bench PRIVATE binjson2::binjson2 binjson2_warnings)
+    set_target_properties(binjson2_bench PROPERTIES CXX_EXTENSIONS OFF)
+    target_compile_definitions(binjson2_bench PRIVATE
+        BINJSON2_REPO_ROOT="${BINJSON2_REPO_ROOT}"
+        BINJSON2_BENCH_BUILD_TYPE="$<CONFIG>"
+    )
 endif()

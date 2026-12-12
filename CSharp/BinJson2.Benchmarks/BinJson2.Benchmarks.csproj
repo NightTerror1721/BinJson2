@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PERF-001 / ADR 0017: the C# half of the shared benchmark harness.
+       A console tool, not a test project: it reads spec/benchmarks/corpus.json,
+       references the library and writes CSV. It adds no dependency to BinJson2. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>BinJson2.Benchmarks</AssemblyName>
+    <RootNamespace>BinJson2.Benchmarks</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BinJson2\BinJson2.csproj" />
+  </ItemGroup>
+</Project>

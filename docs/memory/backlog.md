@@ -65,9 +65,9 @@ command, a vector or a reviewed file.
 
 | ID | Task | Owner | Status | Depends | Acceptance |
 |----|------|-------|--------|---------|------------|
-| PERF-001 | Define benchmark corpus and performance budget | coordinator + qa-parity | todo | - | Written metrics: throughput, allocations, peak memory, file I/O, representative workloads |
-| PERF-002 | Implement C++ benchmark harness and baseline | cpp-porter + qa-parity | todo | PORT-004, PORT-005, PERF-001 | Reproducible benchmark binary/command with baseline numbers |
-| PERF-003 | Tune C++ hot paths after conformance | cpp-porter | todo | PERF-002, PORT-010 | Measured improvement; vectors and feature parity unchanged |
+| PERF-001 | Benchmark corpus and performance budget | coordinator + qa-parity | done | - | ADR 0017; shared 8-document corpus; C++/C# harnesses; baseline `docs/project/benchmarks.md` |
+| PERF-002 | Close the string DOM/JSON gaps | cpp-porter + qa-parity | todo | PERF-001 | `json_parse/strings` 0.690x and `dom_decode/strings` 0.879x; fix and re-run the budget |
+| PERF-003 | Crypto/Deflate performance | cpp-porter + qa-parity | todo | PERF-001 | Warmed `container_decode/container_hmac_sections` 0.674x and `container_encode_deflate`; investigate SHA/Deflate |
 | QA-003 | Differential harness C# <-> C++ | qa-parity | todo | PORT-004, PORT-005 | Fixed-seed random DOMs produce identical bytes |
 | QA-004 | Fuzz/malformed input C++ | qa-parity | todo | PORT-005, PORT-006 | No crash, no unverified allocation |
 | QA-005 | Review Unity package path | qa-parity | todo | FOUND-005 | asmdefs, no tracked `.meta`, no generated sources |

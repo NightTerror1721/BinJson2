@@ -205,6 +205,10 @@ The current tree is a buildable slice of the port:
   import through the lossy mapping, the Int32-when-it-fits integer rule, guid/timestamp/
   typed-array/struct/block/extension export forms, the depth constants, `readAny` on v1 and v2
   files, detection and the sectioned precondition; ADR 0015).
+* `bench/` — the benchmark harness and its corpus reader (`bench.cpp`, `corpus.*`,
+  `mini_json.*`), built only with `-DBINJSON2_BUILD_BENCH=ON`: the metrics of ADR 0017 over
+  `spec/benchmarks/corpus.json` as CSV, with the vector registry derived from the corpus
+  metadata. Not part of CTest and not public API; see [Benchmarks](#benchmarks).
 
 The format implementation is added module by module. C++ is behaviourally equivalent to the
 C# reference, not structurally identical: it chooses its own modules, data structures and
@@ -258,3 +262,55 @@ C++23 is required. The port must not depend on the C# code at run time; C# is a 
 model and conformance oracle, not a linked library and not a required source layout.
 Performance is a first-class goal: conformance first, then measure and optimize the C++ hot
 paths.
+
+## Benchmarks
+
+The C++ half of [ADR 0017](../docs/decisions/0017-benchmarks.md) (`PERF-001`) is the
+`bench/` folder: a Release tool, off by default, and never a CTest target. It reads the
+shared fixture `spec/benchmarks/corpus.json` so the C# and C++ harnesses measure the same
+bytes.
+
+```powershell
+cmake -S CPP -B CPP/build/bench -G Ninja -DCMAKE_CXX_COMPILER=g++ `
+    -DCMAKE_BUILD_TYPE=Release -DBINJSON2_BUILD_BENCH=ON
+cmake --build CPP/build/bench
+./CPP/build/bench/binjson2_bench.exe
+```
+
+Options:
+
+```text
+--corpus <path>    corpus file (default: <repo>/spec/benchmarks/corpus.json, fixed at
+                   configure time from BINJSON2_REPO_ROOT)
+--iterations N     measured iterations (default 7)
+--warmup N         warm-up iterations (default 3)
+--filter <substr>  only rows whose metric or document contains substr
+--help, -h         usage
+```
+
+The harness writes a CSV to stdout with exactly
+`metric,document,median_ms,min_ms,max_ms,mb_per_s` and six decimals, sorted by metric then
+document. A short machine header (compiler, build type, corpus path and FNV-1a 64 hash) goes
+to stderr as `#` lines, so stdout is only the CSV. A missing or invalid document is reported
+on stderr with a non-zero exit status; the corpus is never asserted.
+
+Metrics and documents:
+
+* `stream_decode` (`Reader` + `skipValue` + `finish`), `dom_decode` (`decodeValue`), `encode`
+  (canonical `encodeValue`), `encode_interned` (the same tree with string interning on),
+  `json_serialize` and `json_parse` for the five bare documents `values`, `numbers`,
+  `strings`, `save_small` and `save_large`.
+* `container_decode` for `container_plain`, `container_deflate` and
+  `container_hmac_sections` (the document's own HMAC key, `00..1F`).
+* `container_encode_plain` / `container_encode_deflate` of the `save_large` body (kind
+  `BENC`, content version 1, no key) and `container_encode_sections` of the `save_small` and
+  `numbers` sections.
+* `file_write` (atomic write with `BackupPolicy::Fast` to a unique temporary path) and
+  `file_read` for the `container_deflate` bytes.
+
+The registry is built from the corpus `registry`/`extensions` metadata and checked against
+the README layout of types 1 (`pt3`, 12 bytes), 2 (`rec`, 12), 3 (`allf`, 43) and extension
+40 (`blob`). Byte counts in the MB/s column are the input for decode/parse/read, the output
+for encode/serialize/write and the JSON text for the JSON metrics. The `values` document
+contains NaN, which JSON cannot represent; the harness uses the documented
+`NonFinite::AsString` spelling so the text is defined and reproducible.

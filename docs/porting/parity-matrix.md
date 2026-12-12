@@ -22,7 +22,7 @@ the C# layout; parity means the same format behaviour and the same feature cover
 | Common types | n/a | `include/binjson2/core/types.hpp` | n/a | `skeleton` | CTest `binjson2.types`; numeric `Byte = std::uint8_t` (`PORT-000`); naming/class rules in `docs/architecture/cpp-style.md` |
 | Conformance harness | n/a | `CPP/tests/support/` | n/a | `parity` | Values (55/55 both ways), 27/27 value-root invalid and 23/23 container-root invalid; all 50 invalid vectors covered |
 | Error model | `Runtime/Errors/` | `include/binjson2/core/errors.hpp` | `reference` | `in progress` | ADR 0005; 32 `ErrorCode` + 10 `LimitKind` + `Error`/`Result`; `binjson2.errors`; reader/writer check order pending |
-| Performance benchmark | n/a | `CPP/tests/bench/` (planned) | n/a | `not started` | `PERF-001` corpus/budget; `PERF-002` harness |
+| Performance benchmark | n/a | `CPP/bench/`, `CSharp/BinJson2.Benchmarks/`, `spec/benchmarks/corpus.json` | n/a | `parity` | ADR 0017; 38 rows; baseline `docs/project/benchmarks.md`; 3 gaps assigned to `PERF-002` |
 | Varint / zigzag | `Runtime/Internal/BJVarint.cs` | `src/internal/varint.hpp` | `reference` | `parity` | `binjson2.varint`: spec §2 table, boundaries, non-minimal forms, truncation, overflow, zigzag; end-to-end coverage arrives with `values.json` |
 | UTF-8 / hex | `Runtime/Internal/BJUtf8.cs`, `BJHex.cs` | `src/internal/utf8.hpp`, `hex.hpp` | `reference` | `parity` | `binjson2.utf8/hex`; .NET strict semantics, 4.6M differential cases, 0 mismatches; lowercase hex |
 | Buffers / buffer stream | `Runtime/Internal/BJBuffer.cs`, `BJBufferStream.cs` | `src/internal/buffer.hpp` (planned) | `reference` | `not started` | Growable/rented buffer; add when the writer/reader needs it |
