@@ -14,6 +14,7 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace binjson2::detail {
 
@@ -31,12 +32,33 @@ struct Utf8Conversion final {
     Utf8Status status = Utf8Status::Ok;
     // The offending byte index for InvalidByte; the produced unit count for UnitLimit.
     Size position = 0;
+    // False when the conversion saw more multi-byte checkpoints than it records; the caller
+    // must then treat positions as UTF-16 only (the parser converts each string instead of
+    // pointing into the source bytes).
+    bool offsetsComplete = true;
 };
+
+// One place where the UTF-16 text is shorter than its UTF-8 encoding: the code point starts at
+// UTF-16 unit `unit` and takes `extra` more UTF-8 bytes than UTF-16 units. A unit index before
+// the first entry maps to the same UTF-8 byte index; sum the extras of every entry whose
+// `unit` is below the index to map a later one. ASCII characters never produce an entry.
+struct Utf8UnitOffset final {
+    Size unit = 0;
+    Size extra = 0;
+};
+
+// The most offset entries a conversion keeps before it reports offsetsComplete == false: every
+// entry is a code point that is not ASCII, so a document over this density is converted string
+// by string instead. 65,536 entries are 1 MiB and bound the temporary map to a size that never
+// dominates the JSON text itself.
+inline constexpr Size MaxUtf8UnitOffsets = Size{1} << 16;
 
 // Decodes UTF-8 into UTF-16, rejecting invalid sequences (including overlong forms and
 // surrogates, like the input of the C# parser). Stops when another code unit would make the
-// output longer than `maxUnits`. Allocates the destination buffer.
-[[nodiscard]] Utf8Conversion utf8ToUtf16(StringView utf8, std::u16string& out, Size maxUnits);
+// output longer than `maxUnits`. Allocates the destination buffer. When `offsets` is not null,
+// fills it with the multi-byte checkpoints described above, up to MaxUtf8UnitOffsets.
+[[nodiscard]] Utf8Conversion utf8ToUtf16(StringView utf8, std::u16string& out, Size maxUnits,
+                                         std::vector<Utf8UnitOffset>* offsets = nullptr);
 
 // Encodes UTF-16 into UTF-8; false on an unpaired surrogate. On failure `out` is unspecified.
 // Allocates the destination buffer.

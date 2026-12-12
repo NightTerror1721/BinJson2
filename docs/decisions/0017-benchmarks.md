@@ -59,6 +59,18 @@ A run consists of 3 warm-up iterations followed by 7 measured iterations. The re
 median and the min/max. The timer wraps only the operation; the input is decoded/prepared
 before timing. MB/s is bytes of the document or of the output, not wall-clock bytes allocated.
 
+**DOM decode timing.** `dom_decode` measures decode/construction only. The decoded DOM is
+destroyed outside the timed region; the teardown is a separate cost reported informationally in
+`docs/project/benchmarks.md`. The C# harness never forces a collection inside the measured
+loop, so GC time is not charged to decode either. Every other metric keeps the existing "timer
+wraps only the operation" rule.
+
+**Stabilized gate.** The default 3 warm-up + 7 measured run is a smoke value. For the budget
+comparison (especially sub-2 ms rows) use the stabilized run: both harnesses run sequentially
+with processor affinity/high priority, 5 warm-up + 21 measured, median of 3 passes. A regression
+is confirmed only when the stabilized run and the default run agree; host noise alone does not
+reclassify a row.
+
 ### 3. Budget
 
 * **Relative to C#:** on the same machine and Release configuration, the C++ median must be at

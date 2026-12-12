@@ -16,6 +16,8 @@
 
 #include <binjson2/core/types.hpp>
 
+#include <cstring>
+
 namespace binjson2::detail {
 
 namespace utf8detail {
@@ -39,6 +41,41 @@ inline constexpr UInt8 AboveMaxSecondMax = 0x8F;  // F4 90..BF would exceed U+10
     Size index = 0;
     while (index < data.size())
     {
+        // Skip whole eight-byte ASCII words before the byte state machine: strings are mostly
+        // ASCII, and one masked load per eight bytes is much cheaper than eight lead checks.
+        while (index + 8 <= data.size())
+        {
+            UInt64 word = 0;
+            std::memcpy(&word, data.data() + index, sizeof word);
+            if ((word & 0x8080808080808080ULL) != 0)
+            {
+                break;
+            }
+            index += 8;
+        }
+        if (index + 4 <= data.size())
+        {
+            UInt32 word = 0;
+            std::memcpy(&word, data.data() + index, sizeof word);
+            if ((word & 0x80808080UL) == 0)
+            {
+                index += 4;
+            }
+        }
+        if (index + 2 <= data.size())
+        {
+            UInt16 word = 0;
+            std::memcpy(&word, data.data() + index, sizeof word);
+            if ((word & 0x8080U) == 0)
+            {
+                index += 2;
+            }
+        }
+        if (index >= data.size())
+        {
+            break;
+        }
+
         const UInt8 lead = data[index];
         if (lead < 0x80)
         {

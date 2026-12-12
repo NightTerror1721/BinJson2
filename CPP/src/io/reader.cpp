@@ -330,7 +330,6 @@ Result<StringView> Reader::readStringView()
         return failed<StringView>();
     }
 
-    const Size start = _position;
     Byte tag = 0;
     if (!startValue(tag))
     {
@@ -341,7 +340,19 @@ Result<StringView> Reader::readStringView()
         mismatch("a string", tag, _position);
         return failed<StringView>();
     }
+    return readStringView(tag);
+}
 
+Result<StringView> Reader::readStringView(Byte tag)
+{
+    if (_error.has_value())
+    {
+        return failed<StringView>();
+    }
+    BINJSON2_ASSERT(_position < _input.size() && _input[_position] == tag);
+    BINJSON2_ASSERT(isStringTag(tag));
+
+    const Size start = _position;
     StringView text{};
     if (!readStringBody(tag, text))
     {

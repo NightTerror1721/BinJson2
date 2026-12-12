@@ -8,6 +8,7 @@
 #include <bit>
 #include <charconv>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <string>
 #include <string_view>
@@ -71,22 +72,80 @@ void appendPadded(String& text, UInt64 value, Int32 width);
 
 // ---------------------------------------------------------------------------- UTF-8 / UTF-16
 
-Utf8Conversion utf8ToUtf16(StringView utf8, std::u16string& out, Size maxUnits)
+namespace {
+
+// True when the eight bytes at `data` are all ASCII (bit 7 clear in every byte). The mask is
+// endianness independent.
+[[nodiscard]] inline bool isAsciiWord(const Byte* data) noexcept
+{
+    UInt64 word = 0;
+    std::memcpy(&word, data, sizeof word);
+    return (word & 0x8080808080808080ULL) == 0;
+}
+
+// Writes `count` UTF-16 units for ASCII bytes, growing the buffer once.
+void appendAscii(const Byte* data, Size count, std::u16string& out)
+{
+    const Size start = out.size();
+    out.resize(start + count);
+    for (Size index = 0; index < count; ++index)
+    {
+        out[start + index] = static_cast<char16_t>(data[index]);
+    }
+}
+
+// True when the four UTF-16 units at `data` are all ASCII (high byte clear in every unit).
+[[nodiscard]] inline bool isAsciiUnits(const char16_t* data) noexcept
+{
+    UInt64 word = 0;
+    std::memcpy(&word, data, sizeof word);
+    return (word & 0xFF80FF80FF80FF80ULL) == 0;
+}
+
+} // namespace
+
+Utf8Conversion utf8ToUtf16(StringView utf8, std::u16string& out, Size maxUnits,
+                           std::vector<Utf8UnitOffset>* offsets)
 {
     out.clear();
     out.reserve(utf8.size() < maxUnits ? utf8.size() : maxUnits);
+    Utf8Conversion result;
+    if (offsets != nullptr)
+    {
+        offsets->clear();
+    }
 
     const Bytes bytes{reinterpret_cast<const Byte*>(utf8.data()), utf8.size()};
     Size index = 0;
     while (index < bytes.size())
     {
+        // Fast path: a run of ASCII bytes is one UTF-16 unit each, and the destination grows
+        // once per run instead of once per byte.
+        Size asciiEnd = index;
+        while (asciiEnd + 8 <= bytes.size() && isAsciiWord(bytes.data() + asciiEnd))
+        {
+            asciiEnd += 8;
+        }
+        while (asciiEnd < bytes.size() && bytes[asciiEnd] < 0x80)
+        {
+            ++asciiEnd;
+        }
+        if (asciiEnd != index)
+        {
+            const Size count = asciiEnd - index;
+            if (count > maxUnits - out.size())
+            {
+                appendAscii(bytes.data() + index, maxUnits - out.size(), out);
+                return {Utf8Status::UnitLimit, out.size()};
+            }
+            appendAscii(bytes.data() + index, count, out);
+            index = asciiEnd;
+            continue;
+        }
+
         const UInt8 lead = bytes[index];
         Size length = 0;
-        if (lead < 0x80)
-        {
-            length = 1;
-        }
-        else if (lead >= 0xC2 && lead <= 0xDF)
+        if (lead >= 0xC2 && lead <= 0xDF)
         {
             length = 2;
         }
@@ -106,7 +165,7 @@ Utf8Conversion utf8ToUtf16(StringView utf8, std::u16string& out, Size maxUnits)
         {
             return {Utf8Status::InvalidByte, index};
         }
-        if (length > 1 && !isValidUtf8(bytes.subspan(index, length)))
+        if (!isValidUtf8(bytes.subspan(index, length)))
         {
             return {Utf8Status::InvalidByte, index};
         }
@@ -136,6 +195,21 @@ Utf8Conversion utf8ToUtf16(StringView utf8, std::u16string& out, Size maxUnits)
         {
             return {Utf8Status::UnitLimit, out.size()};
         }
+        if (offsets != nullptr && length > units)
+        {
+            if (offsets->size() >= MaxUtf8UnitOffsets)
+            {
+                // Too dense to map cheaply: stop recording and tell the caller so it converts
+                // from UTF-16 instead of pointing into the source.
+                result.offsetsComplete = false;
+                offsets->clear();
+                offsets = nullptr;
+            }
+            else
+            {
+                offsets->push_back(Utf8UnitOffset{out.size(), length - units});
+            }
+        }
         if (units == 1)
         {
             out.push_back(static_cast<char16_t>(codePoint));
@@ -148,7 +222,7 @@ Utf8Conversion utf8ToUtf16(StringView utf8, std::u16string& out, Size maxUnits)
         }
         index += length;
     }
-    return {};
+    return result;
 }
 
 bool utf16ToUtf8(std::u16string_view text, String& out)
@@ -156,8 +230,33 @@ bool utf16ToUtf8(std::u16string_view text, String& out)
     out.clear();
     out.reserve(text.size());
 
-    for (Size index = 0; index < text.size(); ++index)
+    Size index = 0;
+    while (index < text.size())
     {
+        // Fast path: copy runs of ASCII units with one grow per run. One UTF-16 unit below
+        // 0x80 is exactly one UTF-8 byte, and no surrogate can be ASCII.
+        Size asciiEnd = index;
+        while (asciiEnd + 4 <= text.size() && isAsciiUnits(text.data() + asciiEnd))
+        {
+            asciiEnd += 4;
+        }
+        while (asciiEnd < text.size() && text[asciiEnd] < 0x80)
+        {
+            ++asciiEnd;
+        }
+        if (asciiEnd != index)
+        {
+            const Size start = out.size();
+            const Size count = asciiEnd - index;
+            out.resize(start + count);
+            for (Size offset = 0; offset < count; ++offset)
+            {
+                out[start + offset] = static_cast<char>(text[index + offset]);
+            }
+            index = asciiEnd;
+            continue;
+        }
+
         UInt32 codePoint = text[index];
         if (codePoint >= 0xD800 && codePoint <= 0xDBFF)
         {
@@ -200,6 +299,7 @@ bool utf16ToUtf8(std::u16string_view text, String& out)
             out.push_back(static_cast<char>(0x80 | ((codePoint >> 6) & 0x3F)));
             out.push_back(static_cast<char>(0x80 | (codePoint & 0x3F)));
         }
+        ++index;
     }
     return true;
 }

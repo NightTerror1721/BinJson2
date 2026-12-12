@@ -409,6 +409,99 @@ BINJSON2_TEST(text_json_parses_hand_written)
     BINJSON2_CHECK(escape == "\xC3\xB1\xF0\x9F\x98\x80/");
 }
 
+BINJSON2_TEST(text_json_source_offsets_after_multibyte_text)
+{
+    // The parser reads a string without escapes straight from the source UTF-8 bytes, using
+    // the conversion checkpoints to translate a UTF-16 unit index to a byte index. Multi-byte
+    // text before, between and inside the strings must not shift the later ASCII strings.
+    const StringView json =
+        "["
+        "\""
+        "\xC3\xB1"
+        "and"
+        "\xC3\xBA"
+        "\","          // U+00F1 ... U+00FA: extra bytes
+        "\"plain\","  // ASCII after multi-byte text
+        "\""
+        "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E"
+        "\","                      // three 3-byte code points
+        "\"caf\xC3\xA9\","         // ASCII prefix, multi-byte tail
+        "\"\xF0\x9F\x98\x80ok\","  // astral pair (two UTF-16 units)
+        "\"\\u00f1\","             // an escape after the multi-byte strings
+        "\"after escape\","        // ASCII after an escaped string
+        "\"\","                    // empty
+        "{\"\xC3\xB1\":\"\xE6\x97\xA5\",\"k\":\"v\"}"
+        "]";
+
+    const auto parsed = binjson2::parseJson(json);
+    BINJSON2_REQUIRE(parsed.has_value());
+    Array* items = nullptr;
+    BINJSON2_REQUIRE(parsed->tryGetArray(items));
+    BINJSON2_REQUIRE(items->size() == 9);
+
+    const auto expectAt = [&](Size index, StringView expected)
+    {
+        StringView text;
+        BINJSON2_REQUIRE_MSG(items->at(index).tryGetString(text),
+                             "element " + std::to_string(index) + " is not a string");
+        BINJSON2_CHECK_MSG(text == expected,
+                           "element " + std::to_string(index) + " is \"" + String{text} +
+                               "\", expected \"" + String{expected} + "\"");
+    };
+
+    expectAt(0, "\xC3\xB1" "and" "\xC3\xBA");
+    expectAt(1, "plain");
+    expectAt(2, "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E");
+    expectAt(3, "caf\xC3\xA9");
+    expectAt(4, "\xF0\x9F\x98\x80" "ok");
+    expectAt(5, "\xC3\xB1");
+    expectAt(6, "after escape");
+    expectAt(7, "");
+
+    Object* object = nullptr;
+    BINJSON2_REQUIRE(items->at(8).tryGetObject(object));
+    const auto checkField = [&](StringView key, StringView expected)
+    {
+        StringView text;
+        BINJSON2_REQUIRE_MSG(field(*object, key).tryGetString(text),
+                             "field \"" + String{key} + "\" is not a string");
+        BINJSON2_CHECK_MSG(text == expected, "field \"" + String{key} + "\" has the wrong text");
+    };
+    checkField("\xC3\xB1", "\xE6\x97\xA5");
+    checkField("k", "v");
+}
+
+BINJSON2_TEST(text_json_source_map_falls_back_on_dense_multibyte_text)
+{
+    // More multi-byte code points than the conversion records means the source map is dropped;
+    // every string must still decode through the UTF-16 text, including ASCII ones after the
+    // fallback. 70,000 "ñ" code points exceed MaxUtf8UnitOffsets.
+    String json{"["};
+    json.reserve(70'010 * 5);
+    constexpr Size Count = 70'000;
+    for (Size index = 0; index < Count; ++index)
+    {
+        if (index != 0)
+        {
+            json.push_back(',');
+        }
+        json += "\"\xC3\xB1\"";
+    }
+    json += ",\"plain\"]";
+
+    const auto parsed = binjson2::parseJson(json);
+    BINJSON2_REQUIRE(parsed.has_value());
+    Array* items = nullptr;
+    BINJSON2_REQUIRE(parsed->tryGetArray(items));
+    BINJSON2_REQUIRE(items->size() == Count + 1);
+    StringView first;
+    BINJSON2_REQUIRE(items->at(0).tryGetString(first));
+    BINJSON2_CHECK(first == "\xC3\xB1");
+    StringView last;
+    BINJSON2_REQUIRE(items->at(Count).tryGetString(last));
+    BINJSON2_CHECK(last == "plain");
+}
+
 BINJSON2_TEST(text_json_strict_options)
 {
     const JsonOptions strict =

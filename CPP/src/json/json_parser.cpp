@@ -190,8 +190,11 @@ constexpr char16_t Bom = 0xFEFF;
 // code units of the converted input, so line, column and offset match it exactly.
 class JsonParser final {
 public:
-    JsonParser(std::u16string_view text, const ReadLimits& limits, const JsonOptions& options)
-        : _text{text}, _limits{limits}, _options{options}
+    JsonParser(std::u16string_view text, StringView source, bool sourceMapped,
+               std::vector<detail::Utf8UnitOffset> sourceOffsets, const ReadLimits& limits,
+               const JsonOptions& options)
+        : _text{text}, _source{source}, _sourceMapped{sourceMapped},
+          _sourceOffsets{std::move(sourceOffsets)}, _limits{limits}, _options{options}
     {
     }
 
@@ -210,6 +213,7 @@ private:
     [[nodiscard]] bool parseObject(Value& value);
     [[nodiscard]] bool parseTagged(StringView tag, Size at, Value& value);
     [[nodiscard]] bool parseNumber(bool forceDouble, Value& value);
+    [[nodiscard]] bool parseStringView(StringView& text);
     [[nodiscard]] bool parseString(String& text);
 
     // ------------------------------------------------------------------ typed arrays and registered types
@@ -230,7 +234,10 @@ private:
     [[nodiscard]] bool tryConsume(char16_t character) noexcept;
     [[nodiscard]] bool readHex4(char16_t& value);
     [[nodiscard]] bool enter();
-    [[nodiscard]] bool checkStringBytes(const String& text, Size at);
+    [[nodiscard]] bool checkStringBytes(Size byteCount, Size at);
+    // The UTF-8 byte index of UTF-16 unit `unit`, for the monotonically visited text positions
+    // of a document (strings are read left to right). Uses the conversion checkpoints.
+    [[nodiscard]] Size sourceByteAt(Size unit) noexcept;
 
     // ------------------------------------------------------------------ errors
     bool fail(Error error);
@@ -243,6 +250,14 @@ private:
     [[nodiscard]] Int32 columnOf(Size at) const noexcept;
 
     std::u16string_view _text{};
+    StringView _source{};
+    // True when _sourceOffsets is a complete map of the UTF-8 -> UTF-16 conversion; when false
+    // every string is converted from the UTF-16 text instead of pointing into _source.
+    bool _sourceMapped = false;
+    // Multi-byte checkpoints of the UTF-8 -> UTF-16 conversion of _source, consumed in order.
+    std::vector<detail::Utf8UnitOffset> _sourceOffsets{};
+    Size _sourceOffsetIndex = 0;
+    Size _sourceExtraBytes = 0;
     ReadLimits _limits{};
     JsonOptions _options{};
     Size _pos = 0;
@@ -251,7 +266,10 @@ private:
     // Inside $arr and struct payloads: every number with '.' or an exponent is a double (the
     // element or field type gives the precision).
     bool _preciseFloats = false;
+    // Assembled UTF-16 of an escaped string, and the UTF-8 text of the current string when it
+    // cannot be a view into the source (escapes or non-ASCII). Both are reused between strings.
     std::u16string _stringBuffer{};
+    String _decoded{};
     std::optional<Error> _error{};
 };
 
@@ -313,8 +331,8 @@ bool JsonParser::parseValue(Value& value)
             return parseArray(value);
         case u'"':
         {
-            String text;
-            if (!parseString(text))
+            StringView text;
+            if (!parseStringView(text))
             {
                 return false;
             }
@@ -1278,11 +1296,26 @@ bool JsonParser::parseNumber(bool forceDouble, Value& value)
 
 // ---------------------------------------------------------------------------- strings
 
-bool JsonParser::parseString(String& text)
+// The UTF-8 byte index of UTF-16 unit `unit`. UTF-8 takes one more byte than UTF-16 units for
+// every multi-byte code point the conversion recorded, and the parser reaches string starts in
+// increasing order, so the checkpoint cursor only moves forward.
+Size JsonParser::sourceByteAt(Size unit) noexcept
+{
+    while (_sourceOffsetIndex < _sourceOffsets.size() &&
+           _sourceOffsets[_sourceOffsetIndex].unit < unit)
+    {
+        _sourceExtraBytes += _sourceOffsets[_sourceOffsetIndex].extra;
+        ++_sourceOffsetIndex;
+    }
+    return unit + _sourceExtraBytes;
+}
+
+bool JsonParser::parseStringView(StringView& text)
 {
     const Size start = _pos;
     ++_pos;
     Size run = _pos;
+    char16_t high = 0;
 
     // Fast path: no escapes.
     while (_pos < _text.size())
@@ -1291,11 +1324,22 @@ bool JsonParser::parseString(String& text)
         if (character == u'"')
         {
             ++_pos;
-            if (!detail::utf16ToUtf8(_text.substr(run, _pos - 1 - run), text))
+            const Size length = _pos - 1 - run;
+            if (_sourceMapped && (high & 0xFF80) == 0)
             {
-                return fail(syntaxAt(start, "String with an unpaired surrogate (not valid Unicode)."));
+                // Every unit is ASCII, so the source's UTF-8 bytes are the string itself.
+                const Size at = sourceByteAt(run);
+                BINJSON2_ASSERT(at + length <= _source.size());
+                text = _source.substr(at, length);
+                return checkStringBytes(length, start);
             }
-            return checkStringBytes(text, start);
+            if (!detail::utf16ToUtf8(_text.substr(run, length), _decoded))
+            {
+                return fail(
+                    syntaxAt(start, "String with an unpaired surrogate (not valid Unicode)."));
+            }
+            text = _decoded;
+            return checkStringBytes(text.size(), start);
         }
         if (character == u'\\')
         {
@@ -1306,6 +1350,7 @@ bool JsonParser::parseString(String& text)
             return fail(syntax("Control character in a string (use " + unicodeEscape(character) +
                                ")."));
         }
+        high |= character;
         ++_pos;
     }
 
@@ -1363,19 +1408,32 @@ bool JsonParser::parseString(String& text)
         }
     }
 
-    if (!detail::utf16ToUtf8(_stringBuffer, text))
+    if (!detail::utf16ToUtf8(_stringBuffer, _decoded))
     {
         return fail(syntaxAt(start, "String with an unpaired surrogate (not valid Unicode)."));
     }
-    return checkStringBytes(text, start);
+    text = _decoded;
+    return checkStringBytes(text.size(), start);
 }
 
-bool JsonParser::checkStringBytes(const String& text, Size at)
+// The owned-text form of parseStringView, used for keys and tagged payloads.
+bool JsonParser::parseString(String& text)
 {
-    if (text.size() > _limits.maxStringBytes())
+    StringView view;
+    if (!parseStringView(view))
+    {
+        return false;
+    }
+    text.assign(view);
+    return true;
+}
+
+bool JsonParser::checkStringBytes(Size byteCount, Size at)
+{
+    if (byteCount > _limits.maxStringBytes())
     {
         return fail(Error{ErrorCode::LimitExceeded,
-                          "String of " + std::to_string(text.size()) + " bytes over the limit of " +
+                          "String of " + std::to_string(byteCount) + " bytes over the limit of " +
                               std::to_string(_limits.maxStringBytes()) + ".",
                           static_cast<Int64>(at), String{}, LimitKind::StringBytes, lineOf(at),
                           columnOf(at)});
@@ -1410,6 +1468,12 @@ bool JsonParser::skipWhite()
     while (_pos < _text.size())
     {
         const char16_t character = _text[_pos];
+        // Every JSON whitespace character is <= U+0020 and a comment starts with '/', so any
+        // character above '/' ends the skip immediately. Compact documents take this branch.
+        if (character > u'/')
+        {
+            return true;
+        }
         if (character == u' ' || character == u'\t' || character == u'\n' ||
             character == u'\r')
         {
@@ -1608,7 +1672,9 @@ Result<Value> parseJson(StringView utf8, const ReadLimits& limits, const JsonOpt
                                  : static_cast<Size>(maximumUnits);
 
     std::u16string text;
-    const detail::Utf8Conversion conversion = detail::utf8ToUtf16(utf8, text, maximumSize);
+    std::vector<detail::Utf8UnitOffset> sourceOffsets;
+    const detail::Utf8Conversion conversion =
+        detail::utf8ToUtf16(utf8, text, maximumSize, &sourceOffsets);
     switch (conversion.status)
     {
         case detail::Utf8Status::InvalidByte:
@@ -1629,7 +1695,8 @@ Result<Value> parseJson(StringView utf8, const ReadLimits& limits, const JsonOpt
             break;
     }
 
-    JsonParser parser{std::u16string_view{text}, limits, options};
+    JsonParser parser{std::u16string_view{text}, utf8, conversion.offsetsComplete,
+                      std::move(sourceOffsets), limits, options};
     return parser.parseDocument();
 }
 

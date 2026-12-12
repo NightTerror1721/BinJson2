@@ -4,6 +4,7 @@
 #include "support/test_support.hpp"
 #include "support/vectors.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <stdexcept>
@@ -258,6 +259,50 @@ BINJSON2_TEST(vector_valid_utf8_payloads)
         ++checked;
     }
     BINJSON2_CHECK(checked == 2);
+}
+
+// The word-at-a-time ASCII skip must agree with the byte rule at every boundary: an ASCII run
+// of every length 0..24 with a valid multi-byte sequence at every offset must stay accepted,
+// and the same sequence with one continuation byte broken must stay rejected. This catches an
+// off-by-one in the 8/4/2 ladder and in the tail handling.
+BINJSON2_TEST(ascii_fast_path_matches_the_byte_rule)
+{
+    const std::array<std::vector<Byte>, 3> sequences{
+        bytes({0xC3, 0xB1}),             // U+00F1
+        bytes({0xE6, 0x97, 0xA5}),       // U+65E5
+        bytes({0xF0, 0x9F, 0x98, 0x80}), // U+1F600
+    };
+
+    for (Size length = 0; length <= 24; ++length)
+    {
+        checkValid(std::vector<Byte>(length, 0x7A));
+        for (const std::vector<Byte>& sequence : sequences)
+        {
+            if (sequence.size() > length)
+            {
+                continue;
+            }
+            for (Size at = 0; at + sequence.size() <= length; ++at)
+            {
+                std::vector<Byte> data(length, 0x7A);
+                std::copy(sequence.begin(), sequence.end(), data.begin() + at);
+                checkValid(data);
+
+                // Breaking a continuation byte is rejected wherever the sequence sits.
+                std::vector<Byte> broken = data;
+                broken[at + 1] = 0x00;
+                checkInvalid(broken);
+            }
+        }
+    }
+
+    // Explicit tails: a high byte after one or two ASCII words, and a multi-byte sequence that
+    // ends exactly at the buffer end (the ladder must not read past it).
+    checkInvalid({0x61, 0x61, 0x61, 0x61, 0x61, 0x61, 0x61, 0x80});
+    checkInvalid({0x61, 0x61, 0x61, 0x61, 0x61, 0x61, 0x61, 0x61, 0x61, 0x80});
+    checkValid({0x61, 0x61, 0x61, 0x61, 0x61, 0x61, 0xC2, 0x80});
+    checkValid({0x61, 0x61, 0x61, 0x61, 0x61, 0x61, 0x61, 0x61, 0x61, 0xC2, 0x80});
+    checkValid({0x61, 0x61, 0x61, 0x61, 0xF0, 0x9F, 0x98, 0x80});
 }
 
 int main()

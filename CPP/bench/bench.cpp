@@ -370,6 +370,19 @@ void consume(UInt64 value) noexcept
     return prepared;
 }
 
+[[nodiscard]] Timings summarizeSamples(std::vector<double> samples)
+{
+    std::sort(samples.begin(), samples.end());
+    Timings timings;
+    timings.minMs = samples.front();
+    timings.maxMs = samples.back();
+    const Size count = samples.size();
+    timings.medianMs =
+        count % 2 == 1 ? samples[count / 2]
+                       : (samples[count / 2 - 1] + samples[count / 2]) / 2.0;
+    return timings;
+}
+
 [[nodiscard]] Timings timeOperation(const std::function<void()>& operation, int warmup,
                                     int iterations)
 {
@@ -387,16 +400,45 @@ void consume(UInt64 value) noexcept
         const auto stop = std::chrono::steady_clock::now();
         samples.push_back(std::chrono::duration<double, std::milli>(stop - start).count());
     }
+    return summarizeSamples(std::move(samples));
+}
 
-    std::sort(samples.begin(), samples.end());
-    Timings timings;
-    timings.minMs = samples.front();
-    timings.maxMs = samples.back();
-    const Size count = samples.size();
-    timings.medianMs =
-        count % 2 == 1 ? samples[count / 2]
-                       : (samples[count / 2 - 1] + samples[count / 2]) / 2.0;
-    return timings;
+// Times a DOM decode whose result is kept alive after the timer stops, so the teardown is not
+// charged to the measurement. ADR 0017 section 2: the timer wraps only the operation, and the
+// C# GC does not destroy the decoded DOM inside the timed loop either. The previous tree is
+// released after the stop and before the next start.
+template <class Producer>
+[[nodiscard]] Timings timeConstruction(Producer&& producer, int warmup, int iterations,
+                                       const String& context)
+{
+    Result<Value> held;
+    for (int index = 0; index < warmup; ++index)
+    {
+        held = producer();
+        if (!held)
+        {
+            throw BenchError("dom_decode " + context + ": " + held.error().to_string());
+        }
+        held = Result<Value>{};
+    }
+
+    std::vector<double> samples;
+    samples.reserve(static_cast<Size>(iterations));
+    for (int index = 0; index < iterations; ++index)
+    {
+        const auto start = std::chrono::steady_clock::now();
+        held = producer();
+        const auto stop = std::chrono::steady_clock::now();
+        if (!held)
+        {
+            throw BenchError("dom_decode " + context + ": " + held.error().to_string());
+        }
+        consume(static_cast<UInt64>(held->kind()));
+        samples.push_back(std::chrono::duration<double, std::milli>(stop - start).count());
+        // Teardown outside the timer: a separate cost, not part of the decode metric.
+        held = Result<Value>{};
+    }
+    return summarizeSamples(std::move(samples));
 }
 
 void requireStatus(Status status, StringView what)
@@ -472,20 +514,12 @@ void runBareMetrics(const std::vector<PreparedDocument>& documents, const TypeRe
 
         if (matchesFilter(options, "dom_decode", name))
         {
+            // Construction only: the decoded tree stays alive past the stop and is destroyed
+            // before the next iteration (ADR 0017 section 2).
             addRow(rows, options, "dom_decode", name,
-                   timeOperation(
-                       [&]
-                       {
-                           const Result<Value> decoded =
-                               decodeValue(input, limits, &registry);
-                           if (!decoded)
-                           {
-                               throw BenchError("dom_decode " + context + ": " +
-                                                decoded.error().to_string());
-                           }
-                           consume(static_cast<UInt64>(decoded->kind()));
-                       },
-                       options.warmup, options.iterations),
+                   timeConstruction(
+                       [&] { return decodeValue(input, limits, &registry); }, options.warmup,
+                       options.iterations, context),
                    inputBytes);
         }
 

@@ -137,6 +137,9 @@ public:
     [[nodiscard]] Result<UInt64> readFloat64Bits();
     // FixStr, 08 and 0A (definition, interned) and 09 (reference), via the root string table.
     [[nodiscard]] Result<StringView> readStringView();
+    // The same read for a tag that peekTag() already returned and that is still at the cursor:
+    // the ordered-position checks run once, while the body and the scalar accounting are shared.
+    [[nodiscard]] Result<StringView> readStringView(Byte tag);
     [[nodiscard]] Result<Bytes> readBinaryView();
     // Tags 12 and 13; the timestamp is milliseconds since 1970-01-01T00:00:00Z.
     [[nodiscard]] Result<std::array<Byte, 16>> readGuid();

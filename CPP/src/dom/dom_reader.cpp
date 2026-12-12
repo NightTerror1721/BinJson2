@@ -32,9 +32,9 @@ namespace {
     return std::unexpected(status.error());
 }
 
-[[nodiscard]] Result<Value> readStringValue(Reader& reader)
+[[nodiscard]] Result<Value> readStringValue(Reader& reader, Byte tag)
 {
-    const auto text = reader.readStringView();
+    const auto text = reader.readStringView(tag);
     if (!text)
     {
         return std::unexpected(text.error());
@@ -291,7 +291,7 @@ Result<Value> readValue(Reader& reader)
         }
         if (tag <= TagFixStrLast)
         {
-            return readStringValue(reader);
+            return readStringValue(reader, tag);
         }
         if (tag <= TagFixArrayLast)
         {
@@ -365,7 +365,7 @@ Result<Value> readValue(Reader& reader)
         case TagString:
         case TagStringRef:
         case TagStringDef:
-            return readStringValue(reader);
+            return readStringValue(reader, tag);
         case TagBinary:
         {
             const auto bytes = reader.readBinaryView();
