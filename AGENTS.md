@@ -64,7 +64,7 @@ resolution that changes meaning must be written down as an ADR and covered by a 
 | Path | Owner | Contents |
 |------|-------|----------|
 | `spec/` | `spec-vectors` | Normative format, shared vectors, baseline measurements |
-| `tools/` | `spec-vectors` | `bj2ref.py`, `gen_selftest.py`, `xxh64.py` |
+| `tools/` | `spec-vectors` | `bj2ref.py`, `gen_selftest.py`, `gen_selftest_cpp.py`, `xxh64.py` |
 | `CSharp/BinJson2/` | `csharp-keeper` | C# library sources and Unity asmdef |
 | `CSharp/BinJson2.Tests/` | `csharp-keeper` | NUnit tests and Unity test asmdef |
 | `CSharp/BinJson2.sln` | `csharp-keeper` | Solution for the C# library and tests |
@@ -259,6 +259,7 @@ Vectors and generated C#:
 ```powershell
 python tools/bj2ref.py
 python tools/gen_selftest.py
+python tools/gen_selftest_cpp.py
 ```
 
 If a command cannot run in the current environment, report the exact failure and do not

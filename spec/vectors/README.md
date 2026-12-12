@@ -53,3 +53,20 @@ Every file repeats it under `registry` and `extensions`.
 | 40 | `blob` | extension, opaque payload | — |
 
 The HMAC key of the vectors is the 32 bytes `00 01 02 … 1F`.
+
+## Embedded self-test copies
+
+Each implementation embeds these vectors as code so that its self-test runs without file
+I/O. Neither embedded copy is a source of truth: both generators read the same JSON and
+`bj2ref.REGISTRY`/`bj2ref.EXTENSIONS`, and each only formats the data for its language.
+
+| Target | Generator | Output |
+|--------|-----------|--------|
+| C# | `python tools/gen_selftest.py` | `CSharp/BinJson2/Runtime/Diagnostics/BJSelfTestVectors.cs` |
+| C++ | `python tools/gen_selftest_cpp.py` | `CPP/include/binjson2/diagnostics/self_test_vectors.hpp` and `CPP/src/diagnostics/self_test_vectors.cpp` |
+
+Do not edit either generated file by hand. After changing a vector or `tools/bj2ref.py`,
+run `python tools/bj2ref.py` and then both generators. The C++ generator also accepts
+`python tools/gen_selftest_cpp.py --check`, which regenerates in memory and exits non-zero
+with a unified diff when the tracked files are stale; use it in CI. Its output is UTF-8 with
+LF line endings, no BOM, and ASCII only.

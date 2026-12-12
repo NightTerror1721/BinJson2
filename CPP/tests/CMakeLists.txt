@@ -256,6 +256,19 @@ target_include_directories(binjson2_diagnostics_tests PRIVATE
 target_link_libraries(binjson2_diagnostics_tests PRIVATE binjson2_test_support binjson2_warnings)
 add_test(NAME binjson2.diagnostics COMMAND binjson2_diagnostics_tests)
 
+# The embedded self-test (spec/vectors, PORT-013b, ADR 0016): the generated vector copies run
+# through this build's reader, writer, DOM, text JSON, registered types and container layer, and
+# the test re-reads spec/vectors to prove the embedded copy is fresh.
+add_executable(binjson2_self_test_tests
+    test_self_test.cpp
+)
+target_include_directories(binjson2_self_test_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_link_libraries(binjson2_self_test_tests PRIVATE binjson2_test_support binjson2_warnings)
+add_test(NAME binjson2.self_test COMMAND binjson2_self_test_tests)
+
 # Legacy BinJson v1 import and transition export (spec/FORMAT.md section 14, PORT-014,
 # ADR 0015): every type byte, the limits, the export mapping, readAny/detect and the
 # sectioned precondition.

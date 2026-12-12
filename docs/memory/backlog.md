@@ -50,7 +50,7 @@ command, a vector or a reviewed file.
 | PORT-012c | Typed Writer/Reader and JSON converter forms | cpp-porter | done | PORT-012b | ADR 0012; typed `writeStruct`/`readStruct`/`readBlock`/`readExtension`/`read(converter)`, JSON `{"$name":…}` converter payloads, tolerant `asStruct<T>`; `binjson2.typed_io` |
 | PORT-012d | Typed-array convenience overloads | cpp-porter | done | PORT-012 | ADR 0013; 7 `writeArray` overloads, `writeTypedArray`, typed/normal `read*Array`/`Into`; `binjson2.typed_arrays` |
 | PORT-013a | Dump, stats and canonical text | cpp-porter | done | PORT-010 | ADR 0014; `binjson2.diagnostics` 17 tests; canonical/transcode/annotate/measure; 495-input differential |
-| PORT-013b | Self-test with embedded vectors | cpp-porter + spec-vectors | todo | PORT-013a | Generated C++ vector source, `BJSelfTest` equivalents, `SelfTestTests` |
+| PORT-013b | Self-test with embedded vectors | cpp-porter + spec-vectors | done | PORT-013a | ADR 0016; `tools/gen_selftest_cpp.py`, generated 55/27/6/23; `binjson2.self_test` 394/394 checks |
 | PORT-014 | Legacy v1 | cpp-porter | done | PORT-008, PORT-009 | ADR 0015; `binjson2.legacy` 21 tests; import/export, `readAny` v1; 4,759-document differential |
 
 ## Specification and reference

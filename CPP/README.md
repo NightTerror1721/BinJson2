@@ -71,13 +71,17 @@ The current tree is a buildable slice of the port:
   and trailing commas, a non-owning sealed registry) and `json.hpp` (`serializeJson`,
   `parseJson`, `tryParseJson`). Input is UTF-8; output is an owning UTF-8 `String`; errors are
   `Result<Value>` with 1-based line/column and a UTF-16 code-unit offset like the C# parser.
-* `include/binjson2/diagnostics/` — read-only diagnostics (`PORT-013a`, ADR 0014):
+* `include/binjson2/diagnostics/` — read-only diagnostics (`PORT-013a`/`PORT-013b`, ADR 0014 and
+  ADR 0016):
   `canonical.hpp` (`canonicalDump`: the canonical text of one value in the typed notation of
   `tools/gen_selftest.py`, and `transcode`: a value-by-value copy from a `Reader` to a `Writer`
-  with known or unknown counts) and `dump.hpp` (`annotate`: the commented hex dump with the
+  with known or unknown counts); `dump.hpp` (`annotate`: the commented hex dump with the
   JSON path and an ERROR line instead of a failure; `measure`: `Stats`, the byte/value
-  breakdown with the C# `BJStats` summary). They add no byte, validation rule, limit or error
-  code: a data error is the reader's own.
+  breakdown with the C# `BJStats` summary); and `self_test.hpp` (`SelfTestReport` and
+  `runSelfTest`: the embedded vectors through this build, the C# `BJSelfTest`), whose data is the
+  generated `self_test_vectors.hpp` (55 values, 27 invalid values, 6 containers, 23 invalid
+  containers and the four-type vector registry, from `tools/gen_selftest_cpp.py`). They add no
+  byte, validation rule, limit or error code: a data error is the reader's own.
 * `include/binjson2/detail/` — implementation details a public class holds by value.
   `key_set_stack.hpp` is the per-open-object duplicate-key guard used by the writer and the
   reader; `compression_level.hpp` is the Deflate level `EncodeOptions` embeds. They are not
@@ -121,10 +125,12 @@ The current tree is a buildable slice of the port:
   helpers (`json_text.hpp`, `json_text.cpp`: UTF-8/UTF-16, .NET-compatible float spelling,
   guid/time text, base64), the writer (`json_writer.cpp`) and the parser (`json_parser.cpp`).
 * `src/diagnostics/` — the diagnostics text layer: `canonical.cpp` (the canonical value text,
-  typed-array element rendering and the reader-to-writer transcode) and `dump.cpp` (the
+  typed-array element rendering and the reader-to-writer transcode), `dump.cpp` (the
   annotated line, the value summary with the 60-unit cut, the path stack and the statistics
-  walk). The shared key/path spelling is `src/internal/json_path.hpp`; the tag/token
-  classification is `src/internal/tags.hpp`.
+  walk) and `self_test.cpp` (the checks, the packed self-test structs, the converter and the
+  non-finite pre-scan), plus the generated `self_test_vectors.cpp` (the embedded vector arrays
+  and registry; do not edit it). The shared key/path spelling is `src/internal/json_path.hpp`;
+  the tag/token classification is `src/internal/tags.hpp`.
 * `src/legacy/` — the v1 importer and exporter (`v1.cpp`): the sticky-error reader with the
   reference's check order, limits and messages, and the transition writer with the lossy
   mapping, the shared guid `D` text and the tree-depth precondition. `guid_text.{hpp,cpp}` in
@@ -149,7 +155,7 @@ The current tree is a buildable slice of the port:
   bridges (`writer_typed.*`, `reader_typed.*`), the seeded `RandomDom` generator shared by
   the text-JSON and legacy suites (`random_dom.*`), and the in-memory `FileSystem`
   (`memory_file_system.*`) with its numbered steps and injected cuts.
-* `tests/` — twenty-five CTest targets: `binjson2.version`, `binjson2.types`,
+* `tests/` — twenty-six CTest targets: `binjson2.version`, `binjson2.types`,
   `binjson2.errors`, `binjson2.json`, `binjson2.vectors`, `binjson2.varint`,
   `binjson2.utf8`, `binjson2.hex`, `binjson2.xxhash64`, `binjson2.sha256`, `binjson2.hmac`,
   `binjson2.deflate` (raw-Deflate round trips, known-answer streams, malformed input and the
@@ -187,7 +193,13 @@ The current tree is a buildable slice of the port:
   same code/limit/offset, transcode byte identity with known and unknown counts, interned and
   typed/registered copies, the exact annotated dump and its cut and ERROR lines, and the exact
   `Stats` summary — including the share-rounding midpoints — plus the per-category invariant;
-  ADR 0014), and `binjson2.legacy` (the C# `LegacyV1Tests` equivalents: every type byte, the
+  ADR 0014), and `binjson2.self_test` (the embedded vectors of
+  `self_test_vectors.hpp` through this build: the 55 values' canonical text, DOM write, JSON
+  round trip and transcode, the 27 invalid values, the packed `pt3`/`rec`/`allf` structs, blocks,
+  typed arrays and the converter extension, the six containers and a Deflate/HMAC round trip, the
+  23 invalid containers, a game registry, the report failure path and the four freshness checks
+  against `spec/vectors`; PORT-013b, ADR 0016), and `binjson2.legacy` (the C#
+  `LegacyV1Tests` equivalents: every type byte, the
   duplicate-key last-value rule, non-positive lengths, the error table with codes, limits,
   offsets and messages, truncation, fuzzed input that only reports format errors, export →
   import through the lossy mapping, the Int32-when-it-fits integer rule, guid/timestamp/
@@ -220,6 +232,8 @@ format. See:
   the typed-array convenience overloads for `Writer` and `Reader`.
 * [`../docs/decisions/0015-legacy-v1.md`](../docs/decisions/0015-legacy-v1.md) — the legacy v1
   import/export, its limits and error table and the `readAny` branch.
+* [`../docs/decisions/0016-self-test.md`](../docs/decisions/0016-self-test.md) — the embedded
+  self-test, its report, the generated vector source and the non-finite JSON skip.
 * [`../docs/porting/parity-matrix.md`](../docs/porting/parity-matrix.md) — what is ported.
 * [`../AGENTS.md`](../AGENTS.md) — ownership and workflow.
 
